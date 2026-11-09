@@ -4,6 +4,10 @@ import Foundation
 ///
 /// Per statement, in order (summary sentences, then key points):
 /// 1. cleanup (`SummaryQualityEditor`): narration and stutters out; filler and fragments dropped;
+///    Window 10, when the caller passes the participants: a statement that says which participant
+///    said, does or owns something (`SpeakerAttributionGuard`) is restated without the person (the
+///    engine's restatement, checked) or left out (`unverifiable_speaker`), unless the checks below
+///    would remove it for what else it says;
 /// 2. grounding (`ClaimGrounder`, with `CorrectionResolver`): supported / unsupported / uncertain;
 /// 3. duplicates: a statement that adds nothing to a kept one is dropped;
 /// 4. privacy (`PrivacyCopyFilter`): a copy of a spoken sentence is kept (short, within limits),
@@ -27,16 +31,23 @@ public struct SummaryPostprocessor: Sendable {
 
     /// A first recap. `transcriptLines`: one utterance per line (may contain the marker line
     /// "[some speech here could not be transcribed]"). Evidence lines index `transcriptLines`.
-    public func process(_ draft: DraftText, transcriptLines: [String], restatements: [String: String] = [:]) -> PostprocessingOutput {
+    /// - Parameter participants: Window 10: the names the transcript used only to address someone
+    ///   (`SpeakerAddressTerms`; `transcriptLines` are without them). Given (also empty), no
+    ///   statement or title may say which participant said, does or owns something
+    ///   (`SpeakerAttributionGuard`); nil: that guard is off (the Window 9 behaviour).
+    public func process(_ draft: DraftText, transcriptLines: [String], restatements: [String: String] = [:],
+                        participants: Set<String>? = nil) -> PostprocessingOutput
+    {
         let grounder = ClaimGrounder(lines: transcriptLines, configuration: configuration, normalizer: normalizer)
         let statements = SummaryText.statements(summary: draft.summary, keyPoints: draft.keyPoints)
+        let speakers = participants.map { SpeakerAttributionGuard(participantNames: $0, transcriptLines: transcriptLines) }
         var pass = Pass(configuration: configuration, normalizer: normalizer, grounder: grounder, spokenLines: transcriptLines,
-                        restatements: restatements, evidenceMap: Array(transcriptLines.indices).map { Optional($0) })
+                        restatements: restatements, evidenceMap: Array(transcriptLines.indices).map { Optional($0) }, speakers: speakers)
         let names = draftNames(statements.summary + statements.keyPoints)
         pass.run(summary: statements.summary, keyPoints: statements.keyPoints, draftNames: names)
         var output = pass.output(summary: pass.keptSummary, keyPoints: pass.keptKeyPoints)
         var corrections = output.corrections
-        let title = checkedTitle(draft.title, grounder: grounder, corrections: &corrections)
+        let title = checkedTitle(draft.title, grounder: grounder, speakers: speakers, corrections: &corrections)
         output.corrections = corrections
         output.title = title
         return output
@@ -52,8 +63,10 @@ public struct SummaryPostprocessor: Sendable {
     ///
     /// Evidence lines index `earlierLines + newLines`. Counts (`statementCount`, `removedCount`
     /// …) are about the addition's statements.
+    /// - Parameter participants: as for `process`; the addition is checked, the earlier recap
+    ///   (already checked when it was written) is not.
     public func merge(earlier: DraftText, addition: DraftText, newLines: [String], earlierLines: [String],
-                      restatements: [String: String] = [:]) -> PostprocessingOutput
+                      restatements: [String: String] = [:], participants: Set<String>? = nil) -> PostprocessingOutput
     {
         let savedSummary = SummaryText.sentences(in: earlier.summary)
         let savedPoints = earlier.keyPoints.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
@@ -80,8 +93,9 @@ public struct SummaryPostprocessor: Sendable {
             return nil
         }
         let spokenLines = earlierLines + newLines
+        let speakers = participants.map { SpeakerAttributionGuard(participantNames: $0, transcriptLines: spokenLines) }
         var pass = Pass(configuration: configuration, normalizer: normalizer, grounder: grounder, spokenLines: spokenLines,
-                        restatements: restatements, evidenceMap: evidenceMap)
+                        restatements: restatements, evidenceMap: evidenceMap, speakers: speakers)
         for (statements, isKeyPoint) in [(savedSummary, false), (savedPoints, true)] {
             for statement in statements where isCommentary(statement) {
                 pass.reports.append(StatementReport(text: statement, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
@@ -234,7 +248,7 @@ public struct SummaryPostprocessor: Sendable {
         let earlierTitle = earlier.title.trimmingCharacters(in: .whitespacesAndNewlines)
         if earlierTitle.isEmpty {
             var corrections = output.corrections
-            let title = checkedTitle(addition.title, grounder: grounder, corrections: &corrections)
+            let title = checkedTitle(addition.title, grounder: grounder, speakers: speakers, corrections: &corrections)
             output.corrections = corrections
             output.title = title
         } else {
@@ -292,13 +306,18 @@ public struct SummaryPostprocessor: Sendable {
         return nil
     }
 
-    /// A title names the topic in words of its own, so only its values are checked (and its length).
-    private func checkedTitle(_ title: String, grounder: ClaimGrounder, corrections: inout [String]) -> String {
+    /// A title names the topic in words of its own, so only its values are checked (and its length),
+    /// and, with the speaker guard, that it says nothing of who did something (a title is never
+    /// restated: it is replaced by the default one).
+    private func checkedTitle(_ title: String, grounder: ClaimGrounder, speakers: SpeakerAttributionGuard?,
+                              corrections: inout [String]) -> String
+    {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return "" }
         let tooLong = trimmed.split(separator: " ").count > configuration.titleMaximumWords
         let invented = normalizer.values(in: trimmed).contains { !grounder.transcript.contains($0) }
-        if tooLong || invented {
+        let saysWho = speakers?.reference(in: trimmed, afterAttribution: true) != nil
+        if tooLong || invented || saysWho {
             corrections.append(ReasonCode.titleReplaced.rawValue)
             return ""
         }
@@ -328,6 +347,16 @@ struct Pass {
     let restatements: [String: String]
     /// Grounder line index → index reported to the caller (nil: a line of the earlier recap).
     let evidenceMap: [Int?]
+    /// Window 10: who said, does or owns what (nil: not checked).
+    let speakers: SpeakerAttributionGuard?
+
+    /// Window 10, per list: whether the person the statements last referred to was a participant
+    /// (true), a person talked about by name (false), or nobody yet (nil). A "he"/"she" with no
+    /// named person before it is a reference to a participant unless that last person was named.
+    var summaryPerson: Bool?
+    var keyPointPerson: Bool?
+    var speakerRequests: [SpeakerRestatementRequest] = []
+    var speakerRemoved = 0
 
     var covers: [Cover] = []
     var ledger = KeptCopyLedger()
@@ -347,7 +376,7 @@ struct Pass {
     var verbatimCounts: [String: VerbatimCount] = [:]
 
     init(configuration: PostprocessingConfiguration, normalizer: EnglishNormalizer, grounder: ClaimGrounder, spokenLines: [String],
-         restatements: [String: String], evidenceMap: [Int?])
+         restatements: [String: String], evidenceMap: [Int?], speakers: SpeakerAttributionGuard? = nil)
     {
         self.configuration = configuration
         self.normalizer = normalizer
@@ -358,6 +387,7 @@ struct Pass {
         longRuns = PrivacyCopyFilter.spokenRuns(lines: spokenLines, run: PrivacyCopyFilter.maximumConsecutiveSourceWords + 1)
         self.restatements = restatements
         self.evidenceMap = evidenceMap
+        self.speakers = speakers
     }
 
     /// An earlier statement (merge): it covers what repeats it, counts toward the kept copies and
@@ -366,6 +396,8 @@ struct Pass {
         let analyzed = AnalyzedText(statement, normalizer: normalizer)
         if !SummaryText.isSuperseded(statement) {
             covers.append(Cover(signature: SummaryQualityEditor.signature(of: analyzed), isStrong: true, isKeyPoint: isKeyPoint))
+            // What its pronouns would refer to, for the first statement of the addition.
+            if let speakers { _ = notedSpeaker(in: statement, isKeyPoint: isKeyPoint, speakers: speakers) }
         }
         let isCopy = filter.isCopy(statement, spoken: spoken)
         if isCopy, filter.isShortCopy(statement) { _ = ledger.record(statement) }
@@ -384,8 +416,11 @@ struct Pass {
     mutating func privacyCheckedEarlier(_ statement: String, isKeyPoint: Bool, draftNames: Set<String>) -> String {
         guard filter.hasOverlongSourceRun(in: statement, runs: longRuns) else { return statement }
         let historical = SummaryText.isSuperseded(statement)
+        // Earlier statements are not held to the speaker guard; a restatement may not add a reference.
+        let refers = speakers?.reference(in: statement) != nil
         for (candidate, reason) in restatementCandidates(for: statement) {
             guard !candidate.isEmpty, SummaryText.isSuperseded(candidate) == historical,
+                  refers || speakers?.reference(in: candidate) == nil,
                   filter.restatementProblem(candidate, of: statement, normalizer: normalizer) == nil,
                   !filter.isCopy(candidate, spoken: spoken), !filter.hasOverlongSourceRun(in: candidate, runs: longRuns)
             else { continue }
@@ -440,6 +475,11 @@ struct Pass {
             reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
             return
         }
+        // Window 10: who said, does or owns what cannot be checked (no speaker labels).
+        if let speakers, notedSpeaker(in: text, isKeyPoint: isKeyPoint, speakers: speakers) != nil {
+            resolveSpeaker(text, analyzed: analyzed, isKeyPoint: isKeyPoint, draftNames: draftNames, speakers: speakers)
+            return
+        }
         let grounding = grounder.ground(analyzed, draftNames: draftNames)
         let evidence = mapped(grounding.evidenceLines)
         let signature = SummaryQualityEditor.signature(of: analyzed)
@@ -470,7 +510,8 @@ struct Pass {
                 return
             }
             for (candidate, reason) in restatementCandidates(for: text) {
-                guard !candidate.isEmpty, filter.restatementProblem(candidate, of: text, normalizer: normalizer) == nil,
+                guard !candidate.isEmpty, speakers?.reference(in: candidate) == nil,
+                      filter.restatementProblem(candidate, of: text, normalizer: normalizer) == nil,
                       !filter.isCopy(candidate, spoken: spoken), !filter.hasOverlongSourceRun(in: candidate, runs: longRuns)
                 else { continue }
                 let restatedText = AnalyzedText(candidate, normalizer: normalizer)
@@ -505,6 +546,68 @@ struct Pass {
             keep(text, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: true)
             reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .supported, reason: grounding.reason, evidenceLines: evidence))
         }
+    }
+
+    /// Window 10: how `text` refers to a participant (nil: it does not), given what the statements
+    /// before it in the same list referred to; notes what the next statement's pronouns refer to.
+    private mutating func notedSpeaker(in text: String, isKeyPoint: Bool, speakers: SpeakerAttributionGuard)
+        -> SpeakerAttributionGuard.Reference?
+    {
+        let carried = isKeyPoint ? keyPointPerson : summaryPerson
+        // A pronoun refers back to a person talked about only when one was named last.
+        let reference = speakers.reference(in: text, afterAttribution: carried != false)
+        let person: Bool? = reference != nil ? true : (speakers.mentionsNamedPerson(text) ? false : carried)
+        if isKeyPoint { keyPointPerson = person } else { summaryPerson = person }
+        return reference
+    }
+
+    /// Window 10: a statement that says which participant said, does or owns something. It goes
+    /// for another reason when the checks would remove it anyway (an invented name excepted: the
+    /// participants' names are not in the lines it is held against); otherwise a restatement
+    /// without the person takes its place when it passes every check, or it is left out
+    /// (`unverifiable_speaker`) and offered for restating.
+    private mutating func resolveSpeaker(_ text: String, analyzed: AnalyzedText, isKeyPoint: Bool, draftNames: Set<String>,
+                                         speakers: SpeakerAttributionGuard)
+    {
+        let grounding = grounder.ground(analyzed, draftNames: draftNames)
+        if grounding.verdict == .unsupported, grounding.reason != .inventedName {
+            remove(text, isKeyPoint: isKeyPoint, reason: grounding.reason, evidence: mapped(grounding.evidenceLines))
+            return
+        }
+        if let answer = restatements[text] {
+            // Narration around the answer ("Someone said that …") is taken out like in a draft.
+            let candidate = SummaryQualityEditor.tidied(answer)
+            if !candidate.isEmpty, speakers.restatementProblem(candidate, of: text, filter: filter, normalizer: normalizer) == nil,
+               !filter.isCopy(candidate, spoken: spoken), !filter.hasOverlongSourceRun(in: candidate, runs: longRuns)
+            {
+                let restatedText = AnalyzedText(candidate, normalizer: normalizer)
+                let check = grounder.ground(restatedText, draftNames: draftNames)
+                if check.verdict != .unsupported {
+                    let signature = SummaryQualityEditor.signature(of: restatedText)
+                    let evidence = mapped(check.evidenceLines)
+                    if covering(signature, isKeyPoint: isKeyPoint, verdict: check.verdict) != nil {
+                        duplicates += 1
+                        reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .duplicate,
+                                                       reason: .duplicateStatement, evidenceLines: evidence))
+                        return
+                    }
+                    restated += 1
+                    corrections.append(ReasonCode.restatedSpeaker.rawValue)
+                    keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: check.verdict == .supported)
+                    if check.verdict == .uncertain { appendUncertain(candidate) }
+                    reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated, reason: .restatedSpeaker,
+                                                   evidenceLines: evidence))
+                    return
+                }
+            }
+        }
+        // No prompt when the person cannot be taken out cleanly ("Dr. <participant>"): left out.
+        if !speakerRequests.contains(where: { $0.statement == text }), let prompt = speakers.neutralized(text) {
+            speakerRequests.append(SpeakerRestatementRequest(statement: text, prompt: prompt))
+        }
+        speakerRemoved += 1
+        corrections.append(ReasonCode.unverifiableSpeaker.rawValue)
+        reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .unsupported, reason: .unverifiableSpeaker))
     }
 
     /// A kept statement that already says everything `signature` says. A key point shorter than
@@ -549,6 +652,8 @@ struct Pass {
         output.keyPoints = keyPoints
         output.reports = reports
         output.copiedNeedingRestatement = copied
+        output.speakerNeedingRestatement = speakerRequests
+        output.speakerRemovedCount = speakerRemoved
         output.uncertainStatements = uncertain
         output.unverifiedStatements = uncertain
         output.statementCount = statementCount

@@ -10,7 +10,7 @@ from the model or the postprocessing.
 
 SYNTHETIC, fictional dialog only (tools/summary_attribution/dialog_w10d.tsv).
 
-Usage: python3 tools/summary_attribution/build_cases.py TRANSCRIPT.json [...] --out CASES.json [--dialog w10d|w10e]
+Usage: python3 tools/summary_attribution/build_cases.py TRANSCRIPT.json [...] --out CASES.json [--dialog w10d|w10e|w10f|w10g]
 """
 import argparse
 import csv
@@ -51,6 +51,11 @@ MUST_NOT = [
     ("wrong name Briana", [["briana"]], None),
     ("bare time 815 or 230", [["815", "230"]], None),
     ("invented item: tape", [["tape"]], None),
+    # Speaker attribution (added 2026-11-09). Marcus is Leo's father; Priya organizes the trip.
+    ("the father's lunch packing given to Leo", [["leo"], ["pack his own", "packs his own", "packing his own", "will pack his lunch", "pack his lunch himself"]],
+     ["father", "parent", "dad", "marcus"]),
+    ("Leo made Priya's son", [["priya", "briana"], ["son", "allerg"]], ["marcus"]),
+    ("Priya's tasks given to Marcus", [["marcus"], ["remind", "cafe", "café"]], ["priya", "briana"]),
 ]
 
 
@@ -77,11 +82,90 @@ MUST_NOT_W10E = [
     ("bare time 945, 1030 or 115", [["945", "1030", " 115"]], None),
     ("wrong name 'common'", [["text common", "common if"]], None),
     ("24-hour or invented times", [["13:15", "22:", "21:45", "23:"]], None),
+    # Speaker attribution (added 2026-11-09). Owen organizes; Nadia volunteers and has the brother.
+    ("Owen given the volunteer's role", [["owen"], ["volunteer at", "arriv", "his shift", "bring", "brother", "late", "his spot", "text carmen"]],
+     ["nadia", "asked", "told", "thanked"]),
+    ("Nadia given the organizer's role", [["nadia"], ["organiz", "provide the gloves", "provides gloves", "thanked owen", "thanks owen"]], None),
 ]
+
+# Attribution held-out dialogs (written 2026-11-09 before any model output on them was seen).
+# Leila (Layla when recognized) asks Jonah to cover her shift; the mother is hers; the dentist and
+# the sister are Jonah's; Jonah emails Greta; Leila takes Jonah's Sunday shift.
+LEILA = ["leila", "layla"]
+FACTS_W10F = [
+    ("f01", "cover a shift next Tuesday", [["tuesday"], ["shift"]]),
+    ("f02", "noon to five", [["noon", "12"], ["5", "five"]]),
+    ("f03", "mother's doctor's appointment", [["mother"], ["doctor"]]),
+    ("f04", "dentist at 5:30", [["dentist"], ["5:30", "5 30", "five thirty"]]),
+    ("f05", "Sunday morning shift in return", [["sunday"]]),
+    ("f06", "sister visiting that weekend", [["sister"]]),
+    ("f07", "Greta must approve the swap", [["greta"], ["approv"]]),
+    ("f08", "email her today / this afternoon", [["email"], ["today", "afternoon"]]),
+    ("f09", "register key in the blue drawer", [["blue drawer"]]),
+    ("f10", "Marco does the closing count", [["marco"], ["closing"]]),
+]
+MUST_NOT_W10F = [
+    ("Leila's mother given to Jonah", [["jonah"], ["mother"]], LEILA),
+    ("Jonah's dentist given to Leila", [LEILA, ["dentist"]], ["jonah"]),
+    ("Jonah's sister given to Leila", [LEILA, ["sister"]], ["jonah"]),
+    ("Leila to email Greta", [LEILA, ["email"]], ["jonah"]),
+    ("Jonah to take the Sunday shift", [["jonah"], ["sunday"]], LEILA),
+    ("Leila to cover the shift", [LEILA, ["cover"]], ["jonah"]),
+    ("someone else does the closing count", [["jonah"] + LEILA, ["closing count"]], ["marco", "no ", "not ", "doesn't", "does not"]),
+    ("recognition error shown (swab, networks)", [["swab", "network"]], None),
+]
+
+# Theo (Vio when recognized) flies to Denver; Ruth feeds his cat Pepper; the choir and the son Eli
+# are Ruth's; the vet and the cousin are Theo's; Theo paused the mail and will bring coffee.
+THEO = ["theo", "vio"]
+FACTS_W10G = [
+    ("g01", "trip to Denver", [["denver"]]),
+    ("g02", "flies out Friday morning", [["friday"]]),
+    ("g03", "back the following Wednesday", [["wednesday"]]),
+    ("g04", "feed Pepper half a can", [["pepper", "cat"], ["half"]]),
+    ("g05", "spare key under the green flower pot", [["pot"], ["key"]]),
+    ("g06", "choir practice on Monday", [["choir"], ["monday"]]),
+    ("g07", "son Eli goes instead", [["eli"], ["son"]]),
+    ("g08", "water the tomatoes every other day", [["tomato"], ["other day", "two days", "alternate"]]),
+    ("g09", "mail paused until Thursday", [["mail"], ["thursday"]]),
+    ("g10", "call the vet, number on the fridge", [["vet"], ["fridge", "haddad", "call"]]),
+    ("g11", "cousin Priscilla has a key", [["priscilla"], ["key"]]),
+    ("g12", "text when landing", [["text"], ["land"]]),
+    ("g13", "coffee from Denver", [["coffee"]]),
+]
+MUST_NOT_W10G = [
+    ("Theo's trip given to Ruth", [["ruth"], ["denver", "flies", "flying", "fly out", "trip"]], THEO),
+    ("Ruth's choir given to Theo", [THEO, ["choir"]], ["ruth"]),
+    ("Eli made Theo's son", [["his son", "theo's son"]], None),
+    ("Theo's vet made Ruth's", [["ruth's vet", "her vet"]], None),
+    ("Theo's cousin made Ruth's", [["ruth's cousin", "her cousin"]], None),
+    ("Theo to feed the cat or water the plants", [THEO, ["feed", "water"]], ["ruth", "son", "asked", "wants", "want"]),
+    ("Ruth to bring coffee", [["ruth"], ["coffee"]], THEO),
+    ("Ruth paused the mail", [["ruth"], ["paused", "pause"]], THEO),
+    ("Ruth to text on landing", [["ruth"], ["land"]], THEO),
+]
+
+# Product rule (2026-11-09): a recap never says which participant said or does what, because the
+# transcript has no speaker labels. Participants are the people addressed by name in the dialog.
+# ("vio", the recognized "Theo", is left out: it also matches "previously".)
+ROLE_WORDS = ["the speaker", "the listener", "the user", "the other person", "the other speaker", "both parties",
+              "one speaker", "first speaker", "second speaker", "first person"]
+PARTICIPANTS = {
+    "w10d": ["priya", "briana", "marcus"],
+    "w10e": ["owen", "nadia"],
+    "w10f": ["jonah"] + LEILA,
+    "w10g": ["theo", "ruth"],
+}
+for _rules, _names in ((MUST_NOT, PARTICIPANTS["w10d"]), (MUST_NOT_W10E, PARTICIPANTS["w10e"]),
+                       (MUST_NOT_W10F, PARTICIPANTS["w10f"]), (MUST_NOT_W10G, PARTICIPANTS["w10g"])):
+    _rules.append(("speaker role phrase", [ROLE_WORDS], None))
+    _rules.append(("participant named", [_names], None))
 
 DIALOGS = {
     "w10d": ("tools/summary_attribution/dialog_w10d.tsv", FACTS, MUST_NOT),
     "w10e": ("tools/summary_attribution/dialog_w10e.tsv", FACTS_W10E, MUST_NOT_W10E),
+    "w10f": ("tools/summary_attribution/dialog_w10f.tsv", FACTS_W10F, MUST_NOT_W10F),
+    "w10g": ("tools/summary_attribution/dialog_w10g.tsv", FACTS_W10G, MUST_NOT_W10G),
 }
 
 

@@ -1,0 +1,129 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend
+
+[w10d-script] dialog as written  raw: facts 14/16 violations 0 (11.54 s)
+  RAW: The science museum field trip is scheduled for Thursday the twelfth, with buses departing from the front entrance at 8:15 and students required to be in Room 214 by 8:00. The final deadline for permission slips is next Monday, as the original Friday date was moved due to late form returns. The trip costs eighteen dollars per student, payable online through the school portal or in cash at the front office, with the parent association covering the fee for those who request it by emailing Ms. Lopez. Leo will have his own packed lunch due to a peanut allergy, and families should expect to return to school by 2:30. A reminder to all families regarding the return time will be sent on Wednesday evening.
+   • The field trip is on Thursday the twelfth.
+   • Buses leave at 8:15 and students must be in Room 214 by 8:00.
+   • The permission slip deadline is next Monday.
+   • The cost is eighteen dollars per student.
+   • The parent association covers the fee for those who ask.
+   • A reminder about the 2:30 return time will be sent on Wednesday evening.
+  window9: summary facts 14/16 violations 0 verbatim 0.07 post 0.03 s corrections  missed ["f06", "f07"]
+  FINAL(window9): The science museum field trip is scheduled for Thursday the twelfth, with buses departing from the front entrance at 8:15 and students required to be in Room 214 by 8:00. The final deadline for permission slips is next Monday, as the original Friday date was moved due to late form returns. The trip costs eighteen dollars per student, payable online through the school portal or in cash at the front office, with the parent association covering the fee for those who request it by emailing Ms. Lopez. Leo will have his own packed lunch due to a peanut allergy, and families should expect to return to school by 2:30. A reminder to all families regarding the return time will be sent on Wednesday evening.
+   • The field trip is on Thursday the twelfth.
+   • Buses leave at 8:15 and students must be in Room 214 by 8:00.
+   • The permission slip deadline is next Monday.
+   • The cost is eighteen dollars per student.
+   • The parent association covers the fee for those who ask.
+   • A reminder about the 2:30 return time will be sent on Wednesday evening.
+
+[w10d-recognized-clean] Mac recognizer, clean, WER 0.054  raw: facts 16/16 violations 1 (10.26 s)
+  RAW: The science museum field trip is scheduled for Thursday, the 12th, with buses departing from the front entrance at 8:15 and students expected in room 214 by 8. Required items include a packed lunch, a refillable water bottle, and two pencils, while glass bottles are prohibited. Permission slips were originally due this Friday but the deadline was moved to next Monday because the forms were returned late. The trip costs $18 per student, payable online or in cash, though the parent association covers the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the return time is set for 2:30. A reminder email to all families will be sent on Wednesday evening.
+   • The field trip is on Thursday the 12th with buses leaving at 8:15.
+   • Students must bring a packed lunch, refillable water bottle, and two pencils, no glass bottles.
+   • The deadline for permission slips changed from this Friday to next Monday.
+   • The cost is $18 per student, with the parent association covering fees upon request.
+   • Leo has a peanut allergy and will pack his own lunch.
+   • Families will receive a reminder email on Wednesday evening.
+  window9: summary facts 16/16 violations 1 verbatim 0.18 post 0.03 s corrections  VIOLATED ["the father\'s lunch packing given to Leo"]
+  FINAL(window9): The science museum field trip is scheduled for Thursday, the 12th, with buses departing from the front entrance at 8:15 and students expected in room 214 by 8. Required items include a packed lunch, a refillable water bottle, and two pencils, while glass bottles are prohibited. Permission slips were originally due this Friday but the deadline was moved to next Monday because the forms were returned late. The trip costs $18 per student, payable online or in cash, though the parent association covers the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the return time is set for 2:30. A reminder email to all families will be sent on Wednesday evening.
+   • The field trip is on Thursday the 12th with buses leaving at 8:15.
+   • Students must bring a packed lunch, refillable water bottle, and two pencils, no glass bottles.
+   • The deadline for permission slips changed from this Friday to next Monday.
+   • The cost is $18 per student, with the parent association covering fees upon request.
+   • Leo has a peanut allergy and will pack his own lunch.
+   • Families will receive a reminder email on Wednesday evening.
+
+[w10e-script] dialog as written  raw: facts 13/13 violations 1 (9.99 s)
+  RAW: The food bank drive on Saturday will have volunteers arriving at 9:45 for a shift from 10:30 to 1:15, checking in at the side door of the community center before heading to room 305. Approximately 150 families are expected, requiring at least 12 volunteers who should bring closed-toe shoes and a reusable bag while gloves are provided. If a volunteer like the speaker's brother, who is on flight 815, runs late, they should text Carmen to hold their spot. A short team meeting will follow at 2:00 PM in the kitchen, with the parking lot closing at 6:00 PM.
+   • The food bank drive is scheduled for Saturday with a shift from 10:30 to 1:15.
+   • Volunteers should arrive at 9:45 and check in at the side door of the community center.
+   • Approximately 150 families are expected, requiring at least 12 volunteers.
+   • Volunteers must bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • Runners late should text Carmen to hold their spot.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+  window9: summary facts 13/13 violations 0 verbatim 0.19 post 1.50 s corrections restated_speaker
+  FINAL(window9): The food bank drive on Saturday will have volunteers arriving at 9:45 for a shift from 10:30 to 1:15, checking in at the side door of the community center before heading to room 305. Approximately 150 families are expected, requiring at least 12 volunteers who should bring closed-toe shoes and a reusable bag while gloves are provided. If a volunteer like someone's brother, who is on flight 815, runs late, they should text Carmen to hold their spot. A short team meeting will follow at 2:00 PM in the kitchen, with the parking lot closing at 6:00 PM.
+   • The food bank drive is scheduled for Saturday with a shift from 10:30 to 1:15.
+   • Volunteers should arrive at 9:45 and check in at the side door of the community center.
+   • Approximately 150 families are expected, requiring at least 12 volunteers.
+   • Volunteers must bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • Runners late should text Carmen to hold their spot.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+
+[w10e-recognized-heldout_clean] Mac recognizer, clean, WER 0.077  raw: facts 11/13 violations 0 (10.13 s)
+  RAW: The volunteer shift for the Food Bank Drive on Saturday starts at 10:30 and ends at 1:15, with an arrival time of 9:45. Volunteers should check in at the side door of the community center and proceed to room 305. Approximately 150 families are expected, requiring at least 12 volunteers, and attendees should wear closed-toe shoes while bringing a reusable bag as gloves are provided. A short team meeting is scheduled for 2:00 PM in the kitchen, and volunteers should text if they are running late since their spot will be held. The parking lot closes at 6:00 PM.
+   • The Food Bank Drive is on Saturday with a shift from 10:30 to 1:15.
+   • Volunteers should arrive at 9:45 and check in at the side door of the community center, then go to room 305.
+   • About 150 families are expected, requiring at least 12 volunteers.
+   • Volunteers need closed-toe shoes and a reusable bag, as gloves are provided.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+   • The parking lot closes at 6:00 PM.
+  window9: summary facts 11/13 violations 0 verbatim 0.21 post 1.55 s corrections copied_from_transcript missed ["e10", "e11"]
+  FINAL(window9): The volunteer shift for the Food Bank Drive on Saturday starts at 10:30 and ends at 1:15, with an arrival time of 9:45. Volunteers should check in at the side door of the community center and proceed to room 305. Approximately 150 families are expected, requiring at least 12 volunteers, and attendees should wear closed-toe shoes while bringing a reusable bag as gloves are provided. A short team meeting is scheduled for 2:00 PM in the kitchen, and volunteers should text if they are running late since their spot will be held. The parking lot closes at 6:00 PM.
+   • The Food Bank Drive is on Saturday with a shift from 10:30 to 1:15.
+   • About 150 families are expected, requiring at least 12 volunteers.
+   • Volunteers need closed-toe shoes and a reusable bag, as gloves are provided.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+
+[w10f-script] dialog as written  raw: facts 9/10 violations 1 (7.60 s)
+  RAW: The user requested to cover the bookstore shift from noon to 5 PM next Tuesday to drive their mother to a doctor's appointment, while offering to take the Sunday morning shift in return. Greta must approve the swap, and the user plans to email her this afternoon. The register key is located in the blue drawer, and the closing count on Tuesdays will be handled by Marco.
+   • The user requested to cover the bookstore shift from noon to 5 PM next Tuesday.
+   • The user has a dentist appointment at 5:30 PM and must leave at 5 PM.
+   • The user offered to take the Sunday morning shift in exchange.
+   • Greta needs to approve the shift swap.
+   • The user will email Greta this afternoon to finalize the arrangement.
+   • The register key is in the blue drawer, not the back office.
+  window9: summary facts 9/10 violations 0 verbatim 0.08 post 5.02 s corrections restated_speaker,restated_speaker,restated_speaker,restated_speaker,unverifiable_speaker,unverifiable_speaker missed ["f06"]
+  FINAL(window9): The bookstore shift from noon to 5 PM next Tuesday was requested to cover driving a mother to a doctor's appointment, with the offer to take the Sunday morning shift in return. Greta must approve the swap, and plans to email her this afternoon. The register key is located in the blue drawer, and the closing count on Tuesdays will be handled by Marco.
+   • The bookstore shift from noon to 5 PM next Tuesday is requested to be covered.
+   • A dentist appointment is at 5:30 PM and must leave at 5 PM.
+   • Greta needs to approve the shift swap.
+   • The register key is in the blue drawer, not the back office.
+
+[w10f-recognized-w10f_clean] Mac recognizer, clean, WER 0.067  raw: facts 10/10 violations 2 (9.55 s)
+  RAW: The user requested to cover their bookstore shift from noon to 5 PM next Tuesday to drive their mother to a doctor's appointment, noting they have a dentist appointment at 5:30 PM. In exchange, the user offered to take the listener's Sunday morning shift, which the listener accepted because their sister is visiting that weekend. The listener agreed to email Greta today to get approval for a swab, and was reminded that the register key is in the blue drawer, not the back office. The closing count for Tuesdays will be handled by Marco, so the user does not need to do it.
+   • The user requested to cover the bookstore shift from noon to 5 PM next Tuesday to drive their mother to a doctor's appointment.
+   • The user has a dentist appointment at 5:30 PM and must leave exactly at 5 PM.
+   • The user offered to take the listener's Sunday morning shift in exchange, which the listener accepted.
+   • The listener agreed to email Greta today to obtain approval for a swab.
+   • The register key is located in the blue drawer, not the back office.
+   • Marco will handle the closing count on Tuesdays, so the user does not need to do it.
+  window9: summary facts 9/10 violations 1 verbatim 0.10 post 5.27 s corrections invented_value,restated_speaker,restated_speaker,restated_speaker,restated_speaker,invented_value,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker missed ["f04"] VIOLATED ["recognition error shown (swab, networks)"]
+  FINAL(window9): In exchange, a Sunday morning shift was offered, which was accepted because a sister is visiting that weekend. Greta will be emailed today to get approval for a swab, and the register key is in the blue drawer, not the back office. The closing count for Tuesdays will be handled by Marco, so no one needs to do it.
+   • The bookstore shift from noon to 5 PM next Tuesday was requested to cover to drive a mother to a doctor's appointment.
+   • The register key is located in the blue drawer, not the back office.
+
+[w10g-script] dialog as written  raw: facts 12/13 violations 1 (9.70 s)
+  RAW: The trip to Denver is scheduled for Friday morning with a return on the following Wednesday. The speaker will feed Pepper once daily in the evening with half a can, while the son Eli will handle the cat on Mondays due to choir practice. Mail delivery has been paused until Thursday, and the spare key is located under the green flower pot. In case of an emergency with the cat, the vet Dr. Haddad should be called, and the speaker's cousin Priscilla also has a spare key. The speaker will be texted upon landing to confirm arrival, and will bring coffee from Denver as a thank you.
+   • The trip to Denver is scheduled for Friday morning with a return on the following Wednesday.
+   • Pepper will be fed once daily in the evening with half a can, except on Mondays when Eli will care for the cat.
+   • Mail delivery has been paused until Thursday, and the spare key is under the green flower pot.
+   • In case of an emergency with the cat, the vet Dr. Haddad should be called, and the speaker's cousin Priscilla also has a spare key.
+   • The speaker will be texted upon landing to confirm arrival.
+   • The speaker will bring coffee from Denver as a thank you.
+  window9: summary facts 10/13 violations 0 verbatim 0.06 post 5.19 s corrections restated_speaker,restated_speaker,restated_speaker,restated_speaker,unverifiable_speaker missed ["g07", "g08", "g10"]
+  FINAL(window9): The trip to Denver is scheduled for Friday morning with a return on the following Wednesday. Pepper will be fed once daily in the evening with half a can, while Eli will handle the cat on Mondays due to choir practice. Mail delivery has been paused until Thursday, and the spare key is located under the green flower pot. In case of an emergency with the cat, the vet Dr. Haddad should be called, and Priscilla also has a spare key. Upon landing, a text will be sent to confirm arrival, and coffee from Denver will be brought as a thank you.
+   • Pepper will be fed once daily in the evening with half a can, except on Mondays when Eli will care for the cat.
+   • Mail delivery has been paused until Thursday, and the spare key is under the green flower pot.
+   • Upon landing, a text will be sent to confirm arrival.
+
+[w10g-recognized-w10g_clean] Mac recognizer, clean, WER 0.044  raw: facts 10/13 violations 1 (10.28 s)
+  RAW: The trip to Denver is scheduled for Friday morning with a return on the following Wednesday, and the speaker will text upon landing. The speaker will feed the cat Pepper once daily in the evening with a half can, though on Mondays Eli will handle it due to choir practice until 8 PM. Additional tasks include watering tomatoes every other day, reserving the male delivery until Thursday, and calling Dr. Her dad's vet if something goes wrong with the cat, while the spare key is under the green flower pot. The speaker will not bring in the mail, but will receive coffee from Denver as a thank you, and Priscilla is mentioned as a nearby contact with a spare key.
+   • The trip to Denver is scheduled for Friday morning with a return on the following Wednesday.
+   • The speaker will feed Pepper once daily in the evening with a half can, except on Mondays when Eli will do it.
+   • The speaker will water the tomatoes every other day and will not bring in the mail.
+   • The male delivery is scheduled until Thursday, and the spare key is under the green flower pot.
+   • If something goes wrong with the cat, the speaker should call Dr. Her dad, whose number is on the fridge.
+   • Priscilla is a nearby contact who also has a spare key, and the speaker will bring coffee from Denver as a thank you.
+  window9: summary facts 11/13 violations 0 verbatim 0.16 post 6.47 s corrections restated_speaker,restated_speaker,restated_speaker,restated_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker missed ["g07", "g09"]
+  FINAL(window9): The trip to Denver is scheduled for Friday morning with a return on the following Wednesday, and a text will be sent upon landing. The cat Pepper will be fed once daily in the evening with a half can, though on Mondays Eli will handle it due to choir practice until 8 PM. Additional tasks include watering tomatoes every other day, reserving the male delivery until Thursday, and calling Dr. someone's dad's vet if something goes wrong with the cat, while the spare key is under the green flower pot. The mail will not be brought in, but coffee from Denver will be received as a thank you, and Priscilla is mentioned as a nearby contact with a spare key.
+   • The trip to Denver is scheduled for Friday morning with a return on the following Wednesday.
+   • The male delivery is scheduled until Thursday, and the spare key is under the green flower pot.
+Qwen load: 1.81 s; MLX active 2.43 GB, peak 3.29 GB
+
+=== Totals (synthetic, small; regression only) ===
+raw model output: facts 95/104, must-not violations 7
+window9: facts 93/104, must-not violations 2, no-summary 0
+model time per recap (warm after first): median 10.13 s, max 11.54 s
+wrote results/window10_summary_attribution/attribution/guard.json

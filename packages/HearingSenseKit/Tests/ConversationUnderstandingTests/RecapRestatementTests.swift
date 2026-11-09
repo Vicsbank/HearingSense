@@ -286,7 +286,10 @@ private let modelDraft = RecapDraft(
 /// Window 8: the model reads each statement against the transcript, and the optional rule for
 /// short copies.
 @Suite struct RecapGroundingTests {
-    private let lines = ["Vic, are you coming down for dinner?", "My family is visiting on Sunday.",
+    // Window 10: "Vic" is named in the third person here. Said only to address someone ("Vic, are
+    // you coming …"), the name is taken out of the model's input and any statement naming Vic is
+    // left out by the speaker guard, which these Window 8 tests are not about.
+    private let lines = ["Is Vic coming down for dinner?", "My family is visiting on Sunday.",
                          "Tomorrow we have the meeting with Ms. Wang at three.", "The other student in my group has not answered yet."]
 
     private let draft = RecapDraft(

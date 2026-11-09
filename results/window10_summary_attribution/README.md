@@ -101,3 +101,72 @@ Remaining errors in these runs, not addressed:
 
 Limits: two small synthetic dialogs, Mac recognizer on clean files, one seen and one held-out
 case; greedy decoding, so repeats add no variance. Not an iPhone result and not a benchmark.
+
+## Speaker attribution (Mac, 2026-11-09, uncommitted)
+
+The transcript has no speaker labels, and the app has no diarization. Two held-out dialogs written
+for this question before any output on them was seen (`dialog_w10f.tsv`: Leila asks Jonah to cover
+her shift; `dialog_w10g.tsv`: Ruth feeds Theo's cat while he flies to Denver) join w10d and w10e:
+8 cases (script and Mac-recognized text). Attribution must-not rules are lexical and miss some
+errors, so every summary was also read by hand. Files: `attribution/` (`p0` = committed prompt,
+`p1` = prompt explaining address terms, `p2` = prompt asking for facts without persons; inputs from
+`tools/summary_attribution/make_variants.py`).
+
+| Prompt / input | Facts | Attribution rule hits | Read by hand |
+|---|---|---|---|
+| p0, transcript (`p0_base`) | 97/108 | 14 (6 of 8 cases) | w10g: Ruth and Theo swapped in every sentence; w10f: Leila emails Greta, "her sister"; w10e script: Owen volunteers; w10d script: "Leo will pack his own lunch" (the father packs it) |
+| p1, transcript | 96/108 | 12 | w10g still fully swapped |
+| p1, address terms marked | 93/108 | 4 | w10f: Jonah takes Leila's Sunday shift (reversed); w10g neutral but mixes both people under "the speaker" |
+| p1, address-only names removed | 92/108 | 2 | "the speaker"/"the listener" mixed up in w10f and w10g |
+| p1, true speaker labels (oracle, script only) | 51/54 | 3 | errors remain even with correct labels |
+| p2, transcript | 100/108 | 12 | the model ignores the rule and still uses names |
+| p2, address-only names removed | 93/108 | 3 | "the user", "the speaker" still conflate two people; a missed address term ("Owen, what time should I arrive?") |
+
+Finding: Qwen3.5-4B cannot reliably tell who said or owns what in an unlabeled two-person
+transcript. A name in an address term ("Almost, Ruth. I fly out ...") is read as the subject of the
+next sentence. Prompts do not fix this; marking or removing names reduces but does not remove it,
+and with true speaker labels errors remain. A dependable fix has to keep the summary from stating
+who did what when the transcript cannot show it (postprocessing), not ask the model to do better.
+
+Scores above were re-scored (`attribution/rescored/`, no new model runs) under the product rule
+the student chose on 2026-11-09: **a recap does not say which of the people talking said, does or
+owns what**. The two people's names (used only to address each other) and role words ("the
+speaker", "the listener", "the user", …) count as must-not hits; the old "Jonah/Leila named" facts
+were dropped (104 facts). Re-scored p0: 93/104, 21 hits (13 wrong attributions, 6 names, 1 role
+phrase, 1 recognition error).
+
+### Speaker guard (written by the summary-postprocessing subagent, reviewed by the main agent)
+
+- Input: `SpeakerAddressTerms` finds names used only as address terms ("Hi X,", "Almost, X.",
+  "Happy to help, X.", "X, what time …?") and takes those address terms out of the model input,
+  after the clock-time repair, so the model and the grounding lines read the same text. A name that
+  is also used in the third person anywhere is kept. Captions and saved records keep the
+  recognized text; the save gate checks copies against all three texts.
+- Output: `SpeakerAttributionGuard` flags statements that hold such a name, a role word, I/you/we,
+  or a he/she with no named person before it. The model restates them from a prompt in which the
+  person is already replaced by "someone" (it never sees who). A restatement is accepted only when
+  it names nobody, keeps every value and negation, holds no placeholder, does not hand the action
+  to a named third person, and passes grounding; otherwise the statement is left out
+  (`unverifiable_speaker`). Up to 4 such restatements per draft, 10 s budget.
+- Prompts: the recap, update and rewrite instructions ask for facts without persons; the restate
+  instructions never say who. Placeholders only, no example values.
+
+| Run (Qwen3.5-4B, window9) | Facts | Must-not hits | Post time |
+|---|---|---|---|
+| p0, before (re-scored) | 93/104 | 21 | 0.02–1.3 s |
+| guard, first version (`guard.txt`) | 93/104 | 2 | up to 6.5 s |
+| guard, after placeholder/title/agent fixes (`guard2.txt`) | 90/104 | 2 | up to 5.8 s |
+
+Read by hand, the final summaries of `guard2.txt` attribute nothing to the wrong person. The two
+remaining hits are out of scope: "Leo will have his own packed lunch" (a model error on a third
+person; the father packs it) and the recognizer's "swab". The first guard version let the
+placeholder through ("a volunteer like someone's brother", "Dr. someone's dad's vet") and once
+handed an action to Greta ("Greta must approve the swap, and plans to email her"); both are now
+refused. Cost: three facts are lost (the brother's flight in w10e script, "email Greta today" in
+w10f script, the son Eli in w10g), and summaries no longer say who will do what. 753 package tests
+pass; iOS Simulator Debug build succeeds. Not run on the iPhone.
+
+Known gaps: address terms the detector misses (lowercase or misrecognized names, two-word names,
+"Have a good flight, X."); role nouns outside the list (organizer, volunteer); "they" can still
+merge two people; the agent check follows only the first verb after a participant; restatements
+add up to about 5 s on a draft whose sentences name people.

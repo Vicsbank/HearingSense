@@ -460,6 +460,12 @@ public struct ConversationRecapEngine: Sendable {
         public var maximumRestatements = 3
         /// Time for all restatements of one draft together.
         public var restateTimeout: TimeInterval = 10
+        /// Window 10: statements of one draft that said which participant said, does or owns
+        /// something (`SpeakerAttributionGuard`), given to the model to restate without the person
+        /// (one short request each, after the copies). Further ones are left out.
+        public var maximumSpeakerRestatements = 4
+        /// Time for those restatements together.
+        public var speakerRestateTimeout: TimeInterval = 10
         /// A text of which more than this share repeats the transcript word for word is not a
         /// summary and is not shown or saved as one. Chosen on the development scenes, whose
         /// summaries measure 0.13–0.44 (`docs/testing/WINDOW7_ACCEPTANCE_REPORT.md`, section 4).
@@ -506,15 +512,30 @@ public struct ConversationRecapEngine: Sendable {
     /// speech is missing. No speaker labels: the app does not know who spoke.
     ///
     /// Window 10: a clock time the recognizer wrote as a bare number ("at 815") is written as a
-    /// time first (`RecognizedClockTimeRepair`), so the model and the grounding lines split from
-    /// this text read the same value. In memory only: the buffer and the live transcript keep
-    /// what was recognized.
+    /// time first (`RecognizedClockTimeRepair`), and a name used only to address someone ("Almost,
+    /// <name>. I fly out …") is taken out (`SpeakerAddressTerms`), because the model read it as the
+    /// subject of what followed. The model and the grounding lines split from this text read the
+    /// same words. In memory only: the buffer and the live transcript keep what was recognized.
     public func transcript(of excerpt: ConversationExcerpt) -> String {
-        var lines: [(Date, String)] = excerpt.utterances.map { ($0.start, RecognizedClockTimeRepair.repaired($0.text)) }
+        modelTranscript(of: excerpt).text
+    }
+
+    /// `transcript(of:)` and the names it took out (lower-cased), for the speaker guard.
+    private func modelTranscript(of excerpt: ConversationExcerpt) -> (text: String, participants: Set<String>) {
+        let input = Self.modelInput(excerpt.utterances.map(\.text))
+        var lines: [(Date, String)] = zip(excerpt.utterances, input.lines).map { pair in (pair.0.start, pair.1) }
         lines += excerpt.missing.filter { $0.duration >= 3 }.map { ($0.start, "[some speech here could not be transcribed]") }
         let text = lines.sorted { $0.0 < $1.0 }.map(\.1).joined(separator: "\n")
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
-        return words.count <= policy.maximumTranscriptWords ? text : words.suffix(policy.maximumTranscriptWords).joined(separator: " ")
+        let bounded = words.count <= policy.maximumTranscriptWords ? text : words.suffix(policy.maximumTranscriptWords).joined(separator: " ")
+        return (bounded, input.participants)
+    }
+
+    /// Window 10: texts in reading order as the model and the checks read them: clock times
+    /// repaired, and the address terms of the names used only to address someone removed (found
+    /// in all the texts together). Processing a processed text changes nothing.
+    static func modelInput(_ texts: [String]) -> SpeakerAddressTerms.Result {
+        SpeakerAddressTerms.removingAddressTerms(from: texts.map { RecognizedClockTimeRepair.repaired($0) })
     }
 
     public func recap(_ excerpt: ConversationExcerpt) async -> ConversationRecap {
@@ -528,7 +549,8 @@ public struct ConversationRecapEngine: Sendable {
                 source: .insufficientContext, caveats: caveats, coveredFrom: excerpt.start, coveredTo: excerpt.end,
                 utteranceCount: excerpt.utterances.count)
         }
-        let text = transcript(of: excerpt)
+        let input = modelTranscript(of: excerpt)
+        let text = input.text
         let started = Date()
         guard await summarizer.isAvailable(), let draft = try? await withTimeout({ [summarizer] in
             try await summarizer.recap(transcript: text, notes: caveats)
@@ -537,7 +559,8 @@ public struct ConversationRecapEngine: Sendable {
         }
         var rejected: [String] = []
         if policy.postprocessing == .window9 {
-            let output = await postprocessed(draft, lines: text.split(whereSeparator: \.isNewline).map(String.init))
+            let output = await postprocessed(draft, lines: text.split(whereSeparator: \.isNewline).map(String.init),
+                                             participants: input.participants)
             if let recap = checked(output, draft: draft, excerpt: excerpt, caveats: caveats,
                                    seconds: Date().timeIntervalSince(started), rejected: &rejected)
             {
@@ -570,11 +593,15 @@ public struct ConversationRecapEngine: Sendable {
     }
 
     public func updateResult(_ previous: ConversationRecap, earlierTranscript: String, new utterances: [BufferedUtterance]) async -> UpdateResult {
-        // Window 10: the clock-time repair of `transcript(of:)`, for the model's input and every
-        // check of the update and the rewrite. The earlier text may hold lines the caller kept as
-        // recognized; repairing a repaired line changes nothing.
-        let newLines = utterances.map { RecognizedClockTimeRepair.repaired($0.text) }
-        let earlierSpeech = RecognizedClockTimeRepair.repaired(earlierTranscript)
+        // Window 10: the processing of `transcript(of:)` (clock times repaired, address terms of
+        // the names used only to address someone removed), for the model's input and every check
+        // of the update and the rewrite. The names are found in the earlier and the new speech
+        // together. The earlier text may hold lines the caller kept as recognized or as
+        // `transcript(of:)` gave them; processing a processed text changes nothing.
+        let input = Self.modelInput([earlierTranscript] + utterances.map(\.text))
+        let earlierSpeech = input.lines[0]
+        let newLines = Array(input.lines.dropFirst())
+        let participants = input.participants
         let fresh = newLines.joined(separator: "\n")
         guard previous.isSummary, fresh.split(whereSeparator: \.isWhitespace).count >= 4 else { return .insufficientContext }
         let started = Date()
@@ -589,7 +616,7 @@ public struct ConversationRecapEngine: Sendable {
         }
         if policy.postprocessing == .window9 {
             return await mergedUpdate(previous, addition: draft, newUtterances: utterances, newLines: newLines,
-                                      earlierTranscript: earlierSpeech, started: started)
+                                      earlierTranscript: earlierSpeech, participants: participants, started: started)
         }
         // Earlier text counts as support: the update may restate what the first recap said.
         // Only what the update added is read against the transcript; the earlier recap was.
@@ -631,34 +658,52 @@ public struct ConversationRecapEngine: Sendable {
     }
 
     /// The draft after the Window 9 checks (normalization, claim-level grounding, copy limits,
-    /// quality editing), with the restating of copied statements and the optional verification
-    /// of the statements the checks could not decide. In memory; nothing is stored here.
-    private func postprocessed(_ draft: RecapDraft, lines: [String]) async -> PostprocessingOutput {
+    /// quality editing) and the Window 10 speaker guard (`participants`: the names `transcript(of:)`
+    /// took out), with the restating of copied statements and of statements that said who did
+    /// something, and the optional verification of the statements the checks could not decide.
+    /// In memory; nothing is stored here.
+    private func postprocessed(_ draft: RecapDraft, lines: [String], participants: Set<String>) async -> PostprocessingOutput {
         let began = ContinuousClock.now
         SummaryRequest.current?.record(.check)
         let text = DraftText(title: draft.title, summary: draft.summary, keyPoints: draft.keyPoints)
-        var output = processor.process(text, transcriptLines: lines)
+        var output = processor.process(text, transcriptLines: lines, participants: participants)
         SummaryRequest.current?.record(.check, .completed, duration: SummaryRequest.seconds(began.duration(to: .now)))
-        output = await restating(output, engine: draft.engine) { restatements in processor.process(text, transcriptLines: lines, restatements: restatements) }
+        output = await restating(output, engine: draft.engine) { restatements in
+            processor.process(text, transcriptLines: lines, restatements: restatements, participants: participants)
+        }
         return await verified(output, lines: lines, engine: draft.engine)
     }
 
-    /// Copies longer than the kept limit are restated by the model (a few, within a time limit)
-    /// and the draft is checked again with the answers.
+    /// Copies longer than the kept limit are restated by the model (a few, within a time limit),
+    /// then (Window 10) statements that said which participant said, does or owns something, from
+    /// their text without the person (`SpeakerRestatementRequest.prompt`: the model is never shown
+    /// who it was); the draft is checked again with the answers.
     private func restating(_ first: PostprocessingOutput, engine: SummarizationEngineIdentity?, recheck: ([String: String]) -> PostprocessingOutput) async
         -> PostprocessingOutput
     {
-        guard !first.copiedNeedingRestatement.isEmpty, policy.maximumRestatements > 0 else { return first }
+        let copies = policy.maximumRestatements > 0 ? Array(first.copiedNeedingRestatement.prefix(policy.maximumRestatements)) : []
+        let speakers = policy.maximumSpeakerRestatements > 0
+            ? Array(first.speakerNeedingRestatement.prefix(policy.maximumSpeakerRestatements)) : []
+        guard !copies.isEmpty || !speakers.isEmpty else { return first }
         let began = ContinuousClock.now
         defer { SummaryRequest.current?.record(.restatement, .completed, duration: SummaryRequest.seconds(began.duration(to: .now))) }
         SummaryRequest.current?.record(.restatement)
         var restatements: [String: String] = [:]
         let deadline = Date().addingTimeInterval(policy.restateTimeout)
-        for statement in first.copiedNeedingRestatement.prefix(policy.maximumRestatements) {
+        for statement in copies {
             let remaining = deadline.timeIntervalSinceNow
             guard remaining > 0.5, !Task.isCancelled else { break }
             if let restated = try? await withTimeout(seconds: remaining, { [summarizer] in try await summarizer.restate(statement, using: engine) }) {
                 restatements[statement] = restated
+            }
+        }
+        let speakerDeadline = Date().addingTimeInterval(policy.speakerRestateTimeout)
+        for request in speakers where restatements[request.statement] == nil {
+            let remaining = speakerDeadline.timeIntervalSinceNow
+            guard remaining > 0.5, !Task.isCancelled else { break }
+            let prompt = request.prompt
+            if let restated = try? await withTimeout(seconds: remaining, { [summarizer] in try await summarizer.restate(prompt, using: engine) }) {
+                restatements[request.statement] = restated
             }
         }
         return restatements.isEmpty ? first : recheck(restatements)
@@ -690,7 +735,8 @@ public struct ConversationRecapEngine: Sendable {
             rejected = output.corrections + ["too_much_verbatim"]
             return nil
         }
-        let judged = output.statementCount - output.duplicateCount - output.fillerCount
+        // Statements left out only for saying who are not counted (`PostprocessingOutput.judgedCount`).
+        let judged = output.judgedCount
         guard !output.summary.isEmpty,
               judged <= 0 || Double(output.removedCount) / Double(judged) <= policy.maximumRemovedShare
         else {
@@ -711,8 +757,9 @@ public struct ConversationRecapEngine: Sendable {
     /// The model's complete updated recap, checked like a first recap against all the speech held,
     /// accepted only when it keeps what the earlier recap said (a value may disappear only where the
     /// new speech gave another value of the same kind). `newLines` and `earlierLines` are already
-    /// clock-time repaired (`updateResult`): the model and the checks read the same text.
-    private func rewritten(_ previous: ConversationRecap, newLines: [String], earlierLines: [String]) async
+    /// processed (`updateResult`: clock times repaired, address terms of `participants` removed):
+    /// the model and the checks read the same text.
+    private func rewritten(_ previous: ConversationRecap, newLines: [String], earlierLines: [String], participants: Set<String>) async
         -> (output: PostprocessingOutput, engine: SummarizationEngineIdentity?)?
     {
         let earlier = RecapDraft(title: previous.title, summary: previous.summary, keyPoints: previous.keyPoints)
@@ -725,11 +772,11 @@ public struct ConversationRecapEngine: Sendable {
         }) else { return nil }
         let lines = earlierLines + newLines
         let rewrittenText = DraftText(title: previous.title, summary: draft.summary, keyPoints: draft.keyPoints)
-        var output = processor.process(rewrittenText, transcriptLines: lines)
+        var output = processor.process(rewrittenText, transcriptLines: lines, participants: participants)
         output = await restating(output, engine: draft.engine) { restatements in
-            processor.process(rewrittenText, transcriptLines: lines, restatements: restatements)
+            processor.process(rewrittenText, transcriptLines: lines, restatements: restatements, participants: participants)
         }
-        let judged = output.statementCount - output.duplicateCount - output.fillerCount
+        let judged = output.judgedCount
         guard !output.summary.isEmpty, !output.exceedsPrivacyLimits,
               judged <= 0 || Double(output.removedCount) / Double(judged) <= policy.maximumRemovedShare
         else { return nil }
@@ -774,9 +821,10 @@ public struct ConversationRecapEngine: Sendable {
     /// against the new speech and merges it with the earlier recap (duplicates dropped, a value
     /// the new speech changed replaced, earlier facts never lost silently).
     private func mergedUpdate(_ previous: ConversationRecap, addition: RecapDraft, newUtterances: [BufferedUtterance],
-                              newLines: [String], earlierTranscript: String, started: Date) async -> UpdateResult
+                              newLines: [String], earlierTranscript: String, participants: Set<String>, started: Date) async -> UpdateResult
     {
-        // `newLines` and `earlierTranscript`: clock-time repaired by `updateResult`.
+        // `newLines` and `earlierTranscript`: processed by `updateResult` (clock times repaired,
+        // address terms of `participants` removed).
         let earlierLines = earlierTranscript.split(whereSeparator: \.isNewline).map(String.init)
         // Drafts of engines that still return the whole recap (earlier text first) are cut back to the addition.
         var addedSummary = addition.summary
@@ -785,14 +833,16 @@ public struct ConversationRecapEngine: Sendable {
         let added = DraftText(title: previous.title, summary: addedSummary.trimmingCharacters(in: .whitespacesAndNewlines),
                               keyPoints: addition.keyPoints)
         let processor = self.processor
-        var output = processor.merge(earlier: earlier, addition: added, newLines: newLines, earlierLines: earlierLines)
+        var output = processor.merge(earlier: earlier, addition: added, newLines: newLines, earlierLines: earlierLines,
+                                     participants: participants)
         output = await restating(output, engine: addition.engine) { restatements in
-            processor.merge(earlier: earlier, addition: added, newLines: newLines, earlierLines: earlierLines, restatements: restatements)
+            processor.merge(earlier: earlier, addition: added, newLines: newLines, earlierLines: earlierLines, restatements: restatements,
+                            participants: participants)
         }
         var rewrittenBy: SummarizationEngineIdentity?
         if policy.rewriteTimeout > 0,
            output.corrections.contains(ReasonCode.earlierOutdatedKept.rawValue) || output.corrections.contains(ReasonCode.outdatedByNewSpeech.rawValue),
-           let rewrite = await rewritten(previous, newLines: newLines, earlierLines: earlierLines)
+           let rewrite = await rewritten(previous, newLines: newLines, earlierLines: earlierLines, participants: participants)
         {
             output = rewrite.output
             output.corrections.append("rewritten_for_correction")
@@ -800,7 +850,7 @@ public struct ConversationRecapEngine: Sendable {
         }
         output = await verified(output, lines: earlierLines + newLines, engine: rewrittenBy ?? addition.engine)
         guard !output.summary.isEmpty, !output.exceedsPrivacyLimits else { return .rejected }
-        let judged = output.statementCount - output.duplicateCount - output.fillerCount
+        let judged = output.judgedCount
         guard judged <= 0 || Double(output.removedCount) / Double(judged) <= policy.maximumRemovedShare else { return .rejected }
         // Nothing new was added: the earlier recap stays and the new utterances are offered again.
         guard output.summary != previous.summary || output.keyPoints != previous.keyPoints else { return .noChange }
@@ -918,9 +968,13 @@ public struct ConversationRecapEngine: Sendable {
         guard !transcript.isEmpty else { return true }
         let text = recap.summary + "\n" + recap.keyPoints.joined(separator: "\n")
         // Window 10: held against the text as given and as the model read it (clock times
-        // repaired), so the repair can never let a copy through.
+        // repaired, and also without the address terms of the names used only to address
+        // someone), so neither change can ever let a copy through.
         let repaired = RecognizedClockTimeRepair.repaired(transcript)
-        for source in (repaired == transcript ? [transcript] : [transcript, repaired]) {
+        let read = Self.modelInput([transcript]).lines[0]
+        var sources = [transcript]
+        for source in [repaired, read] where !sources.contains(source) { sources.append(source) }
+        for source in sources {
             let lines = source.split(whereSeparator: \.isNewline).map(String.init)
             guard validator.verbatimShare(of: text, transcript: source) <= policy.maximumVerbatimShare,
                   !PrivacyCopyFilter().hasOverlongSourceRun(in: text, transcriptLines: lines)

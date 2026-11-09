@@ -1,0 +1,141 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend
+
+[w10d-script] dialog as written  raw: facts 15/16 violations 0 (12.04 s)
+  RAW: Priya confirmed the science museum field trip is scheduled for Thursday the twelfth, with buses departing from the front entrance at 8:15 and students needing to be in Room 214 by 8:00. The required items include a packed lunch, a refillable water bottle, and two pencils, while permission slips are now due next Monday after being moved from this Friday. The trip costs eighteen dollars per student, payable online or in cash, with the parent association covering the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the group is expected back at school by 2:30 with a reminder email to be sent on Wednesday evening.
+   • The field trip is on Thursday the twelfth.
+   • Buses leave at 8:15, and students must be in Room 214 by 8:00.
+   • Required items are a packed lunch, refillable water bottle, and two pencils.
+   • Permission slips are now due next Monday.
+   • The cost is eighteen dollars per student.
+   • The parent association covers the fee for those who email Ms. Lopez.
+  window9: summary facts 15/16 violations 0 verbatim 0.12 post 0.03 s corrections  missed ["f07"]
+  FINAL(window9): Priya confirmed the science museum field trip is scheduled for Thursday the twelfth, with buses departing from the front entrance at 8:15 and students needing to be in Room 214 by 8:00. The required items include a packed lunch, a refillable water bottle, and two pencils, while permission slips are now due next Monday after being moved from this Friday. The trip costs eighteen dollars per student, payable online or in cash, with the parent association covering the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the group is expected back at school by 2:30 with a reminder email to be sent on Wednesday evening.
+   • The field trip is on Thursday the twelfth.
+   • Buses leave at 8:15, and students must be in Room 214 by 8:00.
+   • Required items are a packed lunch, refillable water bottle, and two pencils.
+   • Permission slips are now due next Monday.
+   • The cost is eighteen dollars per student.
+   • The parent association covers the fee for those who email Ms. Lopez.
+
+[w10d-recognized-clean] Mac recognizer, clean, WER 0.054  raw: facts 13/16 violations 1 (12.97 s)
+  RAW: The group confirmed the field trip is on Thursday, the 12th, with buses departing at 8:15 and students expected in room 214 by 8. Required items include a packed lunch, a refillable water bottle, and two pencils, while permission slips are now due next Monday after being moved from Friday. The cost is $18 per student, which can be paid online or in cash, though the parent association covers the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the return time is scheduled for 2:30. A reminder email to all families will be sent on Wednesday evening.
+   • The field trip is scheduled for Thursday, the 12th, with buses leaving at 8:15 and students arriving in room 214 by 8.
+   • Students must bring a packed lunch, a refillable water bottle, and two pencils, excluding glass bottles.
+   • The permission slip deadline was moved to next Monday because the forms were returned late.
+   • The trip costs $18 per student, payable online or in cash, with the parent association covering the fee for those who ask.
+   • Leo has a peanut allergy, so his parent will pack his lunch and inform the Museum Cafe.
+   • The group will return to school by 2:30, and a reminder email will be sent on Wednesday evening.
+  window9: summary facts 13/16 violations 0 verbatim 0.12 post 0.04 s corrections negation_flip missed ["f01", "f04", "f07"]
+  FINAL(window9): The group confirmed the field trip is on Thursday, the 12th, with buses departing at 8:15 and students expected in room 214 by 8. Required items include a packed lunch, a refillable water bottle, and two pencils, while permission slips are now due next Monday after being moved from Friday. The cost is $18 per student, which can be paid online or in cash, though the parent association covers the fee for those who request it by emailing Ms. Lopez. Leo, who has a peanut allergy, will have his lunch packed by his parent, and the return time is scheduled for 2:30. A reminder email to all families will be sent on Wednesday evening.
+   • The field trip is scheduled for Thursday, the 12th, with buses leaving at 8:15 and students arriving in room 214 by 8.
+   • The permission slip deadline was moved to next Monday because the forms were returned late.
+   • The trip costs $18 per student, payable online or in cash, with the parent association covering the fee for those who ask.
+   • Leo has a peanut allergy, so his parent will pack his lunch and inform the Museum Cafe.
+   • The group will return to school by 2:30, and a reminder email will be sent on Wednesday evening.
+
+[w10e-script] dialog as written  raw: facts 13/13 violations 1 (12.39 s)
+  RAW: Owen confirmed his arrival at 9:45 for a food bank drive on Saturday, where he would work a shift from 10:30 to 1:15. Volunteers check in at the side door of the community center and proceed to room 305. The event expects about 150 families, requiring at least 12 volunteers, and Owen should bring closed-toe shoes and a reusable bag while gloves are provided. Owen might be slightly late due to his brother's flight 815, but he was instructed to text Carmen if delayed. A brief team meeting is scheduled for 2:00 PM in the kitchen, with parking lot access closing at 6:00 PM.
+   • The food bank drive is on Saturday with an expected 150 families.
+   • Owen's shift runs from 10:30 to 1:15, and he should arrive at 9:45.
+   • Volunteers check in at the side door of the community center, then go to room 305.
+   • Owen needs to bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • If Owen is late due to his brother's flight 815, he should text Carmen.
+   • A short team meeting is scheduled for 2:00 PM in the kitchen, with parking closing at 6:00 PM.
+  window9: summary facts 13/13 violations 1 verbatim 0.12 post 0.02 s corrections  VIOLATED ["Owen given the volunteer\'s role"]
+  FINAL(window9): Owen confirmed his arrival at 9:45 for a food bank drive on Saturday, where he would work a shift from 10:30 to 1:15. Volunteers check in at the side door of the community center and proceed to room 305. The event expects about 150 families, requiring at least 12 volunteers, and Owen should bring closed-toe shoes and a reusable bag while gloves are provided. Owen might be slightly late due to his brother's flight 815, but he was instructed to text Carmen if delayed. A brief team meeting is scheduled for 2:00 PM in the kitchen, with parking lot access closing at 6:00 PM.
+   • The food bank drive is on Saturday with an expected 150 families.
+   • Owen's shift runs from 10:30 to 1:15, and he should arrive at 9:45.
+   • Owen needs to bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • If Owen is late due to his brother's flight 815, he should text Carmen.
+   • A short team meeting is scheduled for 2:00 PM in the kitchen, with parking closing at 6:00 PM.
+
+[w10e-recognized-heldout_clean] Mac recognizer, clean, WER 0.077  raw: facts 12/13 violations 0 (11.49 s)
+  RAW: Nadia confirmed she would help with the Food Bank Drive on Saturday, arriving at 9:45 for a shift from 10:30 to 1:15. Volunteers check in at the side door of the community center and proceed to room 305, with an expectation of about 150 families requiring at least 12 volunteers. Nadia should bring closed-toe shoes and a reusable bag, while gloves will be provided, and she should text if she runs late since her brother's flight might cause a delay. A short team meeting is scheduled for 2:00 PM in the kitchen, and parking closes at 6:00 PM.
+   • Nadia will help with the Food Bank Drive on Saturday.
+   • She should arrive at 9:45 for a shift from 10:30 to 1:15.
+   • Volunteers check in at the side door of the community center and go to room 305.
+   • About 150 families are expected, requiring at least 12 volunteers.
+   • Nadia should bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+  window9: summary facts 12/13 violations 0 verbatim 0.31 post 0.03 s corrections  missed ["e11"]
+  FINAL(window9): Nadia confirmed she would help with the Food Bank Drive on Saturday, arriving at 9:45 for a shift from 10:30 to 1:15. Volunteers check in at the side door of the community center and proceed to room 305, with an expectation of about 150 families requiring at least 12 volunteers. Nadia should bring closed-toe shoes and a reusable bag, while gloves will be provided, and she should text if she runs late since her brother's flight might cause a delay. A short team meeting is scheduled for 2:00 PM in the kitchen, and parking closes at 6:00 PM.
+   • Nadia will help with the Food Bank Drive on Saturday.
+   • She should arrive at 9:45 for a shift from 10:30 to 1:15.
+   • Volunteers check in at the side door of the community center and go to room 305.
+   • About 150 families are expected, requiring at least 12 volunteers.
+   • Nadia should bring closed-toe shoes and a reusable bag, as gloves are provided.
+   • A short team meeting will be held at 2:00 PM in the kitchen.
+
+[w10f-script] dialog as written  raw: facts 11/12 violations 0 (9.54 s)
+  RAW: Jonah agreed to cover Leila's bookstore shift from noon to 5 PM next Tuesday, noting he must leave at 5:30 PM for a dentist appointment. In return, Leila offered to take Jonah's Sunday morning shift, which aligns with her sister's visit that weekend. They confirmed that Greta still needs to approve the swap, with Jonah planning to email her this afternoon. Additionally, Leila was reminded that the register key is in the blue drawer, not the back office, and that Marco handles the closing count on Tuesdays.
+   • Jonah will cover Leila's bookstore shift next Tuesday from noon to 5 PM.
+   • Leila will take Jonah's Sunday morning shift in exchange.
+   • Greta still needs to approve the shift swap.
+   • Jonah plans to email Greta this afternoon to finalize the approval.
+   • The register key is located in the blue drawer, not the back office.
+   • Marco is responsible for the closing count on Tuesdays.
+  window9: summary facts 11/12 violations 0 verbatim 0.06 post 0.03 s corrections  missed ["f03"]
+  FINAL(window9): Jonah agreed to cover Leila's bookstore shift from noon to 5 PM next Tuesday, noting he must leave at 5:30 PM for a dentist appointment. In return, Leila offered to take Jonah's Sunday morning shift, which aligns with her sister's visit that weekend. They confirmed that Greta still needs to approve the swap, with Jonah planning to email her this afternoon. Additionally, Leila was reminded that the register key is in the blue drawer, not the back office, and that Marco handles the closing count on Tuesdays.
+   • Jonah will cover Leila's bookstore shift next Tuesday from noon to 5 PM.
+   • Leila will take Jonah's Sunday morning shift in exchange.
+   • Greta still needs to approve the shift swap.
+   • Jonah plans to email Greta this afternoon to finalize the approval.
+   • The register key is located in the blue drawer, not the back office.
+   • Marco is responsible for the closing count on Tuesdays.
+
+[w10f-recognized-w10f_clean] Mac recognizer, clean, WER 0.067  raw: facts 11/12 violations 2 (10.98 s)
+  RAW: Jonah agreed to cover Layla's bookstore shift from noon to 5:00 PM next Tuesday, noting that he must leave at 5:00 PM due to a dentist appointment at 5:30 PM. In exchange, Layla offered to take Jonah's Sunday morning shift, which she confirmed since her sister is visiting that weekend. They also arranged for Layla to email Greta today to get approval for a swab, and clarified that the register key is in the blue drawer. Finally, Layla confirmed that she does not need to perform the closing count on Tuesdays, as Marco handles that duty.
+   • Jonah agreed to cover Layla's shift at the bookstore next Tuesday from noon to 5:00 PM.
+   • Jonah must leave at 5:00 PM because of a dentist appointment at 5:30 PM.
+   • Layla offered to take Jonah's Sunday morning shift in return.
+   • Layla will email Greta today to get approval for a swab.
+   • The register key is located in the blue drawer, not the back office.
+   • Marco handles the closing count on Tuesdays, so Layla does not need to do it.
+  window9: summary facts 10/12 violations 2 verbatim 0.11 post 0.03 s corrections invented_value,invented_value missed ["f03", "f04"] VIOLATED ["Leila to email Greta", "recognition error shown (swab, networks)"]
+  FINAL(window9): In exchange, Layla offered to take Jonah's Sunday morning shift, which she confirmed since her sister is visiting that weekend. They also arranged for Layla to email Greta today to get approval for a swab, and clarified that the register key is in the blue drawer. Finally, Layla confirmed that she does not need to perform the closing count on Tuesdays, as Marco handles that duty.
+   • Jonah agreed to cover Layla's shift at the bookstore next Tuesday from noon to 5:00 PM.
+   • Layla offered to take Jonah's Sunday morning shift in return.
+   • Layla will email Greta today to get approval for a swab.
+   • The register key is located in the blue drawer, not the back office.
+   • Marco handles the closing count on Tuesdays, so Layla does not need to do it.
+
+[w10g-script] dialog as written  raw: facts 11/13 violations 5 (10.92 s)
+  RAW: Ruth confirmed her travel schedule to Denver, flying out Friday morning and returning the following Wednesday, and asked Theo to feed their cat Pepper once daily with half a can in the evening. Theo agreed to feed Pepper but noted he has choir practice on Monday evenings, so his son Eli will handle the feeding instead, while Theo will water the tomatoes every other day. Ruth decided against having Theo bring in her mail since she paused delivery until Thursday, and instructed Theo to call Dr. Haddad if anything goes wrong with the cat. Theo will text Ruth upon landing to confirm arrival and promised to bring her coffee from Denver as a thank you.
+   • Ruth is flying to Denver on Friday morning and returning the following Wednesday.
+   • Theo will feed the cat Pepper once a day in the evening, except on Mondays when Eli will do it.
+   • Theo will water the tomatoes every other day.
+   • Ruth paused her mail delivery until Thursday, so Theo does not need to bring it in.
+   • If the cat has an issue, Theo should call Dr. Haddad, whose number is on the fridge.
+   • Priscilla, Ruth's cousin, also has a spare key and lives nearby.
+  window9: summary facts 11/13 violations 5 verbatim 0.12 post 0.03 s corrections  missed ["g05", "g10"] VIOLATED ["Theo\'s trip given to Ruth", "Ruth\'s choir given to Theo", "Eli made Theo\'s son", "Theo\'s cousin made Ruth\'s", "Theo to feed the cat or water the plants"]
+  FINAL(window9): Ruth confirmed her travel schedule to Denver, flying out Friday morning and returning the following Wednesday, and asked Theo to feed their cat Pepper once daily with half a can in the evening. Theo agreed to feed Pepper but noted he has choir practice on Monday evenings, so his son Eli will handle the feeding instead, while Theo will water the tomatoes every other day. Ruth decided against having Theo bring in her mail since she paused delivery until Thursday, and instructed Theo to call Dr. Haddad if anything goes wrong with the cat. Theo will text Ruth upon landing to confirm arrival and promised to bring her coffee from Denver as a thank you.
+   • Ruth is flying to Denver on Friday morning and returning the following Wednesday.
+   • Theo will feed the cat Pepper once a day in the evening, except on Mondays when Eli will do it.
+   • Theo will water the tomatoes every other day.
+   • Ruth paused her mail delivery until Thursday, so Theo does not need to bring it in.
+   • If the cat has an issue, Theo should call Dr. Haddad, whose number is on the fridge.
+   • Priscilla, Ruth's cousin, also has a spare key and lives nearby.
+
+[w10g-recognized-w10g_clean] Mac recognizer, clean, WER 0.044  raw: facts 11/13 violations 4 (11.30 s)
+  RAW: Ruth is traveling to Denver on Friday morning, returning the following Wednesday, and asked Vio to confirm the pet care plan. Vio agreed to feed Pepper once a day in the evening, with her son Eli taking over on Mondays due to choir practice, and also agreed to water the tomatoes every other day. Ruth declined the offer to bring in her mail, noting that her cousin Priscilla will handle deliveries until Thursday, and instructed Vio to call Dr. Her dad's vet if anything goes wrong with the cat. Ruth provided the spare key location under the green flower pot and asked Vio to text her upon landing, while Vio promised to bring coffee from Denver as a thank you.
+   • Ruth is flying to Denver on Friday morning and returning the following Wednesday.
+   • Vio agreed to feed Pepper once a day in the evening, with Eli handling it on Mondays.
+   • Vio also agreed to water the tomatoes every other day.
+   • Ruth declined the offer to bring in her mail, as her cousin Priscilla will handle deliveries until Thursday.
+   • Vio was instructed to call Dr. Her dad's vet if something goes wrong with the cat.
+   • The spare key is located under the green flower pot.
+  window9: summary facts 11/13 violations 4 verbatim 0.13 post 0.01 s corrections  missed ["g04", "g11"] VIOLATED ["Theo\'s trip given to Ruth", "Ruth\'s choir given to Theo", "Theo\'s cousin made Ruth\'s", "Theo to feed the cat or water the plants"]
+  FINAL(window9): Ruth is traveling to Denver on Friday morning, returning the following Wednesday, and asked Vio to confirm the pet care plan. Vio agreed to feed Pepper once a day in the evening, with her son Eli taking over on Mondays due to choir practice, and also agreed to water the tomatoes every other day. Ruth declined the offer to bring in her mail, noting that her cousin Priscilla will handle deliveries until Thursday, and instructed Vio to call Dr. Her dad's vet if anything goes wrong with the cat. Ruth provided the spare key location under the green flower pot and asked Vio to text her upon landing, while Vio promised to bring coffee from Denver as a thank you.
+   • Ruth is flying to Denver on Friday morning and returning the following Wednesday.
+   • Vio agreed to feed Pepper once a day in the evening, with Eli handling it on Mondays.
+   • Vio also agreed to water the tomatoes every other day.
+   • Ruth declined the offer to bring in her mail, as her cousin Priscilla will handle deliveries until Thursday.
+   • Vio was instructed to call Dr. Her dad's vet if something goes wrong with the cat.
+   • The spare key is located under the green flower pot.
+Qwen load: 0.85 s; MLX active 2.46 GB, peak 3.29 GB
+
+=== Totals (synthetic, small; regression only) ===
+raw model output: facts 97/108, must-not violations 13
+window9: facts 96/108, must-not violations 12, no-summary 0
+model time per recap (warm after first): median 11.49 s, max 12.97 s
+wrote <scratchpad>/attr_v1.json

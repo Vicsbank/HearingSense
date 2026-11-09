@@ -149,6 +149,18 @@ public enum ReasonCode: String, Hashable, Sendable, CaseIterable {
     case restatementChangedNegation = "restatement_changed_negation"
     case restatementAddedName = "restatement_added_name"
     case restatementLostContent = "restatement_lost_content"
+    /// Window 10: said which participant of the conversation said, does, owns or is related to
+    /// something (`SpeakerAttributionGuard`), which the transcript cannot show; left out, because
+    /// no acceptable restatement without the person exists.
+    case unverifiableSpeaker = "unverifiable_speaker"
+    /// Window 10: such a statement, replaced by a checked restatement that names no participant.
+    case restatedSpeaker = "restated_speaker"
+    /// Window 10: a restatement keeps "someone"/"somebody", the stand-in the model was given for
+    /// the participant, and nobody said that word.
+    case restatementPlaceholder = "restatement_placeholder"
+    /// Window 10: a restatement gives the action a participant was the subject of to a person
+    /// talked about, or to the subject of the clause before it.
+    case restatementChangedAgent = "restatement_changed_agent"
 }
 
 /// What happened to one statement. `text` is the statement (speech-derived): in memory only,
@@ -188,6 +200,11 @@ public struct PostprocessingOutput: Hashable, Sendable {
     /// Statements that repeat a spoken sentence and may not stay as they are, each once. In
     /// memory only, for the engine's restating step; never logged or stored.
     public var copiedNeedingRestatement: [String] = []
+    /// Window 10: statements left out because they said which participant said, does or owns
+    /// something (`SpeakerAttributionGuard`), each once, with what the model is asked to restate
+    /// (the statement without the person). In memory only, for the engine's restating step; never
+    /// logged or stored.
+    public var speakerNeedingRestatement: [SpeakerRestatementRequest] = []
     /// Statements kept although the checks could not decide. For an optional model verifier.
     public var uncertainStatements: [String] = []
     /// Uncertain statements no verifier has confirmed: never to be reported as verified.
@@ -200,6 +217,14 @@ public struct PostprocessingOutput: Hashable, Sendable {
     public var restatedCount = 0
     public var duplicateCount = 0
     public var fillerCount = 0
+    /// Window 10: statements left out only because they said who did something
+    /// (`ReasonCode.unverifiableSpeaker`), counted apart from `removedCount`: the model is known not
+    /// to be able to say who did what, so this says nothing about whether the rest of its draft
+    /// can be trusted.
+    public var speakerRemovedCount = 0
+    /// Statements judged for what they say: all but duplicates, filler and the statements left out
+    /// only for saying who (`speakerRemovedCount`). What `removedCount` is a share of.
+    public var judgedCount: Int { statementCount - duplicateCount - fillerCount - speakerRemovedCount }
     /// Reason codes of what was removed, restated, kept as a copy or replaced. Codes only.
     public var corrections: [String] = []
     /// Share of the kept text's words that repeat an utterance word for word.
