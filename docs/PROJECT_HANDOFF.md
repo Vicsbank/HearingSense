@@ -23,6 +23,15 @@ iPhone, each only inside a scope the student authorizes; the 35-clip manifest
 iPhone yet. `Package.resolved` of the app project shows an uncommitted local change (the MLX
 packages are local); it was not touched. The Window 9 handoff follows unchanged.
 
+Group D (Mac, synthetic, 2026-11-08 late evening): the Mac recognizer writes spoken clock times
+without a colon ("eight fifteen" → "815"); Qwen then shows "815" or guesses a wrong time ("23:00",
+"11:50") and the grounder removes it together with correct facts. A fail-closed
+`RecognizedClockTimeRepair` (SummaryPostprocessing, wired into `ConversationRecapEngine` for recap,
+Continue and rewrite) fixes this: seen dialog 14/16 → 16/16, held-out dialog 10/13 →
+11/13 with every time right and room/flight/count numbers untouched. 720 package tests pass;
+Simulator build succeeds; not run on the iPhone. Remaining model errors (omissions, a speaker
+attribution swap, invented meridiems) are listed in `results/window10_summary_attribution/README.md`.
+
 Earlier: 2026-10-14, **Window 9 authorized iPhone repair and installation**.
 
 Validated source `c33804a04c71ca6e0ec05bef388e6aaafe31dd69` on

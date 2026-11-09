@@ -504,8 +504,13 @@ public struct ConversationRecapEngine: Sendable {
 
     /// The transcript as it is given to the model: one utterance per line, with a marker where
     /// speech is missing. No speaker labels: the app does not know who spoke.
+    ///
+    /// Window 10: a clock time the recognizer wrote as a bare number ("at 815") is written as a
+    /// time first (`RecognizedClockTimeRepair`), so the model and the grounding lines split from
+    /// this text read the same value. In memory only: the buffer and the live transcript keep
+    /// what was recognized.
     public func transcript(of excerpt: ConversationExcerpt) -> String {
-        var lines: [(Date, String)] = excerpt.utterances.map { ($0.start, $0.text) }
+        var lines: [(Date, String)] = excerpt.utterances.map { ($0.start, RecognizedClockTimeRepair.repaired($0.text)) }
         lines += excerpt.missing.filter { $0.duration >= 3 }.map { ($0.start, "[some speech here could not be transcribed]") }
         let text = lines.sorted { $0.0 < $1.0 }.map(\.1).joined(separator: "\n")
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
@@ -565,7 +570,12 @@ public struct ConversationRecapEngine: Sendable {
     }
 
     public func updateResult(_ previous: ConversationRecap, earlierTranscript: String, new utterances: [BufferedUtterance]) async -> UpdateResult {
-        let fresh = utterances.map(\.text).joined(separator: "\n")
+        // Window 10: the clock-time repair of `transcript(of:)`, for the model's input and every
+        // check of the update and the rewrite. The earlier text may hold lines the caller kept as
+        // recognized; repairing a repaired line changes nothing.
+        let newLines = utterances.map { RecognizedClockTimeRepair.repaired($0.text) }
+        let earlierSpeech = RecognizedClockTimeRepair.repaired(earlierTranscript)
+        let fresh = newLines.joined(separator: "\n")
         guard previous.isSummary, fresh.split(whereSeparator: \.isWhitespace).count >= 4 else { return .insufficientContext }
         let started = Date()
         let earlier = RecapDraft(title: previous.title, summary: previous.summary, keyPoints: previous.keyPoints)
@@ -578,14 +588,14 @@ public struct ConversationRecapEngine: Sendable {
             draft.summary = draft.summary.isEmpty ? previous.summary : previous.summary + " " + draft.summary
         }
         if policy.postprocessing == .window9 {
-            return await mergedUpdate(previous, addition: draft, newUtterances: utterances, earlierTranscript: earlierTranscript,
-                                      started: started)
+            return await mergedUpdate(previous, addition: draft, newUtterances: utterances, newLines: newLines,
+                                      earlierTranscript: earlierSpeech, started: started)
         }
         // Earlier text counts as support: the update may restate what the first recap said.
         // Only what the update added is read against the transcript; the earlier recap was.
         let known = Set(RecapText.sentences(in: previous.summary) + previous.keyPoints)
-        let result = await grounded(await validated(draft, transcript: fresh + "\n" + earlierTranscript, earlierText: previous.fullText),
-                                    transcript: fresh + "\n" + earlierTranscript, known: known)
+        let result = await grounded(await validated(draft, transcript: fresh + "\n" + earlierSpeech, earlierText: previous.fullText),
+                                    transcript: fresh + "\n" + earlierSpeech, known: known)
         guard !result.summary.isEmpty,
               result.statements == 0 || Double(result.removed) / Double(result.statements) <= policy.maximumRemovedShare,
               result.verbatimShare <= policy.maximumVerbatimShare
@@ -700,7 +710,8 @@ public struct ConversationRecapEngine: Sendable {
 
     /// The model's complete updated recap, checked like a first recap against all the speech held,
     /// accepted only when it keeps what the earlier recap said (a value may disappear only where the
-    /// new speech gave another value of the same kind).
+    /// new speech gave another value of the same kind). `newLines` and `earlierLines` are already
+    /// clock-time repaired (`updateResult`): the model and the checks read the same text.
     private func rewritten(_ previous: ConversationRecap, newLines: [String], earlierLines: [String]) async
         -> (output: PostprocessingOutput, engine: SummarizationEngineIdentity?)?
     {
@@ -763,9 +774,9 @@ public struct ConversationRecapEngine: Sendable {
     /// against the new speech and merges it with the earlier recap (duplicates dropped, a value
     /// the new speech changed replaced, earlier facts never lost silently).
     private func mergedUpdate(_ previous: ConversationRecap, addition: RecapDraft, newUtterances: [BufferedUtterance],
-                              earlierTranscript: String, started: Date) async -> UpdateResult
+                              newLines: [String], earlierTranscript: String, started: Date) async -> UpdateResult
     {
-        let newLines = newUtterances.map(\.text)
+        // `newLines` and `earlierTranscript`: clock-time repaired by `updateResult`.
         let earlierLines = earlierTranscript.split(whereSeparator: \.isNewline).map(String.init)
         // Drafts of engines that still return the whole recap (earlier text first) are cut back to the addition.
         var addedSummary = addition.summary
@@ -906,9 +917,16 @@ public struct ConversationRecapEngine: Sendable {
         guard recap.isSummary else { return false }
         guard !transcript.isEmpty else { return true }
         let text = recap.summary + "\n" + recap.keyPoints.joined(separator: "\n")
-        let lines = transcript.split(whereSeparator: \.isNewline).map(String.init)
-        return validator.verbatimShare(of: text, transcript: transcript) <= policy.maximumVerbatimShare
-            && !PrivacyCopyFilter().hasOverlongSourceRun(in: text, transcriptLines: lines)
+        // Window 10: held against the text as given and as the model read it (clock times
+        // repaired), so the repair can never let a copy through.
+        let repaired = RecognizedClockTimeRepair.repaired(transcript)
+        for source in (repaired == transcript ? [transcript] : [transcript, repaired]) {
+            let lines = source.split(whereSeparator: \.isNewline).map(String.init)
+            guard validator.verbatimShare(of: text, transcript: source) <= policy.maximumVerbatimShare,
+                  !PrivacyCopyFilter().hasOverlongSourceRun(in: text, transcriptLines: lines)
+            else { return false }
+        }
+        return true
     }
 
     /// No summary could be written. The raw transcript is deliberately not put in its place:

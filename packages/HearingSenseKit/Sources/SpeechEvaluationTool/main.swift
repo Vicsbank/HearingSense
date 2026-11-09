@@ -13,6 +13,7 @@
 //   swift run -c release hs-speech-eval pipeline --set tts|libri-short|music|bed [--count 20] [--preroll 5] [--snr 10] [--no-model]
 //   swift run -c release hs-speech-eval gate-data --out FILE.jsonl      (scores + recognizer segments per clip)
 //   swift run -c release hs-speech-eval relevance --dump FILE.jsonl     (speech relevance gate, before vs. after)
+//   swift run -c release hs-speech-eval transcribe-list [--list TSV] [--audio DIR] [--mix none|cafeteria|traffic] [--out FILE]
 //
 // Evidence classes (see docs/testing/WINDOW3_TEST_RESULTS.md):
 // - LibriSpeech dev-clean: human read speech with reference transcripts (CC BY 4.0) → WER.
@@ -1110,6 +1111,80 @@ func runAvailability() async {
     print("Language model for zh-CN: \(await interpreter.availability(for: "zh-CN").displayName)")
 }
 
+// MARK: - Transcribe a list of synthetic lines (Window 10 group D)
+
+struct ListedLine: Codable {
+    var id: String
+    var reference: String
+    /// The recognizer's final segments, in order: what the app would buffer as utterances.
+    var segments: [String]
+    var hypothesis: String
+    var referenceWords: Int
+    var wordErrors: Int
+    var failure: String?
+}
+
+struct ListedTranscript: Codable {
+    var environment: String
+    var source: String
+    var condition: String
+    var lines: [ListedLine]
+    var referenceWords: Int
+    var wordErrors: Int
+    var wordErrorRate: Double
+    var note: String
+}
+
+/// Transcribes each line of a `id<TAB>voice<TAB>text` table from `<audio>/<id>.aiff` with the
+/// production transcriber. For SYNTHETIC text only: the output holds the recognized text.
+func runTranscribeList(_ arguments: Arguments) async throws {
+    let listPath = arguments.string("--list", "tools/summary_attribution/dialog_w10d.tsv")
+    let audioDirectory = arguments.string("--audio", "data/test_signals/window10d")
+    let condition = arguments.string("--mix", "none")
+    let snr = arguments.double("--snr", 10)
+    func resolve(_ path: String) -> URL {
+        path.hasPrefix("/") ? URL(fileURLWithPath: path) : repositoryRoot.appending(path: path)
+    }
+    let table = try String(contentsOf: resolve(listPath), encoding: .utf8)
+    let rows = table.split(separator: "\n").dropFirst().compactMap { line -> (String, String)? in
+        let columns = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+        return columns.count >= 3 ? (columns[0], columns[2]) : nil
+    }
+    guard !rows.isEmpty else { return print("no lines in \(listPath)") }
+    let noise = try interference(condition)
+    let transcriber = AppleSpeechTranscriber()
+    let availability = await transcriber.availability()
+    guard availability == .available else { return print("Transcription unavailable: \(availability.displayName)") }
+    await transcriber.prepare()
+
+    var lines: [ListedLine] = []
+    for (index, row) in rows.enumerated() {
+        var audio = try loadAudio(resolve(audioDirectory).appending(path: "\(row.0).aiff"))
+        if !noise.isEmpty { audio = mix(audio, with: noise[index % noise.count], snrDB: snr, offset: index * 7_919) }
+        let transcript = await transcribeDirectly(audio, with: transcriber)
+        let reference = scoringWords(row.1), hypothesis = scoringWords(transcript.text)
+        let errors = wordErrors(reference: reference, hypothesis: hypothesis)
+        let segments = transcript.segments.map(\.text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        lines.append(ListedLine(id: row.0, reference: row.1, segments: segments.isEmpty ? [transcript.text] : segments,
+                                hypothesis: transcript.text, referenceWords: reference.count, wordErrors: errors,
+                                failure: transcript.failure))
+        print("\(row.0): \(errors)/\(reference.count) word errors\(errors > 0 ? "  →  \(transcript.text)" : "")")
+    }
+    await transcriber.releaseResources()
+    let errors = lines.reduce(0) { $0 + $1.wordErrors }, words = lines.reduce(0) { $0 + $1.referenceWords }
+    let label = condition == "none" ? "clean" : "\(condition) at \(Int(snr)) dB SNR"
+    let result = ListedTranscript(
+        environment: environmentDescription(), source: "SYNTHETIC speech (macOS text-to-speech) of \(listPath)",
+        condition: label, lines: lines, referenceWords: words, wordErrors: errors,
+        wordErrorRate: Double(errors) / Double(max(words, 1)),
+        note: "Mac recognizer on files, faster than real time; not the iPhone microphone path. "
+            + "Digits vs. number words count as errors, so the WER is an upper bound.")
+    print(String(format: "%@: WER %.2f %% (%d/%d words)", label, result.wordErrorRate * 100, errors, words))
+    let out = arguments.string("--out", "results/window10_summary_attribution/transcript_\(condition == "none" ? "clean" : "\(condition)_\(Int(snr))dB").json")
+    let url = resolve(out)
+    try write(result, to: url.lastPathComponent, directory: url.deletingLastPathComponent())
+}
+
 // MARK: - Main
 
 let arguments = Arguments(CommandLine.arguments)
@@ -1122,6 +1197,7 @@ case "music-transcripts": try await runMusicTranscripts(arguments)
 case "pipeline": try await runPipeline(arguments)
 case "gate-data": try await runGateData(arguments)
 case "relevance": try await runRelevance(arguments)
+case "transcribe-list": try await runTranscribeList(arguments)
 default:
     print("Usage: hs-speech-eval availability | transcribe | summarize | activation | music-transcripts | pipeline (see the file header)")
 }

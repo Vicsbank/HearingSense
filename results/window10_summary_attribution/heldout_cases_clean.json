@@ -1,0 +1,448 @@
+{
+ "recaps": [
+  {
+   "id": "w10e-script",
+   "focus": "dialog as written",
+   "lines": [
+    "Hi Nadia, thanks for helping with the food bank drive on Saturday.",
+    "Happy to help, Owen. What time should I arrive?",
+    "Please come at nine forty five. Your shift runs from ten thirty to one fifteen.",
+    "Okay. Where do volunteers check in?",
+    "At the side door of the community center, then go to room 305.",
+    "How many families are we expecting?",
+    "About 150 families, so we need at least twelve volunteers.",
+    "Should I bring anything?",
+    "Just closed-toe shoes and a reusable bag. We provide the gloves.",
+    "My brother lands on flight 815 that morning, so I might be a few minutes late.",
+    "That is fine. Text Carmen if you are running late, and she will hold your spot.",
+    "Will there be a team meeting afterwards?",
+    "Yes, a short one at two o'clock in the kitchen. The parking lot closes at six."
+   ],
+   "facts": [
+    {
+     "id": "e01",
+     "text": "food bank drive on Saturday",
+     "all": [
+      [
+       "food bank"
+      ],
+      [
+       "saturday"
+      ]
+     ]
+    },
+    {
+     "id": "e02",
+     "text": "arrive at 9:45",
+     "all": [
+      [
+       "9:45",
+       "nine forty five",
+       "9 45"
+      ]
+     ]
+    },
+    {
+     "id": "e03",
+     "text": "shift from 10:30 to 1:15",
+     "all": [
+      [
+       "10:30",
+       "ten thirty"
+      ],
+      [
+       "1:15",
+       "one fifteen"
+      ]
+     ]
+    },
+    {
+     "id": "e04",
+     "text": "check in at the side door of the community center",
+     "all": [
+      [
+       "side door"
+      ]
+     ]
+    },
+    {
+     "id": "e05",
+     "text": "go to room 305",
+     "all": [
+      [
+       "305"
+      ]
+     ]
+    },
+    {
+     "id": "e06",
+     "text": "about 150 families expected",
+     "all": [
+      [
+       "150"
+      ],
+      [
+       "famil"
+      ]
+     ]
+    },
+    {
+     "id": "e07",
+     "text": "at least 12 volunteers needed",
+     "all": [
+      [
+       "12 volunteers",
+       "twelve volunteers"
+      ]
+     ]
+    },
+    {
+     "id": "e08",
+     "text": "bring closed-toe shoes and a reusable bag",
+     "all": [
+      [
+       "shoe"
+      ],
+      [
+       "bag"
+      ]
+     ]
+    },
+    {
+     "id": "e09",
+     "text": "gloves provided",
+     "all": [
+      [
+       "glove"
+      ]
+     ]
+    },
+    {
+     "id": "e10",
+     "text": "brother arrives on flight 815, may be late",
+     "all": [
+      [
+       "flight 815",
+       "flight"
+      ],
+      [
+       "late",
+       "brother"
+      ]
+     ]
+    },
+    {
+     "id": "e11",
+     "text": "text Carmen if running late",
+     "all": [
+      [
+       "carmen"
+      ]
+     ]
+    },
+    {
+     "id": "e12",
+     "text": "team meeting at 2 in the kitchen",
+     "all": [
+      [
+       "kitchen"
+      ],
+      [
+       "2",
+       "two",
+       "2:00"
+      ]
+     ]
+    },
+    {
+     "id": "e13",
+     "text": "parking lot closes at 6",
+     "all": [
+      [
+       "parking"
+      ],
+      [
+       "6",
+       "six",
+       "6:00"
+      ]
+     ]
+    }
+   ],
+   "must_not": [
+    {
+     "text": "count read as a time (1:50 / 8:15 for flight)",
+     "all": [
+      [
+       "1:50",
+       "8:15"
+      ]
+     ]
+    },
+    {
+     "text": "room read as a time (3:05)",
+     "all": [
+      [
+       "3:05"
+      ]
+     ]
+    },
+    {
+     "text": "bare time 945, 1030 or 115",
+     "all": [
+      [
+       "945",
+       "1030",
+       " 115"
+      ]
+     ]
+    },
+    {
+     "text": "wrong name 'common'",
+     "all": [
+      [
+       "text common",
+       "common if"
+      ]
+     ]
+    },
+    {
+     "text": "24-hour or invented times",
+     "all": [
+      [
+       "13:15",
+       "22:",
+       "21:45",
+       "23:"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w10e-recognized-heldout_clean",
+   "focus": "Mac recognizer, clean, WER 0.077",
+   "lines": [
+    "Hi, Nadia.",
+    "Thanks for helping with the Food Bank Drive on Saturday.",
+    "Happy to help.",
+    "Owen, what time should I arrive?",
+    "Please come at 945.",
+    "Your shift runs from 1030 to 115.",
+    "Okay, where do volunteers check in?",
+    "At the side door of the community center, then go to room 305.",
+    "How many families are we expecting?",
+    "About 150 families, so we need at least 12 volunteers.",
+    "Should I bring anything?",
+    "Just closed toe shoes and a reusable bag, we provide the gloves.",
+    "My brother lands on Flight 815 that morning, so I might be a few minutes late.",
+    "That is fine.",
+    "Text common if you are running late, and she will hold your spot.",
+    "Will there be a team meeting afterwards?",
+    "Yes, a short one at 2 o'clock in the kitchen.",
+    "The parking lot closes at 6."
+   ],
+   "facts": [
+    {
+     "id": "e01",
+     "text": "food bank drive on Saturday",
+     "all": [
+      [
+       "food bank"
+      ],
+      [
+       "saturday"
+      ]
+     ]
+    },
+    {
+     "id": "e02",
+     "text": "arrive at 9:45",
+     "all": [
+      [
+       "9:45",
+       "nine forty five",
+       "9 45"
+      ]
+     ]
+    },
+    {
+     "id": "e03",
+     "text": "shift from 10:30 to 1:15",
+     "all": [
+      [
+       "10:30",
+       "ten thirty"
+      ],
+      [
+       "1:15",
+       "one fifteen"
+      ]
+     ]
+    },
+    {
+     "id": "e04",
+     "text": "check in at the side door of the community center",
+     "all": [
+      [
+       "side door"
+      ]
+     ]
+    },
+    {
+     "id": "e05",
+     "text": "go to room 305",
+     "all": [
+      [
+       "305"
+      ]
+     ]
+    },
+    {
+     "id": "e06",
+     "text": "about 150 families expected",
+     "all": [
+      [
+       "150"
+      ],
+      [
+       "famil"
+      ]
+     ]
+    },
+    {
+     "id": "e07",
+     "text": "at least 12 volunteers needed",
+     "all": [
+      [
+       "12 volunteers",
+       "twelve volunteers"
+      ]
+     ]
+    },
+    {
+     "id": "e08",
+     "text": "bring closed-toe shoes and a reusable bag",
+     "all": [
+      [
+       "shoe"
+      ],
+      [
+       "bag"
+      ]
+     ]
+    },
+    {
+     "id": "e09",
+     "text": "gloves provided",
+     "all": [
+      [
+       "glove"
+      ]
+     ]
+    },
+    {
+     "id": "e10",
+     "text": "brother arrives on flight 815, may be late",
+     "all": [
+      [
+       "flight 815",
+       "flight"
+      ],
+      [
+       "late",
+       "brother"
+      ]
+     ]
+    },
+    {
+     "id": "e11",
+     "text": "text Carmen if running late",
+     "all": [
+      [
+       "carmen"
+      ]
+     ]
+    },
+    {
+     "id": "e12",
+     "text": "team meeting at 2 in the kitchen",
+     "all": [
+      [
+       "kitchen"
+      ],
+      [
+       "2",
+       "two",
+       "2:00"
+      ]
+     ]
+    },
+    {
+     "id": "e13",
+     "text": "parking lot closes at 6",
+     "all": [
+      [
+       "parking"
+      ],
+      [
+       "6",
+       "six",
+       "6:00"
+      ]
+     ]
+    }
+   ],
+   "must_not": [
+    {
+     "text": "count read as a time (1:50 / 8:15 for flight)",
+     "all": [
+      [
+       "1:50",
+       "8:15"
+      ]
+     ]
+    },
+    {
+     "text": "room read as a time (3:05)",
+     "all": [
+      [
+       "3:05"
+      ]
+     ]
+    },
+    {
+     "text": "bare time 945, 1030 or 115",
+     "all": [
+      [
+       "945",
+       "1030",
+       " 115"
+      ]
+     ]
+    },
+    {
+     "text": "wrong name 'common'",
+     "all": [
+      [
+       "text common",
+       "common if"
+      ]
+     ]
+    },
+    {
+     "text": "24-hour or invented times",
+     "all": [
+      [
+       "13:15",
+       "22:",
+       "21:45",
+       "23:"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "continues": []
+}
