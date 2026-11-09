@@ -663,7 +663,7 @@ extension LiveActivityController {
     }
 
     enum DemoScene: String, CaseIterable {
-        case idle, ambient, knock, siren, speech
+        case idle, ambient, knock, siren, speech, alarms
 
         var title: String {
             switch self {
@@ -672,6 +672,7 @@ extension LiveActivityController {
             case .knock: "Rain, then a door knock"
             case .siren: "Music, then a siren"
             case .speech: "Rain, then a spoken reminder"
+            case .alarms: "Alarm, then breaking glass"
             }
         }
 
@@ -693,6 +694,11 @@ extension LiveActivityController {
             case .siren:
                 scene.sound("music", at: lead, duration: keyAt + 31, label: .irrelevant, confirmDelay: 0, endAfter: 3)
                 scene.sound("siren", at: keyAt, duration: 15, label: .important, confirmDelay: 0, endAfter: 3)
+            case .alarms:
+                // Two warnings that end and wait for acknowledgement: the expanded island shows the
+                // newer one with "+1 more", Got It and Summary (layout check of the bottom region).
+                scene.sound("alarm", at: keyAt, duration: 3, label: .important, confirmDelay: 0, endAfter: 2)
+                scene.sound("glass_breaking", at: keyAt + 6, duration: 1, label: .important, confirmDelay: 0, endAfter: 2)
             case .speech:
                 scene.sound("rain", at: lead, duration: keyAt + 31, label: .ambient, confirmDelay: 0, endAfter: 3)
                 scene.speech(at: max(keyAt - 5, lead), label: .optional, name: "Reminder") { speech in
@@ -734,7 +740,9 @@ extension LiveActivityController {
             }
             guard !Task.isCancelled else { return }
             attention.inject(scenario)
-            try? await Task.sleep(for: .seconds(scenario.duration + 8))
+            // The activity stays long enough to be looked at after a short scene (the layout test
+            // holds the island about 25 s after launch).
+            try? await Task.sleep(for: .seconds(max(scenario.duration + 8, 60)))
             guard !Task.isCancelled, let self else { return }
             self.stopDemo(attention: attention)
         }

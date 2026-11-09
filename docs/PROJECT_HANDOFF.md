@@ -3,7 +3,7 @@
 Last updated: 2026-11-08, **Window 10 in progress: alert reliability, acknowledgement and the
 remaining device validation**, on `main` (the only branch; Window 9 is complete in its history).
 
-Done so far (all 2026-11-08): a device check on the iPhone 18 Pro (iOS 27.3) with 12 ESC-50 clips and
+Done so far (all 2026-11-08): a device check on the student's iPhone 17 (iPhone18,3, iOS 27.3; the iPhone 18 Pro of Windows 2–9 is no longer used, and the Simulator to use is the iPhone 17) with 12 ESC-50 clips and
 one synthetic-dialog summary (`results/window10_device_check/`); its independent analysis, alerts
 5 of 10 alert-worthy clips, 0 false alerts, latency median 1.82 s, one car-horn alert lost behind
 a lingering siren (`docs/testing/ALERT_TEST_ANALYSIS_2026-11-08.md`); the `IslandPipeline` fix for
@@ -17,10 +17,28 @@ Window 4 record; `data/esc50/ESC-50-master/`, not in Git): offline on the Mac, s
 confirm 40/40, alarm 35/40, car horn and glass 28/40; 10 of 12 missed horns give no event at all;
 62 alert-worthy confirmations on 1 800 negative clips, mostly "Door or knock" from footsteps, creaks
 and clapping, and "Horn" from cows, aircraft and trains (`results/window10_alerts/README.md`).
-Nothing was retuned. **Next: `docs/testing/WINDOW10_DEVICE_TEST_PLAN.md`** groups A–F on the
-iPhone, each only inside a scope the student authorizes; the 35-clip manifest
-`tools/alert_test/clips_window10.tsv` is ready (19 of 25 alert-worthy clips confirm offline). Neither the pipeline fix nor the acknowledgement rule has run on the
-iPhone yet. `Package.resolved` of the app project shows an uncommitted local change (the MLX
+Nothing was retuned. Group A ran on the connected iPhone the same evening (the student authorized A–C; the phone reports
+itself as `iPhone18,3`, iOS 27.3, not the `iPhone19,2` of the Window 9 documents): run 1 was half
+lost to an unexpected lock, run 2 is valid: alerts on 14 of 25 alert-worthy ESC-50 clips (siren 5/5,
+horn 3/5, alarm 3/5, knock 2/5, glass 1/5), 0 alerts on 10 negatives, 2 "Door or knock" requests from
+room door sounds between clips, latency median 1.56 s, time limit and classifier health pass
+(`results/window10_alerts/README.md`). Group B (same evening): the lead fix holds on the device (horn
+request sent at once while an ended siren lingered, 2 of 2 rounds), and round 3 found that an episode whose
+request was lost behind an active siren keeps its alerted mark, so a real horn joining it got no request
+(finding 3, candidate `IslandPipeline` fix noted in the results README, not implemented). Group C
+(2026-11-08 23:16 to 2026-11-09 01:28 MST, physical iPhone 17): C1–C5 **pass**: a warning stays on the
+island after its sound ended, Got It on the expanded island, opening the app and Got It on the Lock
+Screen each clear it, one Got It clears two waiting warnings (counters: acknowledgements 3 clearing 4);
+C6 observed incidentally (Summarize with transcription off showed the notice and kept the warning).
+The student saw Got It and Summary cut off at the bottom of the expanded island with two warnings
+waiting: the content below the sensor housing exceeded the 160 pt limit, and the timer beside the camera
+wrapped. Fixed in `IslandViews.swift` (details on the centre region's second line, 64 pt centre cap,
+Dynamic Type capped at xLarge, 44 pt one-line timer) with the UI test `IslandWarningLayoutTests` and the
+demo scene `--hs-island-demo alarms`; verified on the iPhone 17 Simulator at the default and xxxLarge
+text sizes and on the iPhone 17 itself, where the UI test runs too (`-destination id=<UDID>`, Apple ID in Xcode; `results/window10_alerts/island_layout/`). C8 passed on the metadata (the warning stayed 14½ min through ordinary sounds until the time limit; a
+normal-priority warning behind a waiting high one is kept but never shown, an open design question); C7 passed for the Action Button's intent ("Toggle Hearing Sense" run from Spotlight while a warning waited: listening
+stopped, activity ended, nothing left; the button itself was not pressed; `ActionButtonIntentDeviceCheck`). **Next:**
+groups D–F, each only inside a scope the student authorizes. `Package.resolved` of the app project shows an uncommitted local change (the MLX
 packages are local); it was not touched. The Window 9 handoff follows unchanged.
 
 Group D (Mac, synthetic, 2026-11-08 late evening): the Mac recognizer writes spoken clock times
@@ -884,11 +902,11 @@ device protocol D1–D8 (`docs/testing/WINDOW5_TEST_RESULTS.md` §6). Then Windo
 # Package tests on the Mac (fast)
 cd packages/HearingSenseKit && swift test
 
-# Package tests on the iOS Simulator (includes iOS-only tests; the student uses the iPhone 18 Pro Simulator)
-cd packages/HearingSenseKit && xcodebuild test -scheme HearingSenseKit-Package -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+# Package tests on the iOS Simulator (includes iOS-only tests; use the iPhone 17 Simulator, which matches the student's phone)
+cd packages/HearingSenseKit && xcodebuild test -scheme HearingSenseKit-Package -destination 'platform=iOS Simulator,name=iPhone 17'
 
 # App build for the Simulator
-xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 17'
 
 # Offline sound evaluation (forward-only, ~2 min on the M1 Max; needs data/ downloaded)
 cd packages/HearingSenseKit && swift run -c release hs-sound-eval evaluate --window 1.5

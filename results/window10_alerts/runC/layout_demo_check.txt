@@ -1,0 +1,107 @@
+Hearing Sense debug diagnostics (metadata only: no audio, no transcripts, no summaries)
+Device: iPhone18,3, iOS 27.3
+Build: 0.1.0 (1), Debug, binary of 2026-11-09T09:01:58Z, source not recorded
+Launched 09:02:23.923, written 09:02:39.297
+Process arguments: --hs-island-demo alarms --hs-demo-key-at 4 --hs-export-diagnostics
+Device test mode (Debug builds; stored on this iPhone): off
+Microphone right now: capture=none audioSession=inactive engine=stopped micPermission=granted
+Listening session: off · started 0, ended 0, toggles 0, requests refused 0 · last end: time_limit
+
+== Heartbeats (every 5 s) ==
+09:02:23.997 app=inactive unlocked=true state=idle session=off capture=none audioSession=inactive engine=stopped micPermission=granted transcription=off testMode=off testSessionEnds=- timeLimit=off windows=0 segments=0 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=- inferenceMs=0.00 dropped=0 backlogMax=0 attention=balanced shown=0 updated=0 suppressed=0 deferred=0 presented=0 tracked=0 fusions=0 island=off lock=unlocked willLockNotice=false updates=0 keepAlives=0 icons=0 alertsSent=0 alertsBlocked=0 activities=0 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=111.9% mem=18MB thermal=nominal battery=80%(charging) 
+09:02:29.061 app=background unlocked=true state=idle session=off capture=none audioSession=inactive engine=stopped micPermission=granted transcription=off testMode=off testSessionEnds=- timeLimit=off windows=0 segments=0 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=- inferenceMs=0.00 dropped=0 backlogMax=0 attention=balanced shown=1 updated=0 suppressed=0 deferred=0 presented=1 tracked=0 fusions=0 island=attention lock=unlocked willLockNotice=false updates=1 keepAlives=0 icons=1 alertsSent=1 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=4.1% mem=21MB thermal=nominal battery=80%(charging) 
+09:02:34.150 app=background unlocked=true state=idle session=off capture=none audioSession=inactive engine=stopped micPermission=granted transcription=off testMode=off testSessionEnds=- timeLimit=off windows=0 segments=0 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=- inferenceMs=0.00 dropped=0 backlogMax=0 attention=balanced shown=2 updated=0 suppressed=0 deferred=0 presented=2 tracked=0 fusions=0 island=attention lock=unlocked willLockNotice=false updates=2 keepAlives=0 icons=2 alertsSent=2 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=0.2% mem=20MB thermal=nominal battery=80%(charging) 
+09:02:39.296 app=background unlocked=true state=idle session=off capture=none audioSession=inactive engine=stopped micPermission=granted transcription=off testMode=off testSessionEnds=- timeLimit=off windows=0 segments=0 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=- inferenceMs=0.00 dropped=0 backlogMax=0 attention=balanced shown=2 updated=0 suppressed=0 deferred=0 presented=2 tracked=0 fusions=0 island=attention lock=unlocked willLockNotice=false updates=2 keepAlives=0 icons=2 alertsSent=2 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=0.3% mem=20MB thermal=nominal battery=80%(charging) 
+
+== Event log ==
+09:02:23.922 [lifecycle] App launched on iPhone18,3, iOS 27.3. Microphone permission: granted
+09:02:23.923 [lifecycle] Device test mode (Debug builds; stored on this iPhone): off
+09:02:24.045 [lifecycle] Live Activity demo “Alarm, then breaking glass” (synthetic events, microphone off; main event at 4 s)
+09:02:24.050 [recognition] Speech capabilities: transcription Off; language model Device not eligible for Apple Intelligence; level 1
+09:02:24.050 [recognition] Attention debug: injecting synthetic scene “Alarm, then breaking glass” (4 inputs)
+09:02:24.069 [lifecycle] Live Activity started (listening ear)
+09:02:26.802 [lifecycle] App entered background
+09:02:28.110 [recognition] Live Activity: prominent presentation requested for “Alarm” [high]
+09:02:28.110 [recognition] Attention SHOW A1 Alarm [high] safety_relevant,strong_evidence,new_event ← sound alarm confirmed
+09:02:33.297 [recognition] Attention RESOLVE A1 Alarm [high] source_ended ← sound alarm ended
+09:02:34.150 [recognition] Live Activity: prominent presentation requested for “Breaking glass” [high]
+09:02:34.150 [recognition] Attention SHOW A2 Breaking glass [high] safety_relevant,strong_evidence,new_event ← sound glass_breaking confirmed
+09:02:37.179 [recognition] Attention RESOLVE A2 Breaking glass [high] source_ended ← sound glass_breaking ended
+
+== Reports ==
+Sound recognition
+Analyzer: not started
+
+Window 0.0 s, overlap 0%, input 0 kHz
+Audio analyzed: 0.0 s in 0 buffers (0 analyzer segments)
+Dropped buffers: 0; input gaps: 0 frames; max backlog: 0
+Results: 0; stale discarded: 0; failures: 0
+Analysis CPU: 0.00 s (0.0% of audio time, one core)
+Observer callbacks: 0 on analysis queue, 0 elsewhere
+Detector: 0 windows, 0 candidates, 0 rejected, 0 confirmed, 0 ended
+
+Warning-sound candidates that were not confirmed (score ≥ 0.15; labels, scores and times only, oldest first; 0 further runs were confirmed):
+  none
+
+Confirmed events (newest first):
+
+Speech intelligence
+Transcription switch: off · language en-US
+Transcription: Off
+Language model: Device not eligible for Apple Intelligence
+Best available level: 1 (1 detection, 2 transcript, 3 summary)
+
+Classifier windows: 0; speech windows: 0; suppressed by music: 0
+Activations: 0; utterances started: 0, finished: 0, empty: 0, ended by endpoint: 0, by duration: 0
+Audio transcribed: 0.0 s; pre-roll shortfalls: 0; overrun frames: 0
+Transcription failures: 0; finalization timeouts: 0; recognizer start retries: 0 (recovered 0); classifier stalls: 0
+Final segments: 0; duplicate transcripts dropped: 0
+Speech relevance: 0 over music, 0 possibly music; model calls avoided: 0
+Conversations: 0 started, 0 completed
+Semantic requests: 0 (model attempts 0); summaries: 0; duplicates suppressed: 0; fallbacks: 0; unclear: 0; rejections: 0; stale dropped: 0
+
+Setting changes made with the app's switches (stored on this iPhone, oldest first; recorded since the build that introduced this list):
+  none recorded
+
+Speech events (newest first; text omitted):
+
+Attention priority engine
+Mode: Balanced · speech attention standard · category settings: all automatic
+Inputs 4 (sound 4, speech 0, speech progress ignored 0)
+Decisions: SHOW 2, UPDATE 0, SUPPRESS 0, DEFER 0, RESOLVE 2, EXPIRE 0
+Episodes created 2, fusions 0, rejoins 0, escalations 0, stale sources 0, evictions 0
+State: 2 presented, 0 tracked, 0 deferred; maximum episodes 2, maximum deferred 0; budget 0/4
+Decision time per input: mean 959.4 µs, max 2,549.8 µs over 4 inputs
+
+Recent decisions (newest first; speech-derived text omitted):
+09:02:37.050 RESOLVE A2 Breaking glass [high] source_ended ← sound glass_breaking ended → dismiss/none
+09:02:34.050 SHOW A2 Breaking glass [high] safety_relevant,strong_evidence,new_event ← sound glass_breaking confirmed → present/active
+09:02:33.050 RESOLVE A1 Alarm [high] source_ended ← sound alarm ended → dismiss/none
+09:02:28.050 SHOW A1 Alarm [high] safety_relevant,strong_evidence,new_event ← sound alarm confirmed → present/active
+
+Acoustic scene (Window 7): none · changes 0, evaluations 0, candidates abandoned 0, sound inputs 0
+
+Live Activity (Dynamic Island / Lock Screen)
+Status: Running; showing: attention burst high “Breaking glass” +1 [until acknowledged]; lock estimate: unlocked (passcode set, lock signal observed)
+Settings: activity on, ambient icons on, prominent alerts on (while locked: off), speech summaries on, alert sound off
+Settings storage: nothing stored (defaults in use)
+Activity started 2026-11-09T09:02:24Z; iOS ends it at about 2026-11-09T17:02:24Z (it is not replaced)
+Activities started 1, ended by iOS or the user 0; updates 2, keep-alives 0, coalesced 0
+Ambient icons: 2 changes from 4 sound inputs; held back 0, below quality 0, excluded 0, stale 0
+Attention episodes shown 2; expansion requests 2 (rate-limited 0, lost behind another episode 0): sent to iOS 2, silent instead 0
+Warnings kept until acknowledged 0; acknowledgements 0 clearing 0 warning(s)
+Secondary-only changes not sent: 8
+Requested summaries: states shown 0, expansion requests when ready 0; speech episodes that asked for no expansion: 0
+Speech summaries presented 0 (without an expansion request: 0); speech episodes without a summary kept as an icon: 0; speech text withheld right now because locked: no
+Updates handed to ActivityKit: 2 in 6.1 s (594.8 per hour over that span); shortest gap 6.1 s; update call mean 11.6 ms, max 12.5 ms
+Update log (oldest first; speech-derived text omitted):
+  09:02:28.111 12.5 ms  attention light.beacon.max high “Alarm” [until acknowledged]  [expansion requested]
+  09:02:34.164 10.7 ms  attention burst high “Breaking glass” +1 [until acknowledged]  [expansion requested]
+
+Summary engines (Window 9): qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend → fallback appleFoundationModels: SystemLanguageModel.default @ system · system · FoundationModels · last summary by – · model preparation requested: no
+Qwen execution backend: metal
+Conversation summaries (Window 7)
+Continuous semantic relevance inference: not part of this build · language model available (used only for summaries the user asks for)
+Recent speech for summaries: not kept (transcription off) · look-back 120 s · buffered 0 utterance(s), 0 words, expired 0
+Phase: idle · summary requests 0 · updates 0 · refused before storage 0 · last summary model time – · saved summaries 0
+

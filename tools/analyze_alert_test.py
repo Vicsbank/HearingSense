@@ -2,7 +2,12 @@
 real-sound alert test.
 
 Usage: python3 -I tools/analyze_alert_test.py <playback.log> <diagnostics.txt> [window_s]
-                 [--utc-offset 7] [--manifest clips.tsv] [--tsv out.tsv]
+                 [--utc-offset 7] [--manifest clips.tsv] [--tsv out.tsv] [--snapshots DIR]
+
+The app keeps only the latest 300 event-log lines (`DiagnosticEventLog`), so a run longer than a
+few minutes loses its first events from the final export. `--snapshots DIR` merges every
+`*.txt` export in DIR (copies taken during the run, e.g. by tools/alert_test/snapshot_diagnostics.sh)
+with the final file: identical lines are counted once, and the merged log is sorted by time.
 
 Per clip: every confirmed event, expansion request ("prominent presentation requested"),
 silent update and attention episode inside the window after the clip's sound onset, with the
@@ -38,6 +43,7 @@ def parse_args():
     ap.add_argument("--utc-offset", type=float, default=7.0, help="hours to add to Mac local time to reach UTC")
     ap.add_argument("--manifest", help="clip manifest (name, file, class, expected) when the names are not ESC-50")
     ap.add_argument("--tsv", help="write the per-clip table here")
+    ap.add_argument("--snapshots", help="folder of earlier exports of the same run, merged into the event log")
     return ap.parse_args()
 
 
@@ -50,19 +56,42 @@ def read_clips(path, utc_offset):
     return clips
 
 
-def read_events(path):
-    events, in_log = [], False
-    for line in open(path, errors="replace"):
-        if line.startswith("== Event log"):
-            in_log = True
-            continue
-        if line.startswith("== ") and in_log:
-            break
-        if not in_log:
-            continue
-        m = re.match(r"(\d\d:\d\d:\d\d\.\d+) \[(\w+)\] (.*)", line.rstrip())
-        if m:
-            events.append((t(m.group(1)), m.group(3)))
+def read_events(path, snapshots=None):
+    def lines_of(file):
+        in_log = False
+        for line in open(file, errors="replace"):
+            if line.startswith("== Event log"):
+                in_log = True
+                continue
+            if line.startswith("== ") and in_log:
+                break
+            if in_log and re.match(r"\d\d:\d\d:\d\d\.\d+ \[\w+\] ", line):
+                yield line.rstrip()
+
+    def launched(file):
+        for line in open(file, errors="replace"):
+            if line.startswith("Launched "):
+                return line.split(",")[0]
+        return None
+
+    seen = set()
+    run = launched(path)
+    files = [path]
+    for file in (sorted(Path(snapshots).glob("*.txt")) if snapshots else []):
+        if launched(file) == run:
+            files.append(file)
+        else:
+            print(f"Snapshot {file.name} is from another launch ({launched(file)}); ignored")
+    for file in files:
+        for line in lines_of(file):
+            seen.add(line)
+    events = []
+    for line in seen:
+        m = re.match(r"(\d\d:\d\d:\d\d\.\d+) \[(\w+)\] (.*)", line)
+        events.append((t(m.group(1)), m.group(3)))
+    events.sort(key=lambda e: e[0])
+    if snapshots:
+        print(f"Event log: {len(events)} lines merged from the final export and {len(files) - 1} snapshot(s)")
     return events
 
 
@@ -79,7 +108,7 @@ def interesting(text):
 def main():
     args = parse_args()
     clips = read_clips(args.playback, args.utc_offset)
-    events = read_events(args.diagnostics)
+    events = read_events(args.diagnostics, args.snapshots)
     manifest = {}
     if args.manifest:
         import csv
@@ -105,8 +134,11 @@ def main():
                 if title == wanted_title and confirmed_latency is None:
                     confirmed_latency = ts - onset
             elif (m := REQUESTED.search(text)) and alert_latency is None:
-                alert_latency = ts - onset
-            elif m := SILENT.search(text):
+                # An alert-worthy clip is scored on its own kind's request; on a negative clip any
+                # request inside the window counts (a false alert).
+                if expected != "alert" or m.group(1) == wanted_title:
+                    alert_latency = ts - onset
+            elif (m := SILENT.search(text)) and (expected != "alert" or m.group(1) == wanted_title):
                 silent_reason = m.group(3)
         rows.append({
             "clip": name, "file": file, "class": class_name or "-", "expected": expected or "-",

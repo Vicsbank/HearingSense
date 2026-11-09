@@ -5,6 +5,9 @@ Usage: python3 -I tools/alert_test/play_clips.py --manifest tools/alert_test/cli
        --audio <ESC-50 folder>/audio [--gap 25] [--lead-in 8] [--log results/<run>/playback.log]
        [--dry-run]
 
+A manifest row may carry an optional `gap` column: seconds from this clip's start to the next
+clip (overrides `--gap` for that row; group B of the Window 10 plan uses 13 s after the siren).
+
 Log format (Mac local time), one line per clip, as the earlier device sessions wrote it:
     HH:MM:SS.mmm play <name> <file> onset+<seconds>
 `onset+` is the sound's onset inside the file: the first 10 ms frame whose RMS is within 20 dB
@@ -96,7 +99,8 @@ def main():
         started = time.monotonic()
         log(f"{stamp()} play {r['name']} {r['file']} onset+{onsets[r['file']]:.2f}")
         subprocess.run(["afplay", str(audio / r["file"])], check=False)
-        remaining = args.gap - (time.monotonic() - started)
+        gap = float(r["gap"]) if r.get("gap") else args.gap
+        remaining = gap - (time.monotonic() - started)
         if remaining > 0:
             time.sleep(remaining)
     log(f"{stamp()} done")

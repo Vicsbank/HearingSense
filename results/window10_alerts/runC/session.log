@@ -1,0 +1,54 @@
+23:09:01 launch C1
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+23:09:03.959 session 1 clips, gap 1 s, Mac local time (UTC-7)
+23:09:03.959 lead-in 6 s
+23:09:09.969 play clock_alarm_c1 4-151242-A-37.wav onset+0.31
+23:09:15.236 done
+23:16:33 launch C1 retry (600 s limit)
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+23:16:36.046 session 1 clips, gap 1 s, Mac local time (UTC-7)
+23:16:36.046 lead-in 6 s
+23:16:42.056 play clock_alarm_c1 4-151242-A-37.wav onset+0.31
+23:16:47.847 done
+01:08:39 launch C3 run (1200 s limit; C3-C5 chained)
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+01:08:41.844 session 1 clips, gap 1 s, Mac local time (UTC-7)
+01:08:41.844 lead-in 6 s
+01:08:47.849 play clock_alarm_c1 4-151242-A-37.wav onset+0.31
+01:08:53.834 done
+01:10:58 C3 confirmed (acknowledgements 1 clearing 1); C4: background app, alarm
+Launched application with com.apple.Preferences bundle identifier.
+01:11:01.259 session 1 clips, gap 1 s, Mac local time (UTC-7)
+01:11:01.259 lead-in 4 s
+01:11:05.269 play clock_alarm_c1 4-151242-A-37.wav onset+0.31
+01:11:11.100 done
+01:19:01 C4 confirmed (Lock Screen Got It 08:17:29 UTC; acknowledgements 2 clearing 2); C5: background app, alarm then glass 15 s later
+Launched application with com.apple.Preferences bundle identifier.
+01:19:04.052 session 2 clips, gap 25 s, Mac local time (UTC-7)
+01:19:04.052 lead-in 4 s
+01:19:08.062 play clock_alarm_c5 4-151242-A-37.wav onset+0.31
+01:19:23.073 play glass_c5 1-84536-A-39.wav onset+0.59
+01:19:28.839 done
+01:32:46 C5 confirmed (Got It 08:20:31 UTC cleared 2; acknowledgements 3 clearing 4 total); student: Got It and Summary clipped at the bottom of the expanded island; final export c5_final_diagnostics.txt
+02:02:23 layout check: installed Debug build from worktree (HEAD b6b535f + island layout fix); demo scene alarms, no microphone
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+13:54:46 launch C8 (900 s limit; alarm, then ordinary sounds for 10 min)
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+14:10:02 C8 final export c8_final_diagnostics.txt: island=attention 20:55:17-21:09:47 UTC (171 heartbeats), warning kept until the 900 s limit ended the session; Live Activity ended 21:09:47.482
+14:15:20 launch C7 (900 s limit; alarm, then the student stops listening with the Action Button)
+Launched application with org.hearingsense.HearingSense bundle identifier.
+Launched application with com.apple.Preferences bundle identifier.
+14:19:15 C7 attempt 1 superseded: the student cannot press the Action Button; the same intent will be run from Shortcuts by a UI test (reinstalls the app)
+14:19:49 C7 attempt 2: UI test ActionButtonIntentDeviceCheck (reinstalls the app; alarm played by the Mac after 'Pressing Home button'; Toggle Hearing Sense run from Shortcuts)
+14:41:09 C7 attempt 3: same UI test; Shortcuts opened by the Mac (devicectl) when the runner asks
+14:43:33 C7 attempt 3b: while the alarm waits, open shortcuts://run-shortcut?name=Toggle%20Hearing%20Sense via devicectl
+Launched application with com.apple.shortcuts bundle identifier.
+14:44:53 C7 attempt 4: UI test runs the App Shortcut from Spotlight (fallback: Shortcuts app)
+14:47:22 C7 attempt 5: Spotlight text field by identifier; Shortcuts fallback dismisses the leftover alert
+14:49:44 C7 attempt 6: the Spotlight match excludes the search field (attempt 5 tapped the field itself)
+14:51:07 C7 attempt 6 passed: Toggle Hearing Sense run from Spotlight at 21:51:01 UTC while the alarm waited; listening stopped, Live Activity ended, island=off (c7f_check.txt). Attempt files c7b-c7e_check.txt and snapshots_c7b removed (failed automation, no result)

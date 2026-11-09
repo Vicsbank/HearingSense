@@ -30,7 +30,7 @@ transcription on and is kept in memory for 120 seconds. Summaries are written by
 
 ### Status (Window 10 in progress)
 
-Windows 1–9 are complete in code; the Release build is installed on an iPhone 18 Pro (iOS 27.3).
+Windows 1–9 are complete in code; the Release build is installed on the student's iPhone 17 (iPhone18,3, iOS 27.3; the earlier iPhone 18 Pro is no longer used).
 Window 10 validates what is left: alert reliability on real sound, the new rule that acoustic
 warnings stay on the island until acknowledged, where summary errors come from, inference while
 locked, battery and heat. First device check on 2026-11-08: alerts on 5 of 10 alert-worthy ESC-50
@@ -64,7 +64,7 @@ cd packages/HearingSenseKit && swift test
 ```
 
 ```bash
-xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 More commands: [`docs/PROJECT_HANDOFF.md`](docs/PROJECT_HANDOFF.md) §10.

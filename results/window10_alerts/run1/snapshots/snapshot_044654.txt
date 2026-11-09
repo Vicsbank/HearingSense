@@ -1,0 +1,120 @@
+Hearing Sense debug diagnostics (metadata only: no audio, no transcripts, no summaries)
+Device: iPhone18,3, iOS 27.3
+Build: 0.1.0 (1), Debug, binary of 2026-11-09T04:44:07Z, source not recorded
+Launched 04:46:34.672, written 04:46:54.962
+Process arguments: --hs-transcription-off --hs-autostart --hs-export-diagnostics --hs-autostop-after 1000
+Device test mode (Debug builds; stored on this iPhone): off
+Microphone right now: capture=microphone audioSession=active engine=running micPermission=granted
+Listening session: on · started 1, ended 0, toggles 0, requests refused 0 · last end: time_limit
+
+== Heartbeats (every 5 s) ==
+04:46:34.727 app=inactive unlocked=true state=idle session=off capture=none audioSession=inactive engine=stopped micPermission=granted transcription=off(locked) testMode=off testSessionEnds=- timeLimit=off windows=0 segments=0 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=- inferenceMs=0.00 dropped=0 backlogMax=0 attention=balanced shown=0 updated=0 suppressed=0 deferred=0 presented=0 tracked=0 fusions=0 island=off lock=unlocked willLockNotice=false updates=0 keepAlives=0 icons=0 alertsSent=0 alertsBlocked=0 activities=0 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=110.7% mem=18MB thermal=nominal battery=80%(charging) 
+04:46:39.760 app=background unlocked=true state=listening session=on capture=microphone audioSession=active engine=running micPermission=granted transcription=off(locked) testMode=off testSessionEnds=- timeLimit=in 995s windows=5 segments=1 classifierFailures=0 speechWindows=0 activations=0 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=apple.SoundAnalysis.version1 inferenceMs=0.00 dropped=0 backlogMax=1 attention=balanced shown=0 updated=0 suppressed=0 deferred=0 presented=0 tracked=0 fusions=0 island=listening lock=unlocked willLockNotice=false updates=0 keepAlives=0 icons=0 alertsSent=0 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=8.1% mem=26MB thermal=nominal battery=80%(charging) 
+04:46:44.811 app=background unlocked=true state=listening session=on capture=microphone audioSession=active engine=running micPermission=granted transcription=off(locked) testMode=off testSessionEnds=- timeLimit=in 990s windows=11 segments=1 classifierFailures=0 speechWindows=1 activations=1 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=apple.SoundAnalysis.version1 inferenceMs=0.00 dropped=0 backlogMax=1 attention=balanced shown=0 updated=0 suppressed=1 deferred=0 presented=0 tracked=1 fusions=0 island=listening lock=unlocked willLockNotice=false updates=0 keepAlives=0 icons=0 alertsSent=0 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=1.6% mem=25MB thermal=nominal battery=80%(charging) 
+04:46:49.911 app=background unlocked=true state=listening session=on capture=microphone audioSession=active engine=running micPermission=granted transcription=off(locked) testMode=off testSessionEnds=- timeLimit=in 985s windows=18 segments=1 classifierFailures=0 speechWindows=1 activations=1 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=apple.SoundAnalysis.version1 inferenceMs=0.00 dropped=0 backlogMax=1 attention=balanced shown=0 updated=0 suppressed=2 deferred=0 presented=0 tracked=1 fusions=0 island=ambient lock=unlocked willLockNotice=false updates=1 keepAlives=0 icons=1 alertsSent=0 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=2.1% mem=26MB thermal=nominal battery=80%(charging) 
+04:46:54.961 app=background unlocked=true state=listening session=on capture=microphone audioSession=active engine=running micPermission=granted transcription=off(locked) testMode=off testSessionEnds=- timeLimit=in 980s windows=25 segments=1 classifierFailures=0 speechWindows=3 activations=2 utterances=0/0 empty=0 transcriptionFailures=0 startRetries=0 segmentsFinal=0 semantic=0 summaries=0 model=apple.SoundAnalysis.version1 inferenceMs=0.00 dropped=0 backlogMax=1 attention=balanced shown=0 updated=0 suppressed=2 deferred=0 presented=0 tracked=1 fusions=0 island=ambient lock=unlocked willLockNotice=false updates=2 keepAlives=0 icons=2 alertsSent=0 alertsBlocked=0 activities=1 endedBySystem=0 scene=- conversation=idle summaryRequests=0 cpu=3.3% mem=26MB thermal=nominal battery=80%(charging) 
+
+== Event log ==
+04:46:34.671 [lifecycle] App launched on iPhone18,3, iOS 27.3. Microphone permission: granted
+04:46:34.672 [lifecycle] Device test mode (Debug builds; stored on this iPhone): off
+04:46:34.750 [lifecycle] Time limit armed: the microphone is switched off 1,000 s from now, at 05:03:14.750
+04:46:34.750 [lifecycle] Listening session F0222508 requested (automation)
+04:46:34.827 [session] Session active (playAndRecord, default, mixWithOthers, allowBluetoothA2DP, defaultToSpeaker); preferred input: iPhone Microphone [MicrophoneBuiltIn]
+04:46:34.827 [session] Activation steps: setCategory 2.1 ms, setActive(true) 65.1 ms, setPreferredInput 9.1 ms
+04:46:35.028 [capture] Engine start took 198.2 ms
+04:46:35.028 [capture] Capture running: 48 kHz · 1 ch
+04:46:35.038 [lifecycle] Listening started with policy “iPhone mic + AirPods media”
+04:46:35.053 [recognition] Speech capabilities: transcription Off; language model Device not eligible for Apple Intelligence; level 1
+04:46:35.082 [lifecycle] Live Activity started (listening ear)
+04:46:35.082 [route] Route changed: categoryChange; previous in [] out [Speaker]
+04:46:35.189 [recognition] Sound analyzer started: SNClassifySoundRequest(.version1), window 1.5 s, overlap 50%, input 48000 Hz → mono channel 0
+04:46:37.630 [lifecycle] App entered background while listening
+04:46:44.028 [recognition] Speech event started (level 1 possible: 1)
+04:46:46.328 [recognition] Event confirmed: Handling objects [coin_dropping] peak 0.70, 1 windows, latency 1.50 s audio
+04:46:49.319 [recognition] Event ended: Handling objects, observed 2.2 s
+04:46:50.821 [recognition] Event confirmed: Speech [speech] peak 0.82, 2 windows, latency 2.25 s audio
+04:46:53.830 [recognition] Event ended: Speech, observed 2.2 s
+
+== Reports ==
+Sound recognition
+SNClassifySoundRequest(.version1), window 1.5 s, overlap 50%, input 48000 Hz → mono channel 0
+
+Window 1.5 s, overlap 50%, input 48 kHz
+Audio analyzed: 19.5 s in 195 buffers (1 analyzer segment)
+Dropped buffers: 0; input gaps: 0 frames; max backlog: 1
+Results: 25; stale discarded: 0; failures: 0
+analyze() per buffer: mean 1.7 ms, max 43.1 ms
+analyze() with a result (≈ inference): mean 9.7 ms, p95 15.3 ms, max 15.5 ms
+Result delay after window end: mean 9.7 ms, p95 15.3 ms, max 15.5 ms
+Analysis CPU: 0.30 s (1.5% of audio time, one core)
+Observer callbacks: 0 on analysis queue, 25 elsewhere
+Detector: 25 windows, 5 candidates, 3 rejected, 2 confirmed, 2 ended
+Process: CPU 3.0%, memory 26 MB, thermal nominal
+
+Warning-sound candidates that were not confirmed (score ≥ 0.15; labels, scores and times only, oldest first; 0 further runs were confirmed):
+  none
+
+Confirmed events (newest first):
+04:46:50.820 speech [speech] ended peak 0.82 windows 2 quality moderate latency 2.25 s duration 2.2 s labels speech×2
+04:46:46.327 small_objects [coin_dropping] ended peak 0.99 windows 2 quality moderate latency 1.50 s duration 2.2 s labels coin_dropping×2
+
+Speech intelligence
+Transcription switch: off (locked off for this launch; stored switch: off) · language en-US
+Transcription: Off
+Language model: Device not eligible for Apple Intelligence
+Best available level: 1 (1 detection, 2 transcript, 3 summary)
+
+Classifier windows: 25; speech windows: 3; suppressed by music: 0
+Activations: 2; utterances started: 0, finished: 0, empty: 0, ended by endpoint: 0, by duration: 0
+Audio transcribed: 0.0 s; pre-roll shortfalls: 0; overrun frames: 0
+Transcription failures: 0; finalization timeouts: 0; recognizer start retries: 0 (recovered 0); classifier stalls: 0
+Final segments: 0; duplicate transcripts dropped: 0
+Speech relevance: 0 over music, 0 possibly music; model calls avoided: 0
+Conversations: 1 started, 0 completed
+Semantic requests: 0 (model attempts 0); summaries: 0; duplicates suppressed: 0; fallbacks: 0; unclear: 0; rejections: 0; stale dropped: 0
+Pre-roll buffer: 0.0 of 5 s, 0 KB, resets 0
+
+Setting changes made with the app's switches (stored on this iPhone, oldest first; recorded since the build that introduced this list):
+  none recorded
+
+Speech events (newest first; text omitted):
+04:46:44.028 detected level 1 category unknown utterances 0 quality – summary none context – sound-events 1 start-delay – pre-roll – final – model – summary-after-speech –
+
+Attention priority engine
+Mode: Balanced · speech attention standard · category settings: all automatic
+Inputs 8 (sound 4, speech 3, speech progress ignored 2)
+Decisions: SHOW 0, UPDATE 0, SUPPRESS 2, DEFER 0, RESOLVE 0, EXPIRE 0
+Episodes created 2, fusions 0, rejoins 0, escalations 0, stale sources 0, evictions 0
+State: 0 presented, 1 tracked, 0 deferred; maximum episodes 2, maximum deferred 0; budget 0/4
+Decision time per input: mean 859.2 µs, max 4,245.0 µs over 8 inputs
+
+Recent decisions (newest first; speech-derived text omitted):
+04:46:46.327 SUPPRESS A2 Handling objects [ambient] minor_sound,low_relevance ← sound small_objects confirmed
+04:46:44.028 SUPPRESS A1 Nearby Speech [ambient] ordinary_speech,speech_without_summary,transcription_off ← speech detected L1 summary r0
+
+Acoustic scene (Window 7): none · changes 0, evaluations 5, candidates abandoned 0, sound inputs 4
+
+Live Activity (Dynamic Island / Lock Screen)
+Status: Running; showing: ambient bubble.left.fill; lock estimate: unlocked (passcode set, lock signal observed)
+Settings: activity on, ambient icons on, prominent alerts on (while locked: off), speech summaries on, alert sound off
+Settings storage: nothing stored (defaults in use)
+Activity started 2026-11-09T04:46:35Z; iOS ends it at about 2026-11-09T12:46:35Z (it is not replaced)
+Activities started 1, ended by iOS or the user 0; updates 2, keep-alives 0, coalesced 0
+Ambient icons: 2 changes from 4 sound inputs; held back 0, below quality 0, excluded 0, stale 0
+Attention episodes shown 0; expansion requests 0 (rate-limited 0, lost behind another episode 0): sent to iOS 0, silent instead 0
+Warnings kept until acknowledged 0; acknowledgements 0 clearing 0 warning(s)
+Secondary-only changes not sent: 0
+Requested summaries: states shown 0, expansion requests when ready 0; speech episodes that asked for no expansion: 0
+Speech summaries presented 0 (without an expansion request: 0); speech episodes without a summary kept as an icon: 0; speech text withheld right now because locked: no
+Updates handed to ActivityKit: 2 in 4.5 s (801.3 per hour over that span); shortest gap 4.5 s; update call mean 3.9 ms, max 4.0 ms
+Update log (oldest first; speech-derived text omitted):
+  04:46:46.336 4.0 ms  ambient centsign.circle
+  04:46:50.829 3.8 ms  ambient bubble.left.fill
+
+Summary engines (Window 9): qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend → fallback appleFoundationModels: SystemLanguageModel.default @ system · system · FoundationModels · last summary by – · model preparation requested: no
+Qwen execution backend: metal
+Conversation summaries (Window 7)
+Continuous semantic relevance inference: not part of this build · language model available (used only for summaries the user asks for)
+Recent speech for summaries: not kept (transcription off) · look-back 120 s · buffered 0 utterance(s), 0 words, expired 0
+Phase: idle · summary requests 0 · updates 0 · refused before storage 0 · last summary model time – · saved summaries 0
+

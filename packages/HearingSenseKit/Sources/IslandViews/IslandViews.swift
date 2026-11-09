@@ -22,6 +22,14 @@ public enum IslandMetrics {
     public static let spacing: CGFloat = 8
     /// Height of a control in the bottom region.
     public static let controlHeight: CGFloat = 44
+    /// The most the centre region may grow. The expanded island is at most 160 pt tall; the centre
+    /// region begins below the 37 pt sensor housing, and the controls (44 pt), their padding and
+    /// the bottom margin need 54 pt. Text in the centre scales down rather than push the controls
+    /// past the island's edge (seen on the iPhone 17 at large text sizes: Got It and Summary cut off).
+    public static let centerMaxHeight: CGFloat = 64
+    /// Width of the session timer beside the camera: "59:59" at the largest size the island follows;
+    /// a longer session's "1:00:00" scales down into it.
+    public static let timerWidth: CGFloat = 44
     /// Height of the header beside the camera in the summary layout: its label and its one
     /// small control (Open, Stop).
     public static let headerHeight: CGFloat = 20
@@ -232,15 +240,22 @@ public struct IslandExpandedTrailing: View {
                 IslandPriorityMark(priority)
             }
             // Counts up without any update from the app.
+            // A fixed width and one line: with a flexible width the system squeezed the trailing
+            // region and the timer wrapped ("0:1" / "0"); `fixedSize` is no answer, a timer's ideal
+            // width is unbounded and it broke the whole row.
             Text(content.mode == .attention ? content.since : sessionStart, style: .timer)
                 .font(.footnote.weight(.medium).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
-                .frame(maxWidth: 52, alignment: .trailing)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: IslandMetrics.timerWidth, alignment: .trailing)
                 .accessibilityHidden(true)
+                .accessibilityIdentifier("island.session-timer") // Layout test (IslandWarningLayoutTests).
         }
+        .dynamicTypeSize(...IslandMetrics.largestTextSize)
         .frame(height: IslandMetrics.rowHeight, alignment: .center)
-        .padding(.trailing, IslandMetrics.margin)
+        // No padding of its own: the system gives the leading region the trailing region's width,
+        // and every point here is a gap between the icon and the title on the other side.
     }
 }
 
@@ -274,7 +289,7 @@ public struct IslandExpandedCenter: View {
                     .font(.headline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
-                if let caption = content.caption { secondary(caption) }
+                attentionDetail
             } else if content.mode != .paused, let conversation = content.conversation {
                 switch conversation.phase {
                 case .summarizing:
@@ -306,7 +321,39 @@ public struct IslandExpandedCenter: View {
                 secondary(statusLine)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: IslandMetrics.rowHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: IslandMetrics.rowHeight, maxHeight: IslandMetrics.centerMaxHeight,
+               alignment: .leading)
+        .dynamicTypeSize(...IslandMetrics.largestTextSize)
+    }
+
+    /// The warning's second line: its caption, that it is uncertain, how many further episodes
+    /// wait behind it, and the ordinary sound heard at the same time (as an icon on the right).
+    /// One line inside the centre region, so the controls below keep their place in the island.
+    @ViewBuilder
+    private var attentionDetail: some View {
+        if content.caption != nil || content.isUncertain || content.additionalCount > 0 || content.ambientSymbolName != nil {
+            HStack(spacing: 6) {
+                if let caption = content.caption {
+                    Text(caption).minimumScaleFactor(0.9)
+                }
+                if content.isUncertain {
+                    Label("Uncertain", systemImage: "questionmark.circle")
+                }
+                if content.additionalCount > 0 {
+                    Text("+\(content.additionalCount) more")
+                        .accessibilityLabel("\(content.additionalCount) more events")
+                }
+                Spacer(minLength: 0)
+                if let ambient = content.ambientSymbolName {
+                    SoundSymbolImage(ambient)
+                        .foregroundStyle(.mint)
+                        .accessibilityLabel("Another sound in the background")
+                }
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
     }
 
     /// The quieter second line. Medium weight: light text is hard to read on the island.
@@ -351,7 +398,7 @@ public struct IslandExpandedCenter: View {
     }
 }
 
-/// The bottom region: details of an attention episode and the controls.
+/// The bottom region: the controls, and in the summary layout the preview text above them.
 ///
 /// The controls are given by the caller, because a button in a Live Activity runs an App
 /// Intent and the intents are the app's and its extension's (`apps/ios/Shared`); this module
@@ -366,29 +413,10 @@ public struct IslandExpandedBottom<Controls: View>: View {
     }
 
     public var body: some View {
-        VStack(spacing: content.summaryConversation == nil ? IslandMetrics.spacing : 4) {
-            if content.mode == .attention, content.isUncertain || content.additionalCount > 0 || content.ambientSymbolName != nil {
-                HStack(spacing: 8) {
-                    if content.isUncertain {
-                        Label("Uncertain", systemImage: "questionmark.circle")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                    }
-                    if content.additionalCount > 0 {
-                        Text("+\(content.additionalCount) more")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("\(content.additionalCount) more events")
-                    }
-                    Spacer(minLength: 0)
-                    if let ambient = content.ambientSymbolName {
-                        SoundSymbolImage(ambient)
-                            .font(.footnote)
-                            .foregroundStyle(.mint)
-                            .accessibilityLabel("Another sound in the background")
-                    }
-                }
-            }
+        // A warning's details ("+1 more", uncertain, the background sound) are on the centre
+        // region's second line, not here: a row above the controls pushed them past the island's
+        // 160 pt limit, and the bottom of Got It and Summary was cut off on the iPhone 17.
+        VStack(spacing: 4) {
             if let conversation = content.summaryConversation {
                 // The preview: whole sentences chosen and measured in the app
                 // (`IslandSummaryPreview`), so nothing here is cut off in the middle. Speech-derived: hidden by the system wherever content is

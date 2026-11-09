@@ -38,7 +38,7 @@ committed fixtures or reports; use synthetic sentences in tests.
 
 ```bash
 cd packages/HearingSenseKit && swift test
-xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 More commands in `docs/PROJECT_HANDOFF.md` §10.

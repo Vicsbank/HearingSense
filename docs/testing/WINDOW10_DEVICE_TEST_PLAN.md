@@ -1,7 +1,7 @@
 # Window 10 — Alert reliability, acknowledgement and the remaining device validation
 
 Written 2026-11-08 on `main` (after `b2fd00f`). Window 10 takes the product that Window 9 left
-installed on the iPhone 18 Pro (iOS 27.3) and answers what Windows 5–9 left open: whether the
+installed on the student's iPhone 17 (iPhone18,3, iOS 27.3) and answers what Windows 5–9 left open: whether the
 alerts for the highest-priority sounds are reliable on real sound, whether the new
 acknowledgement rule behaves on the device, where the errors of a requested summary come from,
 and what the app costs in battery and heat. **Nothing in groups A–F may run until the student
@@ -123,6 +123,18 @@ misses are listed in `results/window10_alerts/README.md`): a clip missed on the 
 confirmed offline but missed on the device is the loudspeaker path (room, volume, phone
 microphone) and is replayed once at the end of the run.
 
+**Results, 2026-11-08 evening (physical iPhone `iPhone18,3`, iOS 27.3; details in
+`results/window10_alerts/README.md`, runs 1 and 2).** Run 1 was half lost: the iPhone locked after
+5 minutes despite the Auto-Lock setting and 14 requests became silent updates; the app's 300-line
+event log also overflowed. Run 2 (Auto-Lock re-checked, export snapshotted every 60 s) is valid:
+A1 **pass** (0 alerts on the 10 negatives), but 2 "Door or knock" requests between clips from room
+door sounds; A2 alerts on 14 of 25 (siren 5/5, horn 3/5, alarm 3/5, knock 2/5, glass 1/5); A3 two
+knocks without a request, one withheld as weak evidence (by design), one absorbed into a still-open
+knock episode that had alerted 30 s earlier; A4 latency median 1.56 s (0.68–5.20); A5 not captured;
+A6 and A7 **pass** (time limit at 1000 s, 1 332 windows, 0 failures). Two siren clips were first
+requested as Horn, then as Siren. Device misses match the offline misses except horn `2-100648`
+(offline 1.00, device nothing) and glass `1-20133` (offline 0.75, device coin_dropping twice).
+
 ### B. The lead fix on the device — Q3 + Q4 (+ Q6)
 
 Reproduces the loss of 2026-11-08: siren `1-54084-A-42` (urgent), then car horn `1-19026-A-43`
@@ -133,6 +145,13 @@ Reproduces the loss of 2026-11-08: siren `1-54084-A-42` (urgent), then car horn 
 | B1 | The horn's request is sent at its confirmation (within about 0.6 s of onset as before), not at the siren's expiry | event log: "prominent presentation requested for “Horn”" right after "Event confirmed: Horn" |
 | B2 | "lost behind another episode" stays 0 | Live Activity report line |
 | B3 | The island shows the horn warning while the siren's warning waits (student) | capture, student |
+
+**Results, 2026-11-08 evening (physical iPhone):** B1 **pass** in rounds 1 and 2: the horn's request
+was sent at its confirmation (1.0 s and 0.5 s after onset) while the ended siren still lingered, the
+case the morning run lost. B2: one request lost, by the intended rule (a foghorn mis-reading of the
+siren's tail behind the still-active siren). Round 3 found a new gap: the real horn joined that
+foghorn episode, already marked as alerted, and got no request (`results/window10_alerts/README.md`,
+finding 3; candidate `IslandPipeline` fix noted there). B3 not captured.
 
 ### C. Acknowledgement on the device — Q3 + Q4 + Q6
 
@@ -152,6 +171,32 @@ on 2026-11-08) per step unless stated; Settings in front; "Prominent alerts" on.
 
 Decision the results feed: whether "stays until acknowledged" is right for *high* as well as
 *urgent* warnings, or whether high warnings (knock, horn) should expire as before.
+
+**Results, 2026-11-08 23:16 to 2026-11-09 01:28 MST (physical iPhone 17 `iPhone18,3`, iOS 27.3,
+Debug `f013d0c`; details in `results/window10_alerts/README.md`, runC).** Alarm clip
+`4-151242-A-37` (the planned `1-13613-A-37` was swapped for one that confirms offline). C1 **pass**:
+the Alarm warning held the island (`island=attention`, "[until acknowledged]") for 5 minutes after
+the sound ended. C2 **pass**: Got It on the expanded island cleared it at once (the view offered Got
+It and Summary, no Continue). C3 **pass** on a second launch: opening the app from the island
+cleared the waiting warning ("acknowledgements 1 clearing 1"). C4 **pass** with a caveat: the
+warning survived the lock, the Lock Screen activity showed it with Got It, and the press cleared
+it; the export shows Face ID had made protected data available 5 s before the press, so Got It on a
+truly locked device (no Face ID) is not covered. C5 **pass**: alarm then glass 15 s later, both
+waiting, "Breaking glass +1 more" in front, one Got It cleared both (cumulative counter
+"acknowledgements 3 clearing 4"). C6 observed in the C1 launch: Summarize with transcription off
+showed the notice and the warning stayed. C8 **pass** on the metadata (13:54 MST launch, 900 s limit): the alarm's
+warning stayed on the island 14 min 31 s until the time limit ended the session, through 12 ordinary clips every
+45 s (20 ambient-icon changes, no island update); the student was not at the phone to look. A misrecognized
+"Phone ringing" [normal] behind the waiting alarm was counted as kept but never shown (observation, `runC/`).
+C7 **pass for the intent** (14:49 MST): the Action Button's intent "Toggle Hearing Sense" was run as an App
+Shortcut from Spotlight while the alarm's warning waited and the app was in the background; listening stopped,
+the Live Activity ended, nothing was left waiting (`runC/c7_final_diagnostics.txt`, UI test
+`ActionButtonIntentDeviceCheck`). The hardware button itself was not pressed. Defect found by the student at C5: in
+the expanded island with two warnings waiting, the bottom of Got It and Summary was cut off by the
+island's edge (layout, not behaviour). Reproduced on the iPhone 17 Simulator and fixed in the working
+tree with a UI test that measures the controls' frames at the default and the largest text sizes
+(`results/window10_alerts/README.md`, `island_layout/`); the same test then passed on the iPhone 17 itself at 13:39 MST with identical frames and screenshots (`island_layout/device_*`). Also seen: a 5-second
+audio interruption at 01:21:02 ("default" reason) from which listening resumed by itself.
 
 ### D. Where the summary errors come from — Q5 (Mac first)
 
