@@ -28,16 +28,17 @@ transcription on and is kept in memory for 120 seconds. Summaries are written by
 `SummaryPostprocessing` so that no value, name or negation is invented. The full design is in
 [`docs/PRODUCT_ARCHITECTURE_FINAL.md`](docs/PRODUCT_ARCHITECTURE_FINAL.md).
 
-### Status (Window 9)
+### Status (Window 10 in progress)
 
-Windows 1–9 are complete in code. The Release build is installed on an iPhone 18 Pro (iOS 27.2).
-On that iPhone, the Qwen and the Apple summary paths each pass 28 of 28 checks on fixed synthetic
-English input. The package tests pass (676, with 9 optional skips). Not yet verified: real
-conversations, Qwen inference while the iPhone is locked or in the background, battery and heat,
-and alert reliability on real sound. Details: the top of
-[`docs/PROJECT_HANDOFF.md`](docs/PROJECT_HANDOFF.md),
-[`docs/testing/WINDOW9_IPHONE_VALIDATION.md`](docs/testing/WINDOW9_IPHONE_VALIDATION.md) and
-[`docs/testing/WINDOW9_STABILITY_VALIDATION.md`](docs/testing/WINDOW9_STABILITY_VALIDATION.md).
+Windows 1–9 are complete in code; the Release build is installed on an iPhone 18 Pro (iOS 27.3).
+Window 10 validates what is left: alert reliability on real sound, the new rule that acoustic
+warnings stay on the island until acknowledged, where summary errors come from, inference while
+locked, battery and heat. First device check on 2026-11-08: alerts on 5 of 10 alert-worthy ESC-50
+clips, 0 false alerts, median latency 1.82 s; one pipeline defect found and fixed on the Mac.
+The package tests pass (705). The plan and the scopes the student has to authorize are in
+[`docs/testing/WINDOW10_DEVICE_TEST_PLAN.md`](docs/testing/WINDOW10_DEVICE_TEST_PLAN.md); the
+Window 9 evidence is in [`docs/testing/WINDOW9_IPHONE_VALIDATION.md`](docs/testing/WINDOW9_IPHONE_VALIDATION.md)
+and [`docs/testing/WINDOW9_STABILITY_VALIDATION.md`](docs/testing/WINDOW9_STABILITY_VALIDATION.md).
 
 ### Where things are
 

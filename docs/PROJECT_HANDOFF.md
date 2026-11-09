@@ -1,6 +1,29 @@
 # Project Handoff — Hearing Sense iOS 2.0
 
-Last updated: 2026-10-14, **Window 9 authorized iPhone repair and installation**.
+Last updated: 2026-11-08, **Window 10 in progress: alert reliability, acknowledgement and the
+remaining device validation**, on `main` (the only branch; Window 9 is complete in its history).
+
+Done so far (all 2026-11-08): a device check on the iPhone 18 Pro (iOS 27.3) with 12 ESC-50 clips and
+one synthetic-dialog summary (`results/window10_device_check/`); its independent analysis, alerts
+5 of 10 alert-worthy clips, 0 false alerts, latency median 1.82 s, one car-horn alert lost behind
+a lingering siren (`docs/testing/ALERT_TEST_ANALYSIS_2026-11-08.md`); the `IslandPipeline` fix for
+that loss and the new rule that acoustic warnings stay on the island until "Got It" or opening
+the app (`b2fd00f`, Mac tests and Simulator build only); and the tooling for the expanded alert
+test: `tools/alert_test/` (clip selection from ESC-50, timed playback with onset measurement),
+`tools/analyze_alert_test.py` (per-class scoring; it reproduces the 2026-11-08 numbers) and
+`hs-sound-eval clips --dir` (the same clips offline on the Mac). Package tests: 705 pass, 0 fail.
+Group M is done (student approved the 646-MB ESC-50 download on 2026-11-08; sha256 matches the
+Window 4 record; `data/esc50/ESC-50-master/`, not in Git): offline on the Mac, siren and knock
+confirm 40/40, alarm 35/40, car horn and glass 28/40; 10 of 12 missed horns give no event at all;
+62 alert-worthy confirmations on 1 800 negative clips, mostly "Door or knock" from footsteps, creaks
+and clapping, and "Horn" from cows, aircraft and trains (`results/window10_alerts/README.md`).
+Nothing was retuned. **Next: `docs/testing/WINDOW10_DEVICE_TEST_PLAN.md`** groups A–F on the
+iPhone, each only inside a scope the student authorizes; the 35-clip manifest
+`tools/alert_test/clips_window10.tsv` is ready (19 of 25 alert-worthy clips confirm offline). Neither the pipeline fix nor the acknowledgement rule has run on the
+iPhone yet. `Package.resolved` of the app project shows an uncommitted local change (the MLX
+packages are local); it was not touched. The Window 9 handoff follows unchanged.
+
+Earlier: 2026-10-14, **Window 9 authorized iPhone repair and installation**.
 
 Validated source `c33804a04c71ca6e0ec05bef388e6aaafe31dd69` on
 `feature/window9-summary-postprocessing`, worktree `.claude/worktrees/window9`. The student's later

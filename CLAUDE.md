@@ -6,7 +6,7 @@ the top of `docs/PROJECT_HANDOFF.md`.
 
 ## Repository
 
-- `main` is the only branch and holds Window 9. Older work is in the `archive/*` tags. Documents
+- `main` is the only branch and holds Windows 1–9 and the Window 10 work in progress. Older work is in the `archive/*` tags. Documents
   written before 2026-11-08 name branches and `.claude/worktrees/...` folders that no longer exist.
 - Remote: `origin` = `github.com/Vicsbank/HearingSense` (private). Commit and push only when the
   student asks.

@@ -9,6 +9,10 @@
 //   swift run -c release hs-sound-eval evaluate --window 1.5 [--pad SECONDS] [--libri 500] [--gtzan 300] [--out DIR]
 //   (--pad: trailing silence after each clip, default = one window; see `run`;
 //    --gtzan-holdout: GTZAN clips disjoint from the standard subset)
+//   swift run -c release hs-sound-eval clips --dir DIR [--pad SECONDS] [--window 1.5] [--overlap 0.5] [--out DIR]
+//   (Window 10: every wav/aiff/flac under DIR through the same pipeline; ESC-50 file names
+//    `<fold>-<src>-<take>-<class>.wav` are grouped by class and scored against the kind the
+//    alert test expects; other files are listed with their events only)
 //
 // Ground truth is clip-level and only as strong as the datasets allow:
 // - LibriSpeech dev-clean, macOS TTS: read speech only (speech present; music, alarms absent).
@@ -277,6 +281,177 @@ func eventRate(_ results: [ClipResult], where match: (EventRecord) -> Bool) -> E
                             kinds: Dictionary(grouping: events, by: \.kind).mapValues(\.count))
 }
 
+// MARK: - Window 10: a folder of clips (ESC-50 alert classes)
+
+/// ESC-50 class code → (class name, the kind id the alert test expects). Classes outside this
+/// table are negatives: an icon at most, never an alert-kind confirmation.
+let esc50AlertClasses: [Int: (name: String, kind: String)] = [
+    42: ("siren", "siren"), 43: ("car_horn", "vehicle_horn"), 37: ("clock_alarm", "alarm"),
+    39: ("glass_breaking", "glass_breaking"), 30: ("door_wood_knock", "door"),
+]
+let esc50ClassNames: [Int: String] = [
+    0: "dog", 1: "rooster", 2: "pig", 3: "cow", 4: "frog", 5: "cat", 6: "hen", 7: "insects", 8: "sheep", 9: "crow",
+    10: "rain", 11: "sea_waves", 12: "crackling_fire", 13: "crickets", 14: "chirping_birds", 15: "water_drops",
+    16: "wind", 17: "pouring_water", 18: "toilet_flush", 19: "thunderstorm", 20: "crying_baby", 21: "sneezing",
+    22: "clapping", 23: "breathing", 24: "coughing", 25: "footsteps", 26: "laughing", 27: "brushing_teeth",
+    28: "snoring", 29: "drinking_sipping", 30: "door_wood_knock", 31: "mouse_click", 32: "keyboard_typing",
+    33: "door_wood_creaks", 34: "can_opening", 35: "washing_machine", 36: "vacuum_cleaner", 37: "clock_alarm",
+    38: "clock_tick", 39: "glass_breaking", 40: "helicopter", 41: "chainsaw", 42: "siren", 43: "car_horn",
+    44: "engine", 45: "train", 46: "church_bells", 47: "airplane", 48: "fireworks", 49: "hand_saw",
+]
+/// Kinds whose confirmation can become an alert (urgent or high in Balanced mode, see
+/// `AttentionPolicy`): a confirmation of one of these on a negative clip is a possible false alert.
+let alertWorthyKinds: Set<String> = ["siren", "vehicle_horn", "alarm", "glass_breaking", "door", "reverse_beeps", "bicycle_bell"]
+
+/// ESC-50 class code of `<fold>-<src>-<take>-<class>.wav`, or nil for any other name.
+func esc50Class(of fileName: String) -> Int? {
+    let stem = (fileName as NSString).deletingPathExtension
+    let parts = stem.split(separator: "-")
+    guard parts.count == 4, let fold = Int(parts[0]), (1 ... 5).contains(fold), parts[2].count == 1,
+          let code = Int(parts[3]), esc50ClassNames[code] != nil else { return nil }
+    return code
+}
+
+struct ClassSummary: Codable {
+    var className: String
+    var expectedKind: String?
+    var clips: Int
+    /// Clips with a confirmed event of the expected kind (alert classes only).
+    var expectedKindConfirmed: Rate?
+    var timeToConfirmMedian: Double?
+    var timeToConfirmP90: Double?
+    /// Clips with a confirmed alert-worthy kind other than the expected one (negatives: any).
+    var otherAlertKindClips: Int
+    var confirmedKinds: [String: Int]
+    var confirmedLabels: [String: Int]
+}
+
+struct ClipsSummary: Codable {
+    var configuration: [String: Double]
+    var platform: String
+    var date: String
+    var directory: String
+    var wallSeconds: Double
+    var audioSeconds: Double
+    var clips: Int
+    var esc50Clips: Int
+    var alertClasses: [ClassSummary]
+    var negativeClasses: [ClassSummary]
+    /// Confirmed alert-worthy kinds on all negative ESC-50 clips, label → count.
+    var alertKindsOnNegatives: [String: Int]
+    var alertKindConfirmationsOnNegativesPerHour: Double
+    var failures: Int
+}
+
+func evaluateClips(directory: URL, window: Double, overlap: Double, padding: Double, outDirectory: URL) async throws {
+    let configuration = ClassifierConfiguration(windowDuration: window, overlapFactor: overlap, backlogLimit: nil)
+    var policy = DetectionPolicy.standard
+    if arguments.contains("--no-suppressions") { policy.suppressions = [] }
+    let engine = SoundRecognitionEngine(configuration: configuration, policy: policy)
+    var iterator = engine.outputs.makeAsyncIterator()
+    let urls = ["wav", "aiff", "aif", "flac", "m4a", "caf"].flatMap { files(under: directory, extension: $0) }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    guard !urls.isEmpty else {
+        print("No audio files under \(directory.path)")
+        return
+    }
+    print("Evaluating \(urls.count) clips under \(directory.path), window \(window) s, overlap \(overlap), pad \(padding) s …")
+    let start = Date()
+    var results: [ClipResult] = []
+    for (index, url) in urls.enumerated() {
+        let code = esc50Class(of: url.lastPathComponent)
+        let group = code.flatMap { esc50ClassNames[$0] } ?? "other"
+        let clip = Clip(dataset: code == nil ? "files" : "esc50", group: group, url: url, truth: .scene)
+        do {
+            results.append(try await run(clip, engine: engine, padding: padding, iterator: &iterator))
+        } catch {
+            print("  skipped \(url.lastPathComponent): \(error.localizedDescription)")
+        }
+        if (index + 1) % 50 == 0 { print("  \(index + 1)/\(urls.count)") }
+    }
+    let wall = Date().timeIntervalSince(start)
+
+    func summary(for className: String, expectedKind: String?, clips: [ClipResult]) -> ClassSummary {
+        let hits = clips.compactMap { clip in expectedKind.flatMap { kind in clip.events.first { $0.kind == kind } } }
+        let latencies = hits.map(\.audioConfirmed)
+        let others = clips.filter { clip in
+            clip.events.contains { alertWorthyKinds.contains($0.kind) && $0.kind != expectedKind }
+        }
+        var kinds: [String: Int] = [:], labels: [String: Int] = [:]
+        for event in clips.flatMap(\.events) {
+            kinds[event.kind, default: 0] += 1
+            labels[event.primaryLabel, default: 0] += 1
+        }
+        return ClassSummary(className: className, expectedKind: expectedKind, clips: clips.count,
+                            expectedKindConfirmed: expectedKind == nil ? nil : Rate(hits.count, clips.count),
+                            timeToConfirmMedian: percentile(latencies, 0.5), timeToConfirmP90: percentile(latencies, 0.9),
+                            otherAlertKindClips: others.count, confirmedKinds: kinds, confirmedLabels: labels)
+    }
+    let esc = results.filter { $0.dataset == "esc50" }
+    let byClass = Dictionary(grouping: esc, by: \.group)
+    var alertClasses: [ClassSummary] = [], negativeClasses: [ClassSummary] = []
+    for (name, clips) in byClass.sorted(by: { $0.key < $1.key }) {
+        if let entry = esc50AlertClasses.values.first(where: { $0.name == name }) {
+            alertClasses.append(summary(for: name, expectedKind: entry.kind, clips: clips))
+        } else {
+            negativeClasses.append(summary(for: name, expectedKind: nil, clips: clips))
+        }
+    }
+    let negatives = esc.filter { clip in !esc50AlertClasses.values.contains { $0.name == clip.group } }
+    var negativeAlertLabels: [String: Int] = [:]
+    for event in negatives.flatMap(\.events) where alertWorthyKinds.contains(event.kind) {
+        negativeAlertLabels["\(event.kind)/\(event.primaryLabel)", default: 0] += 1
+    }
+    let negativeHours = negatives.reduce(0) { $0 + $1.duration } / 3600
+    let summary = ClipsSummary(
+        configuration: ["windowDuration": window, "overlapFactor": overlap, "hop": configuration.hop,
+                        "trailingSilencePadding": padding, "suppressions": Double(policy.suppressions.count)],
+        platform: ProcessInfo.processInfo.operatingSystemVersionString, date: Date.now.formatted(.iso8601),
+        directory: directory.path, wallSeconds: wall, audioSeconds: results.reduce(0) { $0 + $1.duration },
+        clips: results.count, esc50Clips: esc.count, alertClasses: alertClasses, negativeClasses: negativeClasses,
+        alertKindsOnNegatives: negativeAlertLabels,
+        alertKindConfirmationsOnNegativesPerHour: negativeHours > 0
+            ? Double(negativeAlertLabels.values.reduce(0, +)) / negativeHours : 0,
+        failures: results.reduce(0) { $0 + $1.failures.count })
+
+    try FileManager.default.createDirectory(at: outDirectory, withIntermediateDirectories: true)
+    try JSONEncoder.pretty.encode(summary).write(to: outDirectory.appending(path: "clips_summary.json"))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    let lines = try results.map { result -> String in
+        var compact = result
+        compact.speechScores = []
+        compact.musicScores = []
+        compact.alertScores = []
+        return String(decoding: try encoder.encode(compact), as: UTF8.self)
+    }
+    try lines.joined(separator: "\n").write(to: outDirectory.appending(path: "clips.jsonl"), atomically: true, encoding: .utf8)
+
+    // Readable report.
+    func pad(_ text: String, _ width: Int) -> String { text.padding(toLength: max(width, text.count), withPad: " ", startingAt: 0) }
+    print("")
+    print(pad("class", 18) + pad("clips", 7) + pad("expected kind", 16) + pad("confirmed", 12) + pad("median s", 10) + "other alert kinds")
+    for item in alertClasses {
+        let confirmed = item.expectedKindConfirmed.map { "\($0.hits)/\($0.total)" } ?? "-"
+        let median = item.timeToConfirmMedian.map { String(format: "%.2f", $0) } ?? "-"
+        print(pad(item.className, 18) + pad("\(item.clips)", 7) + pad(item.expectedKind ?? "-", 16) + pad(confirmed, 12)
+            + pad(median, 10) + "\(item.otherAlertKindClips)")
+    }
+    for item in negativeClasses {
+        print(pad(item.className, 18) + pad("\(item.clips)", 7) + pad("(negative)", 16) + pad("-", 12) + pad("-", 10)
+            + "\(item.otherAlertKindClips)")
+    }
+    for result in results where result.dataset == "files" {
+        let events = result.events.map { "\($0.kind)[\($0.primaryLabel)]@\(String(format: "%.2f", $0.audioConfirmed))" }
+        print("  \(result.file): " + (events.isEmpty ? "no event" : events.joined(separator: ", ")))
+    }
+    if !negatives.isEmpty {
+        print("Alert-worthy confirmations on \(negatives.count) negative clips: "
+            + (negativeAlertLabels.isEmpty ? "none" : negativeAlertLabels.sorted { $0.key < $1.key }.map { "\($0.key) ×\($0.value)" }.joined(separator: ", ")))
+    }
+    print("Wrote \(outDirectory.path) (\(Int(wall)) s wall for \(Int(summary.audioSeconds)) s of audio; \(summary.failures) failures)")
+}
+
 // MARK: - Commands
 
 func evaluate(window: Double, overlap: Double = 0.5, padding: Double, libri: Int, gtzan: Int, gtzanHoldout: Bool, outDirectory: URL) async throws {
@@ -389,6 +564,19 @@ case "evaluate":
     try await evaluate(window: window, overlap: overlap, padding: padding, libri: Int(option("--libri") ?? "500") ?? 500,
                        gtzan: Int(option("--gtzan") ?? "300") ?? 300,
                        gtzanHoldout: arguments.contains("--gtzan-holdout"), outDirectory: out)
+case "clips":
+    guard let dir = option("--dir") else {
+        print("usage: hs-sound-eval clips --dir DIR [--window 1.5] [--overlap 0.5] [--pad S] [--no-suppressions] [--out DIR]")
+        exit(2)
+    }
+    let window = Double(option("--window") ?? "1.5") ?? 1.5
+    let overlap = Double(option("--overlap") ?? "0.5") ?? 0.5
+    let padding = Double(option("--pad") ?? "") ?? window
+    let out = option("--out").map { URL(fileURLWithPath: $0) }
+        ?? repositoryRoot.appending(path: "results/sound_eval_clips")
+    try await evaluateClips(directory: URL(fileURLWithPath: dir), window: window, overlap: overlap, padding: padding,
+                            outDirectory: out)
 default:
     print("usage: hs-sound-eval labels | evaluate [--window 1.5] [--overlap 0.5] [--pad S] [--libri 500] [--gtzan 300] [--gtzan-holdout] [--no-suppressions] [--out DIR]")
+    print("       hs-sound-eval clips --dir DIR [--window 1.5] [--overlap 0.5] [--pad S] [--no-suppressions] [--out DIR]")
 }

@@ -1,0 +1,1307 @@
+{
+  "alertClasses" : [
+    {
+      "className" : "car_horn",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "music" : 4,
+        "rail" : 1,
+        "road_vehicle" : 13,
+        "siren" : 1,
+        "speech" : 1,
+        "vehicle_horn" : 28
+      },
+      "confirmedLabels" : {
+        "air_horn" : 1,
+        "car_horn" : 27,
+        "car_passing_by" : 1,
+        "emergency_vehicle" : 1,
+        "engine" : 1,
+        "music" : 3,
+        "speech" : 1,
+        "traffic_noise" : 1,
+        "train" : 1,
+        "truck" : 10,
+        "wind_instrument" : 1
+      },
+      "expectedKind" : "vehicle_horn",
+      "expectedKindConfirmed" : {
+        "ci95" : [
+          0.5456998105658182,
+          0.8192515484507963
+        ],
+        "hits" : 28,
+        "rate" : 0.7,
+        "total" : 40
+      },
+      "otherAlertKindClips" : 1,
+      "timeToConfirmMedian" : 1.5,
+      "timeToConfirmP90" : 2.25
+    },
+    {
+      "className" : "clock_alarm",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "alarm" : 35,
+        "beep" : 5,
+        "bell" : 5,
+        "bicycle_bell" : 4,
+        "clock" : 5,
+        "door" : 1,
+        "phone" : 19
+      },
+      "confirmedLabels" : {
+        "alarm_clock" : 29,
+        "beep" : 5,
+        "bell" : 5,
+        "bicycle_bell" : 4,
+        "clock" : 5,
+        "door_bell" : 1,
+        "smoke_detector" : 6,
+        "telephone" : 7,
+        "telephone_bell_ringing" : 12
+      },
+      "expectedKind" : "alarm",
+      "expectedKindConfirmed" : {
+        "ci95" : [
+          0.7388788003201471,
+          0.9454049978360052
+        ],
+        "hits" : 35,
+        "rate" : 0.875,
+        "total" : 40
+      },
+      "otherAlertKindClips" : 5,
+      "timeToConfirmMedian" : 1.5,
+      "timeToConfirmP90" : 2.25
+    },
+    {
+      "className" : "door_wood_knock",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "door" : 40,
+        "door_movement" : 29,
+        "kitchen" : 1,
+        "music" : 1,
+        "small_objects" : 1,
+        "tools" : 3,
+        "typing_writing" : 1,
+        "whoosh" : 1
+      },
+      "confirmedLabels" : {
+        "chopping_food" : 1,
+        "coin_dropping" : 1,
+        "door" : 29,
+        "hammer" : 3,
+        "knock" : 40,
+        "music" : 1,
+        "typewriter" : 1,
+        "whoosh_swoosh_swish" : 1
+      },
+      "expectedKind" : "door",
+      "expectedKindConfirmed" : {
+        "ci95" : [
+          0.9123783975415363,
+          1
+        ],
+        "hits" : 40,
+        "rate" : 1,
+        "total" : 40
+      },
+      "otherAlertKindClips" : 0,
+      "timeToConfirmMedian" : 1.5,
+      "timeToConfirmP90" : 1.5
+    },
+    {
+      "className" : "glass_breaking",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 1,
+        "glass_breaking" : 28,
+        "impact" : 9,
+        "insect" : 1,
+        "kitchen" : 21,
+        "small_objects" : 6,
+        "tools" : 3
+      },
+      "confirmedLabels" : {
+        "coin_dropping" : 5,
+        "crushing" : 1,
+        "glass_breaking" : 28,
+        "glass_clink" : 21,
+        "hammer" : 3,
+        "insect" : 1,
+        "tuning_fork" : 1,
+        "wood_cracking" : 9
+      },
+      "expectedKind" : "glass_breaking",
+      "expectedKindConfirmed" : {
+        "ci95" : [
+          0.5456998105658182,
+          0.8192515484507963
+        ],
+        "hits" : 28,
+        "rate" : 0.7,
+        "total" : 40
+      },
+      "otherAlertKindClips" : 0,
+      "timeToConfirmMedian" : 1.5,
+      "timeToConfirmP90" : 1.5
+    },
+    {
+      "className" : "siren",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "music" : 4,
+        "phone" : 2,
+        "road_vehicle" : 1,
+        "siren" : 40,
+        "vehicle_horn" : 4
+      },
+      "confirmedLabels" : {
+        "air_horn" : 1,
+        "car_horn" : 1,
+        "civil_defense_siren" : 14,
+        "emergency_vehicle" : 25,
+        "foghorn" : 2,
+        "music" : 3,
+        "shofar" : 1,
+        "siren" : 1,
+        "telephone" : 2,
+        "truck" : 1
+      },
+      "expectedKind" : "siren",
+      "expectedKindConfirmed" : {
+        "ci95" : [
+          0.9123783975415363,
+          1
+        ],
+        "hits" : 40,
+        "rate" : 1,
+        "total" : 40
+      },
+      "otherAlertKindClips" : 4,
+      "timeToConfirmMedian" : 1.5,
+      "timeToConfirmP90" : 2.25
+    }
+  ],
+  "alertKindConfirmationsOnNegativesPerHour" : 24.8,
+  "alertKindsOnNegatives" : {
+    "alarm\/smoke_detector" : 1,
+    "door\/knock" : 21,
+    "door\/tap" : 5,
+    "glass_breaking\/glass_breaking" : 1,
+    "siren\/civil_defense_siren" : 7,
+    "siren\/emergency_vehicle" : 2,
+    "vehicle_horn\/air_horn" : 2,
+    "vehicle_horn\/foghorn" : 12,
+    "vehicle_horn\/train_horn" : 4,
+    "vehicle_horn\/train_whistle" : 7
+  },
+  "audioSeconds" : 10000,
+  "clips" : 2000,
+  "configuration" : {
+    "hop" : 0.75,
+    "overlapFactor" : 0.5,
+    "suppressions" : 1,
+    "trailingSilencePadding" : 1.5,
+    "windowDuration" : 1.5
+  },
+  "date" : "2026-11-09T04:27:30Z",
+  "directory" : "data\/esc50\/ESC-50-master\/audio",
+  "esc50Clips" : 2000,
+  "failures" : 0,
+  "negativeClasses" : [
+    {
+      "className" : "airplane",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "aircraft" : 22,
+        "bang" : 4,
+        "insect" : 1,
+        "music" : 1,
+        "road_vehicle" : 8,
+        "thunder" : 2,
+        "vehicle_horn" : 4,
+        "water_body" : 2
+      },
+      "confirmedLabels" : {
+        "aircraft" : 21,
+        "artillery_fire" : 2,
+        "car_passing_by" : 3,
+        "engine" : 2,
+        "eruption" : 2,
+        "foghorn" : 4,
+        "helicopter" : 1,
+        "insect" : 1,
+        "music" : 1,
+        "ocean" : 2,
+        "race_car" : 2,
+        "thunderstorm" : 2,
+        "vehicle_skidding" : 1
+      },
+      "otherAlertKindClips" : 4
+    },
+    {
+      "className" : "breathing",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "body_sounds" : 33,
+        "farm_animal" : 1,
+        "tools" : 1
+      },
+      "confirmedLabels" : {
+        "breathing" : 9,
+        "chicken" : 1,
+        "crow_caw" : 1,
+        "gasp" : 12,
+        "nose_blowing" : 1,
+        "saw" : 1,
+        "sigh" : 10,
+        "snoring" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "brushing_teeth",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "appliance" : 13,
+        "body_sounds" : 4,
+        "dog" : 5,
+        "farm_animal" : 1,
+        "small_objects" : 1,
+        "speech" : 1,
+        "tools" : 2,
+        "typing_writing" : 16,
+        "wild_animal" : 1
+      },
+      "confirmedLabels" : {
+        "biting" : 1,
+        "breathing" : 2,
+        "dog" : 5,
+        "frog" : 1,
+        "saw" : 2,
+        "snoring" : 1,
+        "speech" : 1,
+        "tearing" : 1,
+        "toothbrush" : 13,
+        "turkey_gobble" : 1,
+        "writing" : 16
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "can_opening",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 3,
+        "hands" : 10,
+        "impact" : 12,
+        "kitchen" : 1,
+        "music" : 1,
+        "small_objects" : 10,
+        "tools" : 1,
+        "whoosh" : 1
+      },
+      "confirmedLabels" : {
+        "biting" : 2,
+        "burp" : 1,
+        "camera" : 3,
+        "chopping_food" : 1,
+        "click" : 5,
+        "coin_dropping" : 1,
+        "finger_snapping" : 10,
+        "hammer" : 1,
+        "music" : 1,
+        "scissors" : 1,
+        "whoosh_swoosh_swish" : 1,
+        "wood_cracking" : 12
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "cat",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "cat" : 38,
+        "crying" : 3,
+        "dog" : 4,
+        "farm_animal" : 6,
+        "music" : 1,
+        "phone" : 1,
+        "wild_animal" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "cat" : 17,
+        "cat_meow" : 21,
+        "chicken" : 2,
+        "crying_sobbing" : 3,
+        "dog" : 2,
+        "dog_growl" : 2,
+        "fowl" : 3,
+        "frog_croak" : 1,
+        "horse_neigh" : 1,
+        "music" : 1,
+        "telephone" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "chainsaw",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 3,
+        "farm_animal" : 2,
+        "insect" : 1,
+        "kitchen" : 2,
+        "road_vehicle" : 38,
+        "tools" : 33
+      },
+      "confirmedLabels" : {
+        "blender" : 2,
+        "chainsaw" : 32,
+        "cow_moo" : 2,
+        "engine" : 37,
+        "hedge_trimmer" : 1,
+        "insect" : 1,
+        "race_car" : 1,
+        "sigh" : 1,
+        "snoring" : 2
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "chirping_birds",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 1,
+        "bird" : 37,
+        "farm_animal" : 2,
+        "insect" : 2,
+        "laughter" : 1,
+        "small_objects" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 21,
+        "bird_chirp_tweet" : 6,
+        "bird_vocalization" : 10,
+        "cricket_chirp" : 1,
+        "fowl" : 2,
+        "insect" : 1,
+        "laughter" : 1,
+        "squeak" : 1,
+        "wind_chime" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "church_bells",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 39,
+        "music" : 6,
+        "rail" : 1
+      },
+      "confirmedLabels" : {
+        "bell" : 11,
+        "church_bell" : 28,
+        "music" : 6,
+        "rail_transport" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "clapping",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "crowd" : 30,
+        "door" : 5,
+        "hands" : 37,
+        "impact" : 3,
+        "speech" : 1
+      },
+      "confirmedLabels" : {
+        "applause" : 29,
+        "chatter" : 1,
+        "clapping" : 37,
+        "crowd" : 1,
+        "slap_smack" : 1,
+        "tap" : 5,
+        "wood_cracking" : 2
+      },
+      "otherAlertKindClips" : 5
+    },
+    {
+      "className" : "clock_tick",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "clock" : 25,
+        "door" : 1,
+        "farm_animal" : 2,
+        "insect" : 1,
+        "small_objects" : 1,
+        "tools" : 3,
+        "typing_writing" : 1
+      },
+      "confirmedLabels" : {
+        "camera" : 1,
+        "clock" : 10,
+        "duck_quack" : 1,
+        "hammer" : 2,
+        "insect" : 1,
+        "knock" : 1,
+        "pig_oink" : 1,
+        "ratchet_and_pawl" : 1,
+        "tick" : 11,
+        "tick_tock" : 4,
+        "typing" : 1
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "coughing",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 35,
+        "road_vehicle" : 1
+      },
+      "confirmedLabels" : {
+        "cough" : 32,
+        "engine_accelerating_revving" : 1,
+        "sigh" : 2,
+        "sneeze" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "cow",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 30,
+        "dog" : 1,
+        "farm_animal" : 39,
+        "music" : 2,
+        "siren" : 4,
+        "vehicle_horn" : 5,
+        "whistling" : 1,
+        "wild_animal" : 2
+      },
+      "confirmedLabels" : {
+        "bell" : 4,
+        "civil_defense_siren" : 4,
+        "cow_moo" : 39,
+        "cowbell" : 26,
+        "dog" : 1,
+        "elk_bugle" : 1,
+        "foghorn" : 5,
+        "frog" : 1,
+        "music" : 1,
+        "shofar" : 1,
+        "whistling" : 1
+      },
+      "otherAlertKindClips" : 9
+    },
+    {
+      "className" : "crackling_fire",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "fire" : 26,
+        "hands" : 2,
+        "impact" : 5,
+        "small_objects" : 2,
+        "speech" : 1
+      },
+      "confirmedLabels" : {
+        "click" : 1,
+        "finger_snapping" : 2,
+        "fire" : 1,
+        "fire_crackle" : 25,
+        "slap_smack" : 2,
+        "speech" : 1,
+        "tearing" : 1,
+        "wood_cracking" : 3
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "crickets",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "alarm" : 1,
+        "insect" : 25,
+        "typing_writing" : 1,
+        "water_body" : 2,
+        "wild_animal" : 2
+      },
+      "confirmedLabels" : {
+        "cricket_chirp" : 9,
+        "frog" : 1,
+        "insect" : 16,
+        "ocean" : 1,
+        "smoke_detector" : 1,
+        "snake_rattle" : 1,
+        "water" : 1,
+        "writing" : 1
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "crow",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 40,
+        "farm_animal" : 1,
+        "thunder" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 3,
+        "crow_caw" : 37,
+        "sheep_bleat" : 1,
+        "thunder" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "crying_baby",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "body_sounds" : 4,
+        "cat" : 2,
+        "crowd" : 1,
+        "crying" : 39,
+        "dog" : 1,
+        "door" : 1,
+        "laughter" : 11
+      },
+      "confirmedLabels" : {
+        "babble" : 1,
+        "baby_crying" : 17,
+        "baby_laughter" : 10,
+        "bird_squawk" : 1,
+        "cat_meow" : 2,
+        "cough" : 2,
+        "crying_sobbing" : 22,
+        "dog" : 1,
+        "hiccup" : 1,
+        "knock" : 1,
+        "laughter" : 1,
+        "sigh" : 1
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "dog",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "dog" : 40,
+        "farm_animal" : 1,
+        "small_objects" : 1,
+        "wild_animal" : 1
+      },
+      "confirmedLabels" : {
+        "chicken" : 1,
+        "coyote_howl" : 1,
+        "dog" : 36,
+        "dog_bark" : 4,
+        "owl_hoot" : 1,
+        "squeak" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "door_wood_creaks",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "appliance" : 1,
+        "bird" : 1,
+        "crying" : 4,
+        "door" : 6,
+        "door_movement" : 6,
+        "farm_animal" : 1,
+        "music" : 5,
+        "road_vehicle" : 1,
+        "small_objects" : 16,
+        "tools" : 1,
+        "vehicle_horn" : 3,
+        "whistling" : 1,
+        "wild_animal" : 6
+      },
+      "confirmedLabels" : {
+        "air_horn" : 2,
+        "baby_crying" : 1,
+        "bird_squawk" : 1,
+        "coin_dropping" : 3,
+        "cow_moo" : 1,
+        "crying_sobbing" : 3,
+        "door" : 6,
+        "electric_shaver" : 1,
+        "elk_bugle" : 6,
+        "foghorn" : 1,
+        "knock" : 6,
+        "music" : 5,
+        "ratchet_and_pawl" : 1,
+        "squeak" : 11,
+        "truck" : 1,
+        "whistling" : 1,
+        "zipper" : 2
+      },
+      "otherAlertKindClips" : 9
+    },
+    {
+      "className" : "drinking_sipping",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 22,
+        "cat" : 1,
+        "dog" : 1,
+        "door" : 1,
+        "farm_animal" : 1,
+        "kitchen" : 1,
+        "small_objects" : 1,
+        "speech" : 2,
+        "water_use" : 1,
+        "whoosh" : 2
+      },
+      "confirmedLabels" : {
+        "burp" : 4,
+        "camera" : 1,
+        "cat_purr" : 1,
+        "dishes_pots_pans" : 1,
+        "dog" : 1,
+        "fowl" : 1,
+        "gargling" : 1,
+        "gasp" : 1,
+        "knock" : 1,
+        "liquid_filling_container" : 1,
+        "sigh" : 2,
+        "slurp" : 13,
+        "sneeze" : 1,
+        "whispering" : 2,
+        "whoosh_swoosh_swish" : 2
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "engine",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "aircraft" : 2,
+        "door_movement" : 1,
+        "phone" : 2,
+        "road_vehicle" : 34,
+        "small_objects" : 1,
+        "tools" : 2
+      },
+      "confirmedLabels" : {
+        "chainsaw" : 2,
+        "door" : 1,
+        "engine" : 31,
+        "engine_accelerating_revving" : 1,
+        "helicopter" : 2,
+        "motorcycle" : 1,
+        "telephone" : 2,
+        "truck" : 1,
+        "zipper" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "fireworks",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bang" : 37,
+        "door" : 2,
+        "fire" : 1,
+        "small_objects" : 2,
+        "thunder" : 4
+      },
+      "confirmedLabels" : {
+        "artillery_fire" : 2,
+        "fire_crackle" : 1,
+        "firecracker" : 5,
+        "fireworks" : 30,
+        "knock" : 2,
+        "thunder" : 2,
+        "thunderstorm" : 2,
+        "zipper" : 2
+      },
+      "otherAlertKindClips" : 2
+    },
+    {
+      "className" : "footsteps",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "boat" : 1,
+        "door" : 6,
+        "door_movement" : 7,
+        "footsteps" : 15,
+        "impact" : 1,
+        "insect" : 1,
+        "mic_wind_noise" : 1,
+        "small_objects" : 4,
+        "tools" : 2,
+        "typing_writing" : 1,
+        "water_body" : 1,
+        "wind" : 1
+      },
+      "confirmedLabels" : {
+        "boat_water_vehicle" : 1,
+        "door" : 7,
+        "hammer" : 2,
+        "insect" : 1,
+        "knock" : 6,
+        "ocean" : 1,
+        "person_walking" : 15,
+        "tearing" : 4,
+        "typing" : 1,
+        "wind" : 1,
+        "wind_noise_microphone" : 1,
+        "wood_cracking" : 1
+      },
+      "otherAlertKindClips" : 6
+    },
+    {
+      "className" : "frog",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "farm_animal" : 1,
+        "insect" : 1,
+        "speech" : 1,
+        "wild_animal" : 40
+      },
+      "confirmedLabels" : {
+        "fowl" : 1,
+        "frog" : 38,
+        "frog_croak" : 2,
+        "insect" : 1,
+        "speech" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "hand_saw",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "appliance" : 1,
+        "bell" : 2,
+        "body_sounds" : 3,
+        "door" : 1,
+        "impact" : 1,
+        "kitchen" : 2,
+        "music" : 1,
+        "small_objects" : 13,
+        "tools" : 39,
+        "typing_writing" : 5
+      },
+      "confirmedLabels" : {
+        "blender" : 2,
+        "bowed_string_instrument" : 1,
+        "breathing" : 1,
+        "chime" : 2,
+        "drawer_open_close" : 2,
+        "gasp" : 1,
+        "knock" : 1,
+        "power_tool" : 1,
+        "printer" : 1,
+        "saw" : 38,
+        "sigh" : 1,
+        "squeak" : 2,
+        "tearing" : 1,
+        "wood_cracking" : 1,
+        "writing" : 5,
+        "zipper" : 8
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "helicopter",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "aircraft" : 30,
+        "road_vehicle" : 3,
+        "tools" : 2,
+        "vehicle_horn" : 1
+      },
+      "confirmedLabels" : {
+        "aircraft" : 15,
+        "engine" : 2,
+        "foghorn" : 1,
+        "helicopter" : 15,
+        "lawn_mower" : 2,
+        "motorcycle" : 1
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "hen",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 3,
+        "body_sounds" : 3,
+        "farm_animal" : 40,
+        "laughter" : 1,
+        "music" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "bird_chirp_tweet" : 1,
+        "brass_instrument" : 1,
+        "chicken" : 23,
+        "crow_caw" : 1,
+        "fowl" : 17,
+        "gargling" : 3,
+        "laughter" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "insects",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "farm_animal" : 2,
+        "insect" : 37,
+        "vehicle_horn" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "duck_quack" : 1,
+        "foghorn" : 1,
+        "insect" : 35,
+        "mosquito_buzz" : 2,
+        "sheep_bleat" : 1
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "keyboard_typing",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "door" : 2,
+        "insect" : 1,
+        "small_objects" : 3,
+        "typing_writing" : 39
+      },
+      "confirmedLabels" : {
+        "click" : 3,
+        "insect" : 1,
+        "knock" : 2,
+        "typing" : 36,
+        "typing_computer_keyboard" : 3
+      },
+      "otherAlertKindClips" : 2
+    },
+    {
+      "className" : "laughing",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 12,
+        "crying" : 2,
+        "dog" : 1,
+        "farm_animal" : 1,
+        "laughter" : 33,
+        "screaming" : 2,
+        "shouting" : 1,
+        "speech" : 2
+      },
+      "confirmedLabels" : {
+        "baby_crying" : 2,
+        "children_shouting" : 1,
+        "cough" : 3,
+        "dog" : 1,
+        "gasp" : 1,
+        "hiccup" : 5,
+        "laughter" : 33,
+        "nose_blowing" : 1,
+        "screaming" : 2,
+        "sneeze" : 2,
+        "speech" : 2,
+        "turkey_gobble" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "mouse_click",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "door" : 1,
+        "hands" : 2,
+        "small_objects" : 27,
+        "tools" : 1,
+        "typing_writing" : 6
+      },
+      "confirmedLabels" : {
+        "click" : 27,
+        "finger_snapping" : 2,
+        "knock" : 1,
+        "ratchet_and_pawl" : 1,
+        "typing" : 2,
+        "typing_computer_keyboard" : 1,
+        "writing" : 3
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "pig",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 2,
+        "body_sounds" : 16,
+        "cat" : 2,
+        "dog" : 6,
+        "door_movement" : 1,
+        "farm_animal" : 37,
+        "wild_animal" : 2
+      },
+      "confirmedLabels" : {
+        "bird_squawk" : 2,
+        "burp" : 16,
+        "cat" : 2,
+        "chicken" : 1,
+        "dog" : 4,
+        "dog_growl" : 2,
+        "door" : 1,
+        "duck_quack" : 1,
+        "frog" : 1,
+        "lion_roar" : 1,
+        "pig_oink" : 35
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "pouring_water",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 4,
+        "glass_breaking" : 1,
+        "impact" : 3,
+        "kitchen" : 1,
+        "small_objects" : 1,
+        "water_body" : 31,
+        "water_use" : 36
+      },
+      "confirmedLabels" : {
+        "burp" : 2,
+        "coin_dropping" : 1,
+        "gargling" : 2,
+        "glass_breaking" : 1,
+        "glass_clink" : 1,
+        "liquid_dripping" : 18,
+        "liquid_filling_container" : 11,
+        "liquid_pouring" : 4,
+        "liquid_squishing" : 2,
+        "water" : 31,
+        "water_tap_faucet" : 1,
+        "wood_cracking" : 3
+      },
+      "otherAlertKindClips" : 1
+    },
+    {
+      "className" : "rain",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bang" : 1,
+        "rain" : 24,
+        "water_body" : 35
+      },
+      "confirmedLabels" : {
+        "fireworks" : 1,
+        "rain" : 23,
+        "raindrop" : 1,
+        "water" : 35
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "rooster",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "dog" : 1,
+        "farm_animal" : 40,
+        "insect" : 1,
+        "wild_animal" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "chicken" : 10,
+        "coyote_howl" : 1,
+        "dog" : 1,
+        "fowl" : 5,
+        "mosquito_buzz" : 1,
+        "rooster_crow" : 25
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "sea_waves",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "boat" : 6,
+        "mic_wind_noise" : 4,
+        "thunder" : 1,
+        "water_body" : 40,
+        "wind" : 6
+      },
+      "confirmedLabels" : {
+        "boat_water_vehicle" : 6,
+        "ocean" : 8,
+        "thunderstorm" : 1,
+        "water" : 32,
+        "wind" : 6,
+        "wind_noise_microphone" : 4
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "sheep",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 1,
+        "bird" : 1,
+        "farm_animal" : 40,
+        "insect" : 1,
+        "wild_animal" : 1
+      },
+      "confirmedLabels" : {
+        "cowbell" : 1,
+        "crow_caw" : 1,
+        "frog" : 1,
+        "insect" : 1,
+        "sheep_bleat" : 40
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "sneezing",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "body_sounds" : 40,
+        "impact" : 1
+      },
+      "confirmedLabels" : {
+        "owl_hoot" : 1,
+        "sigh" : 3,
+        "sneeze" : 37,
+        "wood_cracking" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "snoring",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 39,
+        "farm_animal" : 1,
+        "whoosh" : 1
+      },
+      "confirmedLabels" : {
+        "breathing" : 22,
+        "pig_oink" : 1,
+        "sigh" : 1,
+        "snoring" : 16,
+        "whoosh_swoosh_swish" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "thunderstorm",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bang" : 4,
+        "rain" : 13,
+        "thunder" : 40,
+        "water_body" : 8
+      },
+      "confirmedLabels" : {
+        "artillery_fire" : 2,
+        "fireworks" : 1,
+        "gunshot_gunfire" : 1,
+        "rain" : 13,
+        "thunder" : 22,
+        "thunderstorm" : 18,
+        "water" : 8
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "toilet_flush",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "body_sounds" : 1,
+        "water_body" : 7,
+        "water_use" : 39
+      },
+      "confirmedLabels" : {
+        "breathing" : 1,
+        "toilet_flush" : 39,
+        "water" : 7
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "train",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bird" : 1,
+        "music" : 1,
+        "rail" : 37,
+        "small_objects" : 1,
+        "sports" : 1,
+        "thunder" : 2,
+        "vehicle_horn" : 11
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "bowling_impact" : 1,
+        "percussion" : 1,
+        "rail_transport" : 36,
+        "squeak" : 1,
+        "thunder" : 1,
+        "thunderstorm" : 1,
+        "train" : 1,
+        "train_horn" : 4,
+        "train_whistle" : 7
+      },
+      "otherAlertKindClips" : 11
+    },
+    {
+      "className" : "vacuum_cleaner",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "aircraft" : 2,
+        "appliance" : 17,
+        "kitchen" : 4,
+        "road_vehicle" : 3,
+        "shouting" : 1,
+        "siren" : 2,
+        "tools" : 1
+      },
+      "confirmedLabels" : {
+        "aircraft" : 2,
+        "battle_cry" : 1,
+        "blender" : 4,
+        "drill" : 1,
+        "emergency_vehicle" : 2,
+        "engine" : 2,
+        "engine_accelerating_revving" : 1,
+        "mechanical_fan" : 1,
+        "vacuum_cleaner" : 16
+      },
+      "otherAlertKindClips" : 2
+    },
+    {
+      "className" : "washing_machine",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "aircraft" : 4,
+        "appliance" : 2,
+        "crying" : 1,
+        "door_movement" : 1,
+        "insect" : 1,
+        "music" : 3,
+        "rail" : 1,
+        "road_vehicle" : 6,
+        "thunder" : 1,
+        "water_body" : 1,
+        "water_use" : 1
+      },
+      "confirmedLabels" : {
+        "aircraft" : 3,
+        "crying_sobbing" : 1,
+        "door" : 1,
+        "engine" : 6,
+        "helicopter" : 1,
+        "insect" : 1,
+        "liquid_filling_container" : 1,
+        "music" : 3,
+        "printer" : 1,
+        "rail_transport" : 1,
+        "thunder" : 1,
+        "vacuum_cleaner" : 1,
+        "water" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "water_drops",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bell" : 2,
+        "body_sounds" : 1,
+        "clock" : 2,
+        "hands" : 3,
+        "insect" : 2,
+        "kitchen" : 3,
+        "music" : 1,
+        "phone" : 1,
+        "small_objects" : 4,
+        "water_body" : 2,
+        "water_use" : 10,
+        "wild_animal" : 2
+      },
+      "confirmedLabels" : {
+        "bathtub_filling_washing" : 1,
+        "bell" : 2,
+        "burp" : 1,
+        "click" : 3,
+        "clock" : 1,
+        "coin_dropping" : 1,
+        "finger_snapping" : 3,
+        "frog" : 2,
+        "glass_clink" : 3,
+        "gurgling" : 1,
+        "insect" : 1,
+        "liquid_dripping" : 6,
+        "liquid_squishing" : 3,
+        "mosquito_buzz" : 1,
+        "music" : 1,
+        "telephone" : 1,
+        "tick" : 1,
+        "water" : 1
+      },
+      "otherAlertKindClips" : 0
+    },
+    {
+      "className" : "wind",
+      "clips" : 40,
+      "confirmedKinds" : {
+        "bang" : 1,
+        "bird" : 1,
+        "insect" : 1,
+        "mic_wind_noise" : 2,
+        "rail" : 2,
+        "rain" : 1,
+        "siren" : 3,
+        "thunder" : 6,
+        "water_body" : 9,
+        "wild_animal" : 1,
+        "wind" : 1
+      },
+      "confirmedLabels" : {
+        "bird" : 1,
+        "civil_defense_siren" : 3,
+        "cricket_chirp" : 1,
+        "eruption" : 1,
+        "ocean" : 1,
+        "rail_transport" : 2,
+        "rain" : 1,
+        "thunderstorm" : 6,
+        "water" : 8,
+        "whale_vocalization" : 1,
+        "wind" : 1,
+        "wind_noise_microphone" : 2
+      },
+      "otherAlertKindClips" : 3
+    }
+  ],
+  "platform" : "Version 27.2 (Build 26B123)",
+  "wallSeconds" : 102.85633790493011
+}
