@@ -55,6 +55,12 @@ struct SettingsView: View {
 
             Section("About") {
                 LabeledContent("Version", value: Self.version)
+                NavigationLink("How Hearing Sense Works") {
+                    WelcomeView()
+                        .navigationTitle("How It Works")
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .accessibilityIdentifier("settings.welcome")
                 NavigationLink("Privacy") { AboutPrivacyView() }
             }
 

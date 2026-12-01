@@ -41,6 +41,10 @@ struct ContentView: View {
     @State private var tab = AppTab.listen
     #endif
 
+    /// The welcome is shown once; see `WelcomeView`.
+    @AppStorage(WelcomeView.seenKey) private var hasSeenWelcome = false
+    @State private var showsWelcome = false
+
     var body: some View {
         TabView(selection: $tab) {
             Tab("Listen", systemImage: "ear", value: AppTab.listen) {
@@ -90,6 +94,12 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             controller.scenePhaseChanged(phase)
+        }
+        .onAppear {
+            if !hasSeenWelcome, !WelcomeView.isSuppressedForLaunch { showsWelcome = true }
+        }
+        .sheet(isPresented: $showsWelcome, onDismiss: { hasSeenWelcome = true }) {
+            WelcomeView()
         }
         // The summary's two-minute buffer follows the transcription switch.
         .onChange(of: controller.speech.isTranscriptionEnabled, initial: true) { _, isOn in

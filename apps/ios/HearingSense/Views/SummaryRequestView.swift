@@ -13,37 +13,45 @@ struct SummaryRequestView: View {
             if let id = savedID ?? conversation.requestRecords[requestID] {
                 ConversationRecordView(id: id)
             } else {
-                Form {
-                    Section {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: HSSpacing.xl) {
                         if conversation.isSummaryWorking, conversation.summaryRequestID == requestID {
-                            HStack {
-                                ProgressView()
-                                Text(conversation.summaryStage).accessibilityIdentifier("summary.progress")
-                            }
-                            if let started = conversation.summaryStartedAt {
-                                HStack {
-                                    Text("Elapsed")
-                                    Text(started, style: .timer).monospacedDigit()
-                                }.foregroundStyle(.secondary)
-                            }
+                            SummaryProgress(stage: conversation.summaryStage, startedAt: conversation.summaryStartedAt)
                         } else {
                             Label(conversation.requestNotices[requestID] ?? "This summary is no longer available.",
                                   systemImage: "info.circle")
+                                .font(.body)
                                 .accessibilityIdentifier("summary.notice")
                         }
                         if let error = conversation.storageError {
-                            Label(error, systemImage: "externaldrive.badge.exclamationmark").foregroundStyle(.orange)
+                            Label(error, systemImage: "externaldrive.badge.exclamationmark")
+                                .font(.subheadline)
+                                .foregroundStyle(.orange)
+                        }
+                        if let recap = conversation.recap {
+                            VStack(alignment: .leading, spacing: HSSpacing.s) {
+                                Text(conversation.isSummaryWorking ? "Last completed summary" : "Summary")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityAddTraits(.isHeader)
+                                SummaryArticle(title: recap.title, summary: recap.summary,
+                                               keyPoints: recap.keyPoints, caveats: recap.caveats)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: HSSpacing.s) {
+                            ConversationButtons(conversation: conversation) { }
+                            NavigationLink {
+                                ConversationLiveView()
+                            } label: {
+                                Label("Live Captions", systemImage: "captions.bubble")
+                                    .frame(maxWidth: .infinity, minHeight: HSLayout.minimumHitTarget)
+                            }
                         }
                     }
-                    if let recap = conversation.recap {
-                        Section { Text(conversation.isSummaryWorking ? "Last completed summary" : "Summary") .font(.headline) }
-                        SummarySections(title: recap.title, summary: recap.summary,
-                                        keyPoints: recap.keyPoints, caveats: recap.caveats)
-                    }
-                    Section {
-                        ConversationButtons(conversation: conversation) { }
-                        NavigationLink("Live captions") { ConversationLiveView() }
-                    }
+                    .padding(.horizontal, HSLayout.margin)
+                    .padding(.top, HSSpacing.m)
+                    .padding(.bottom, HSSpacing.xl)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .navigationTitle("Summary")
                 .navigationBarTitleDisplayMode(.inline)
@@ -55,18 +63,63 @@ struct SummaryRequestView: View {
     }
 }
 
-/// The same full summary is read from a pending request and from History.
-struct SummarySections: View {
+/// "Writing the summary…" with the time it has taken so far. Writing takes seconds to tens of
+/// seconds on the iPhone, so the page says what is happening and for how long.
+struct SummaryProgress: View {
+    let stage: String
+    let startedAt: Date?
+
+    var body: some View {
+        HStack(alignment: .center, spacing: HSSpacing.m) {
+            ProgressView()
+                .controlSize(.large)
+            VStack(alignment: .leading, spacing: HSSpacing.xxs) {
+                Text(stage)
+                    .font(.headline)
+                    .accessibilityIdentifier("summary.progress")
+                if let startedAt {
+                    HStack(spacing: HSSpacing.xxs) {
+                        Text("Elapsed")
+                        Text(startedAt, style: .timer).monospacedDigit()
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(HSSpacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: HSRadius.card, style: .continuous))
+    }
+}
+
+/// A summary as text to read: when, the title, the summary itself, then its key points and the
+/// notes the postprocessing attached. The same view for a pending request and a saved record.
+struct SummaryArticle: View {
     let title: String
     let summary: String
     let keyPoints: [String]
     let caveats: [String]
+    /// The day and the span of speech the summary covers.
+    var when: String? = nil
     var savedAt: Date? = nil
+
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: HSSpacing.l) {
             VStack(alignment: .leading, spacing: HSSpacing.xs) {
-                Text(title).font(.title2.bold())
-                Text(summary).font(.body).textSelection(.enabled)
+                if let when {
+                    Text(when)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Text(title)
+                    .font(.hsDisplay(.title))
+                    .accessibilityAddTraits(.isHeader)
+                Text(summary)
+                    .font(.title3)
+                    .lineSpacing(4)
+                    .textSelection(.enabled)
                     .accessibilityIdentifier("summary.body")
                     #if DEBUG
                     // Fixed-fixture UI acceptance measures save-to-visible latency without
@@ -75,13 +128,33 @@ struct SummarySections: View {
                         ? savedAt.map { String($0.timeIntervalSince1970) } ?? "" : "")
                     #endif
             }
-            .padding(.vertical, HSSpacing.xxs)
+            if !keyPoints.isEmpty {
+                VStack(alignment: .leading, spacing: HSSpacing.xs) {
+                    Text("Key points")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(keyPoints, id: \.self) { point in
+                        Text(point)
+                            .font(.body)
+                            .textSelection(.enabled)
+                    }
+                }
+                .padding(.leading, HSSpacing.m)
+                .overlay(alignment: .leading) {
+                    Capsule().fill(.tint).frame(width: 3)
+                }
+            }
+            if !caveats.isEmpty {
+                VStack(alignment: .leading, spacing: HSSpacing.xs) {
+                    ForEach(caveats, id: \.self) { caveat in
+                        Label(caveat, systemImage: "info.circle")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
         }
-        if !keyPoints.isEmpty {
-            Section("Key Points") { ForEach(keyPoints, id: \.self) { Text($0).textSelection(.enabled) } }
-        }
-        if !caveats.isEmpty {
-            Section("Notes") { ForEach(caveats, id: \.self) { Label($0, systemImage: "info.circle") } }
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

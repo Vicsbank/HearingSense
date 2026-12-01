@@ -129,6 +129,7 @@ struct ConversationButtons: View {
                 .accessibilityHint("Finishes the saved summary and deletes the temporary captions. Hearing Sense keeps listening for sounds.")
             }
         }
+        .buttonBorderShape(.capsule)
         .controlSize(.large)
     }
 }
@@ -155,7 +156,13 @@ struct ConversationLiveView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     statusLine(conversation)
                     if let id = conversation.summaryRequestID {
-                        Button("Read summary") { ConversationNavigation.shared.showSummary(id) }
+                        Button {
+                            ConversationNavigation.shared.showSummary(id)
+                        } label: {
+                            Label("Read Summary", systemImage: "text.bubble")
+                                .font(.system(size: max(captionSize * 0.62, 15), weight: .semibold))
+                                .frame(minHeight: HSLayout.minimumHitTarget)
+                        }
                     }
                     captionSection(conversation)
                     Color.clear.frame(height: 1).id("end")
@@ -255,6 +262,8 @@ struct ConversationLiveView: View {
                 .font(.system(size: captionSize * 0.85))
                 .foregroundStyle(dimmed)
         }
+        // The newest sentence is the brightest, so the eye finds its place after looking away.
+        let newest = conversation.captions.last?.id
         ForEach(conversation.captions) { caption in
             VStack(alignment: .leading, spacing: 4) {
                 Text(caption.start, format: .dateTime.hour().minute().second())
@@ -262,7 +271,7 @@ struct ConversationLiveView: View {
                     .foregroundStyle(dimmed)
                 Text(caption.text)
                     .font(.system(size: captionSize))
-                    .foregroundStyle(foreground)
+                    .foregroundStyle(caption.id == newest ? foreground : dimmed)
                     .textSelection(.enabled)
                 if caption.isLowQuality {
                     Label("Hard to recognize", systemImage: "questionmark.circle")
@@ -276,7 +285,7 @@ struct ConversationLiveView: View {
         if let tentative = conversation.tentativeCaption {
             // Not final: lighter, italic, and marked in words, not by colour alone.
             VStack(alignment: .leading, spacing: 4) {
-                Label("Still listening — may change", systemImage: "ellipsis")
+                Label("Still listening, may change", systemImage: "ellipsis")
                     .font(.system(size: max(captionSize * 0.55, 14), weight: .medium))
                     .foregroundStyle(dimmed)
                 Text(tentative + " …")
@@ -290,8 +299,8 @@ struct ConversationLiveView: View {
 
     private func sectionHeader(_ title: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title.uppercased())
-                .font(.system(size: max(captionSize * 0.55, 14), weight: .bold))
+            Text(title)
+                .font(.system(size: max(captionSize * 0.62, 15), weight: .bold))
                 .foregroundStyle(dimmed)
                 .accessibilityAddTraits(.isHeader)
             if let detail {
@@ -344,45 +353,44 @@ struct ConversationLiveView: View {
 
 // MARK: - History
 
+/// The saved summaries, newest first, under the day they were made.
 struct ConversationHistoryView: View {
     @Environment(ListeningController.self) private var controller
     @State private var query = ""
     @State private var confirmsDeleteAll = false
 
+    private struct Day: Identifiable {
+        var id: Date
+        var records: [ConversationRecord]
+    }
+
     var body: some View {
         let conversation = controller.conversation
         let records = conversation.search(query)
         List {
-            ForEach(records) { record in
-                NavigationLink {
-                    ConversationRecordView(id: record.id)
-                } label: {
-                    VStack(alignment: .leading, spacing: HSSpacing.xxs) {
-                        HStack(spacing: HSSpacing.xs) {
-                            Text(record.title).font(.headline)
-                            if record.status == .continuing {
-                                Text("Continuing").font(.caption.weight(.semibold))
-                                    .padding(.horizontal, HSSpacing.xs).padding(.vertical, 2)
-                                    .background(.tint.opacity(0.2), in: Capsule())
-                            }
+            ForEach(Self.days(records)) { day in
+                Section {
+                    ForEach(day.records) { record in
+                        NavigationLink {
+                            ConversationRecordView(id: record.id)
+                        } label: {
+                            HistoryRow(record: record)
                         }
-                        Text(record.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                        Text(record.createdAt, format: .dateTime.weekday().day().month().hour().minute())
-                            .font(.footnote).foregroundStyle(.tertiary)
                     }
-                    .padding(.vertical, HSSpacing.xxs)
-                    .accessibilityElement(children: .combine)
+                    .onDelete { offsets in
+                        conversation.delete(Set(offsets.map { day.records[$0].id }))
+                    }
+                } header: {
+                    Text(Self.title(for: day.id))
                 }
             }
-            .onDelete { offsets in
-                conversation.delete(Set(offsets.map { records[$0].id }))
-            }
         }
+        .listStyle(.plain)
         .overlay {
             if records.isEmpty {
                 if query.isEmpty {
                     ContentUnavailableView("No Summaries Yet", systemImage: "text.bubble",
-                                           description: Text("Summaries you ask for are saved here, on this iPhone only."))
+                                           description: Text("While listening, press Summary. What you ask for is saved here, on this iPhone only."))
                 } else {
                     ContentUnavailableView.search(text: query)
                 }
@@ -408,8 +416,49 @@ struct ConversationHistoryView: View {
         }
         .onAppear { conversation.refreshHistory() }
     }
+
+    /// The records under their calendar days, newest day first; the order within a day is kept.
+    private static func days(_ records: [ConversationRecord]) -> [Day] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: records) { calendar.startOfDay(for: $0.createdAt) }
+        return grouped.keys.sorted(by: >).map { Day(id: $0, records: grouped[$0] ?? []) }
+    }
+
+    private static func title(for day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Today" }
+        if calendar.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.wide).month().day())
+    }
 }
 
+private struct HistoryRow: View {
+    let record: ConversationRecord
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: HSSpacing.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: HSSpacing.xs) {
+                Text(record.title).font(.headline)
+                Spacer(minLength: HSSpacing.xs)
+                Text(record.createdAt, format: .dateTime.hour().minute())
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Text(record.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+            if record.status == .continuing {
+                Label("Continuing", systemImage: "captions.bubble")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tint)
+            }
+        }
+        .padding(.vertical, HSSpacing.xxs)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A saved summary, as a page to read: the text first, then what belongs to it and what can be
+/// done with it.
 struct ConversationRecordView: View {
     @Environment(ListeningController.self) private var controller
     @Environment(\.dismiss) private var dismiss
@@ -418,51 +467,34 @@ struct ConversationRecordView: View {
     @State private var title = ""
     @State private var summary = ""
     @State private var didCopy = false
+    @State private var confirmsDelete = false
 
     var body: some View {
         let conversation = controller.conversation
         Group {
             if let record = conversation.record(id) {
-                Form {
+                Group {
                     if isEditing {
-                        Section("Title") { TextField("Title", text: $title) }
-                        Section("Summary") { TextEditor(text: $summary).frame(minHeight: 220) }
+                        Form {
+                            Section("Title") { TextField("Title", text: $title) }
+                            Section("Summary") { TextEditor(text: $summary).frame(minHeight: 220) }
+                        }
                     } else {
-                        SummarySections(title: record.title, summary: record.summary,
-                                        keyPoints: record.keyPoints, caveats: record.caveats, savedAt: record.updatedAt)
-                        if conversation.currentRecordID == id {
-                            Section {
-                                if conversation.isSummaryWorking {
-                                    HStack { ProgressView(); Text(conversation.summaryStage) }
-                                    if let started = conversation.summaryStartedAt { Text(started, style: .timer).monospacedDigit() }
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: HSSpacing.xl) {
+                                SummaryArticle(title: record.title, summary: record.summary,
+                                               keyPoints: record.keyPoints, caveats: record.caveats,
+                                               when: Self.when(record), savedAt: record.updatedAt)
+                                if conversation.currentRecordID == id {
+                                    current(conversation)
                                 }
-                                if let message = conversation.unavailableMessage { Text(message).foregroundStyle(.orange) }
-                                if let message = conversation.storageError { Text(message).foregroundStyle(.orange) }
-                                ConversationButtons(conversation: conversation) { }
+                                details(record)
+                                actions(record, conversation)
                             }
-                        }
-                        Section {
-                            LabeledContent("Created", value: record.createdAt.formatted(date: .abbreviated, time: .standard))
-                            LabeledContent("Updated", value: record.updatedAt.formatted(date: .abbreviated, time: .standard))
-                            if let from = record.coveredFrom, let to = record.coveredTo {
-                                LabeledContent("Speech from", value: "\(from.formatted(date: .omitted, time: .standard)) – \(to.formatted(date: .omitted, time: .standard))")
-                            }
-                            LabeledContent("Status", value: record.status == .continuing ? "Continuing" : "Completed")
-                            if record.isUserEdited { LabeledContent("Edited", value: "By you") }
-                        }
-                        Section {
-                            Button {
-                                UIPasteboard.general.string = record.fullText
-                                didCopy = true
-                            } label: {
-                                Label(didCopy ? "Copied" : "Copy", systemImage: didCopy ? "checkmark" : "doc.on.doc")
-                            }
-                            Button(role: .destructive) {
-                                conversation.delete([id])
-                                dismiss()
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
+                            .padding(.horizontal, HSLayout.margin)
+                            .padding(.top, HSSpacing.xs)
+                            .padding(.bottom, HSSpacing.xl)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
@@ -480,11 +512,86 @@ struct ConversationRecordView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("Summary deleted", systemImage: "trash")
+                ContentUnavailableView("Summary Deleted", systemImage: "trash")
             }
         }
         .navigationTitle("Summary")
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Delete this summary?", isPresented: $confirmsDelete, titleVisibility: .visible) {
+            Button("Delete Summary", role: .destructive) {
+                conversation.delete([id])
+                dismiss()
+            }
+        } message: {
+            Text("This cannot be undone.")
+        }
+    }
+
+    /// The conversation this summary belongs to is still open: its progress and its controls.
+    @ViewBuilder
+    private func current(_ conversation: ConversationIntelligenceController) -> some View {
+        VStack(alignment: .leading, spacing: HSSpacing.s) {
+            if conversation.isSummaryWorking {
+                SummaryProgress(stage: conversation.summaryStage, startedAt: conversation.summaryStartedAt)
+            }
+            if let message = conversation.unavailableMessage {
+                Label(message, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
+            }
+            if let message = conversation.storageError {
+                Label(message, systemImage: "externaldrive.badge.exclamationmark").font(.subheadline).foregroundStyle(.orange)
+            }
+            ConversationButtons(conversation: conversation) { }
+        }
+    }
+
+    private func details(_ record: ConversationRecord) -> some View {
+        VStack(spacing: 0) {
+            Divider()
+            detail("Created", record.createdAt.formatted(date: .abbreviated, time: .standard))
+            detail("Updated", record.updatedAt.formatted(date: .abbreviated, time: .standard))
+            detail("Status", record.status == .continuing ? "Continuing" : "Completed")
+            if record.isUserEdited { detail("Edited", "By you") }
+        }
+    }
+
+    private func detail(_ title: String, _ value: String) -> some View {
+        VStack(spacing: 0) {
+            LabeledContent(title, value: value)
+                .font(.subheadline)
+                .padding(.vertical, HSSpacing.s)
+            Divider()
+        }
+    }
+
+    private func actions(_ record: ConversationRecord, _ conversation: ConversationIntelligenceController) -> some View {
+        HStack(spacing: HSSpacing.s) {
+            Button {
+                UIPasteboard.general.string = record.fullText
+                didCopy = true
+            } label: {
+                Label(didCopy ? "Copied" : "Copy", systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                    .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
+            }
+            Button(role: .destructive) {
+                confirmsDelete = true
+            } label: {
+                Label("Delete", systemImage: "trash")
+                    .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
+            }
+        }
+        .font(.headline)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    /// "1 Dec 2026, 2:44 PM – 2:46 PM": the speech the summary covers, or when it was made.
+    private static func when(_ record: ConversationRecord) -> String {
+        let day = record.createdAt.formatted(date: .abbreviated, time: .omitted)
+        if let from = record.coveredFrom, let to = record.coveredTo {
+            return "\(day), \(from.formatted(date: .omitted, time: .shortened)) – \(to.formatted(date: .omitted, time: .shortened))"
+        }
+        return "\(day), \(record.createdAt.formatted(date: .omitted, time: .shortened))"
     }
 }
 
