@@ -13,7 +13,7 @@
 //   swift run -c release hs-speech-eval pipeline --set tts|libri-short|music|bed [--count 20] [--preroll 5] [--snr 10] [--no-model]
 //   swift run -c release hs-speech-eval gate-data --out FILE.jsonl      (scores + recognizer segments per clip)
 //   swift run -c release hs-speech-eval relevance --dump FILE.jsonl     (speech relevance gate, before vs. after)
-//   swift run -c release hs-speech-eval transcribe-list [--list TSV] [--audio DIR] [--mix none|cafeteria|traffic] [--out FILE]
+//   swift run -c release hs-speech-eval transcribe-list [--list TSV] [--audio DIR] [--mix none|cafeteria|traffic|file:PATH] [--snr 10] [--alternatives] [--context A,B] [--out FILE]
 //
 // Evidence classes (see docs/testing/WINDOW3_TEST_RESULTS.md):
 // - LibriSpeech dev-clean: human read speech with reference transcripts (CC BY 4.0) → WER.
@@ -202,6 +202,8 @@ func interference(_ name: String) throws -> [Audio] {
     case "cafeteria": return [try loadAudio(dataRoot.appending(path: "noise/demand/PCAFETER/PCAFETER/ch01.wav"))]
     case "traffic": return [try loadAudio(dataRoot.appending(path: "noise/demand/STRAFFIC/STRAFFIC/ch01.wav"))]
     case "music": return try gtzanClips(count: 20).map(loadAudio)
+    // Window 10: "file:PATH" mixes in a noise file made locally (e.g. synthetic babble).
+    case let path where path.hasPrefix("file:"): return [try loadAudio(URL(fileURLWithPath: String(path.dropFirst(5))))]
     default: return []
     }
 }
@@ -321,6 +323,8 @@ struct DirectTranscript {
     var wallSeconds = 0.0
     /// The recognizer's final results (one per sentence it finalized), with audio ranges.
     var segments: [TranscriptAssembler.Segment] = []
+    /// Window 10: each final result's alternative readings, in order (empty unless asked for).
+    var alternatives: [[String]] = []
 }
 
 /// Transcribes one clip with the production transcriber, feeding as fast as it accepts audio.
@@ -348,7 +352,9 @@ func transcribeDirectly(_ audio: Audio, with transcriber: AppleSpeechTranscriber
     var assembler = TranscriptAssembler()
     for event in collector.all {
         switch event {
-        case .update(let update): assembler.apply(update)
+        case .update(let update):
+            assembler.apply(update)
+            if update.isFinal, !update.text.trimmingCharacters(in: .whitespaces).isEmpty { result.alternatives.append(update.alternatives) }
         case .failed(let message): result.failure = message
         case .finished: break
         }
@@ -1122,6 +1128,10 @@ struct ListedLine: Codable {
     var referenceWords: Int
     var wordErrors: Int
     var failure: String?
+    /// Window 10 (`--alternatives`): each segment's alternative readings, and the word errors
+    /// when every segment takes its best reading (an upper bound on what alternatives could give).
+    var alternatives: [[String]]? = nil
+    var oracleWordErrors: Int? = nil
 }
 
 struct ListedTranscript: Codable {
@@ -1152,7 +1162,10 @@ func runTranscribeList(_ arguments: Arguments) async throws {
     }
     guard !rows.isEmpty else { return print("no lines in \(listPath)") }
     let noise = try interference(condition)
-    let transcriber = AppleSpeechTranscriber()
+    let withAlternatives = arguments.flag("--alternatives")
+    // Window 10 experiment: "--context Name,Other Name" gives the recognizer expected words.
+    let context = arguments.string("--context", "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    let transcriber = AppleSpeechTranscriber(reportsAlternatives: withAlternatives, contextualStrings: context)
     let availability = await transcriber.availability()
     guard availability == .available else { return print("Transcription unavailable: \(availability.displayName)") }
     await transcriber.prepare()
@@ -1165,9 +1178,24 @@ func runTranscribeList(_ arguments: Arguments) async throws {
         let reference = scoringWords(row.1), hypothesis = scoringWords(transcript.text)
         let errors = wordErrors(reference: reference, hypothesis: hypothesis)
         let segments = transcript.segments.map(\.text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        lines.append(ListedLine(id: row.0, reference: row.1, segments: segments.isEmpty ? [transcript.text] : segments,
-                                hypothesis: transcript.text, referenceWords: reference.count, wordErrors: errors,
-                                failure: transcript.failure))
+        var line = ListedLine(id: row.0, reference: row.1, segments: segments.isEmpty ? [transcript.text] : segments,
+                              hypothesis: transcript.text, referenceWords: reference.count, wordErrors: errors,
+                              failure: transcript.failure)
+        if withAlternatives, transcript.alternatives.count == segments.count {
+            // Greedy: let each segment take the reading that lowers the line's word errors most.
+            var chosen = segments, best = errors
+            for index in chosen.indices {
+                for candidate in transcript.alternatives[index] {
+                    var trial = chosen
+                    trial[index] = candidate
+                    let trialErrors = wordErrors(reference: reference, hypothesis: scoringWords(trial.joined(separator: " ")))
+                    if trialErrors < best { best = trialErrors; chosen = trial }
+                }
+            }
+            line.alternatives = transcript.alternatives
+            line.oracleWordErrors = best
+        }
+        lines.append(line)
         print("\(row.0): \(errors)/\(reference.count) word errors\(errors > 0 ? "  →  \(transcript.text)" : "")")
     }
     await transcriber.releaseResources()

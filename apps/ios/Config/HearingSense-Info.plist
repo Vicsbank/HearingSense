@@ -21,6 +21,16 @@
 	     xcodebuild … HS_SOURCE_REVISION=<commit>. Empty when the setting is not given. -->
 	<key>HSSourceRevision</key>
 	<string>$(HS_SOURCE_REVISION)</string>
+	<!-- Server summaries (opt-in): a model the user runs on their own Mac on the local network,
+	     often over plain http (Ollama, LM Studio, llama.cpp, mlx_lm.server). Local addresses only;
+	     internet hosts still need HTTPS. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Hearing Sense sends a transcript excerpt to the summary server you set up on your network, only when you ask for a summary.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>org.hearingsense.HearingSense.experiment.processing</string>

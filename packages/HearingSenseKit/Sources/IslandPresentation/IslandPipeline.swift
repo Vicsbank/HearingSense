@@ -261,7 +261,10 @@ public struct IslandPipeline: Sendable {
     private var lastAlertAt: Date?
     /// Expansion requests of episodes that are not in front yet. Each is sent when its episode
     /// reaches the front while still active, or counted in `alertsLostToLead`.
-    private var pendingAlerts: [AttentionEventID: (request: IslandAlertRequest, isUrgent: Bool)] = [:]
+    /// `alertedBefore` is the episode's `alertedPriority` before this request was made: a lost
+    /// request puts it back, so that the episode may ask again.
+    private var pendingAlerts: [AttentionEventID: (request: IslandAlertRequest, isUrgent: Bool,
+                                                   alertedBefore: AttentionPriority?)] = [:]
     private var lastEvaluated: Date?
     private var isDeviceLocked = false
     /// The latest summary an episode showed: when it first appeared and when its episode was
@@ -284,7 +287,8 @@ public struct IslandPipeline: Sendable {
     public mutating func process(_ input: IslandInput) -> [IslandCommand] {
         let now = input.date
         lastEvaluated = now
-        var alertCandidate: (id: AttentionEventID, request: IslandAlertRequest, isUrgent: Bool)?
+        var alertCandidate: (id: AttentionEventID, request: IslandAlertRequest, isUrgent: Bool,
+                             alertedBefore: AttentionPriority?)?
         var summaryAlert: IslandAlertRequest?
 
         switch input {
@@ -380,10 +384,19 @@ public struct IslandPipeline: Sendable {
         }
         let holdDeadline = selectLead(at: now)
         noteSummary(at: now)
-        if let alertCandidate { pendingAlerts[alertCandidate.id] = (alertCandidate.request, alertCandidate.isUrgent) }
-        for (id, _) in pendingAlerts where items[id].map(\.isResolved) ?? true {
+        if let alertCandidate {
+            // A request that is still waiting keeps the mark from before the first one.
+            let alertedBefore = pendingAlerts[alertCandidate.id]?.alertedBefore ?? alertCandidate.alertedBefore
+            pendingAlerts[alertCandidate.id] = (alertCandidate.request, alertCandidate.isUrgent, alertedBefore)
+        }
+        for (id, pending) in pendingAlerts where items[id].map(\.isResolved) ?? true {
             pendingAlerts[id] = nil
             statistics.alertsLostToLead += 1
+            // The user was never asked to look: the episode is not "alerted" at this priority, so
+            // a sound that continues it later asks again. (iPhone, 2026-11-08, group B round 3: a
+            // siren's tail was read as a foghorn behind the siren and its request was lost; a real
+            // car horn then joined that episode and got no alert.)
+            items[id]?.alertedPriority = pending.alertedBefore
         }
 
         var commands: [IslandCommand] = []
@@ -434,7 +447,7 @@ public struct IslandPipeline: Sendable {
 
     /// Stores what the attention engine decided and returns the expansion request it implies.
     private mutating func apply(_ intent: AttentionPresentationIntent, at now: Date)
-        -> (id: AttentionEventID, request: IslandAlertRequest, isUrgent: Bool)?
+        -> (id: AttentionEventID, request: IslandAlertRequest, isUrgent: Bool, alertedBefore: AttentionPriority?)?
     {
         switch intent.action {
         case .dismiss:
@@ -479,6 +492,7 @@ public struct IslandPipeline: Sendable {
             item.lastChanged = now
             item.removeAt = intent.expiresAt
             item.isResolved = false
+            let alertedBefore = item.alertedPriority
 
             var wantsAlert = false
             switch intent.interruption {
@@ -529,7 +543,7 @@ public struct IslandPipeline: Sendable {
             guard wantsAlert else { return nil }
             let request = IslandAlertRequest(title: intent.title, body: intent.subtitle ?? intent.category.displayName,
                                              priority: intent.priority)
-            return (intent.id, request, intent.interruption == .timeSensitive)
+            return (intent.id, request, intent.interruption == .timeSensitive, alertedBefore)
         }
     }
 

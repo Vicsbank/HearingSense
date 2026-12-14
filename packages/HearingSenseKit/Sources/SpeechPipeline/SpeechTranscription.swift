@@ -12,10 +12,14 @@ public struct TranscriptionUpdate: Hashable, Sendable {
     public var meanConfidence: Double?
     public var minimumConfidence: Double?
     public var producedAt: Date
+    /// Window 10: the recognizer's other readings of a final result, best first, when the
+    /// transcriber was asked for them. Speech-derived: in memory only, never logged or stored.
+    public var alternatives: [String]
 
     public init(text: String, audioTime: AudioTimeRange, isFinal: Bool, meanConfidence: Double? = nil,
-                minimumConfidence: Double? = nil, producedAt: Date = .now)
+                minimumConfidence: Double? = nil, producedAt: Date = .now, alternatives: [String] = [])
     {
+        self.alternatives = alternatives
         self.text = text
         self.audioTime = audioTime
         self.isFinal = isFinal

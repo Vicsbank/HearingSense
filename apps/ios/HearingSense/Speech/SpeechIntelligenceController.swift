@@ -46,6 +46,9 @@ final class SpeechIntelligenceController {
     private(set) var diagnostics = SpeechIntelligenceDiagnostics()
     private(set) var isSessionActive = false
     private(set) var modelInstall = ModelInstallState.idle
+    /// Transcription is on by the user's choice: a missing speech model is downloaded, once per
+    /// launch (a failed download waits for the user's "Download Speech Model").
+    @ObservationIgnored private var installsModelWhenMissing = false
 
     @ObservationIgnored let engine: SpeechIntelligenceEngine
     @ObservationIgnored private let transcriber: AppleSpeechTranscriber
@@ -97,6 +100,8 @@ final class SpeechIntelligenceController {
         capabilities = SpeechCapabilities(isTranscriptionEnabled: isEnabled,
                                           transcription: isEnabled ? .unknown : .disabledByUser,
                                           language: transcriber.languageIdentifier)
+        // Transcription was switched on in an earlier launch and the model is (still) missing.
+        installsModelWhenMissing = isEnabled
         listenTask = Task { [weak self, outputs = engine.outputs] in
             for await output in outputs {
                 guard let self else { return }
@@ -158,6 +163,41 @@ final class SpeechIntelligenceController {
         defaults.set(isEnabled, forKey: Self.enabledKey)
         engine.setTranscriptionEnabled(isEnabled)
         log(.recognition, "Speech transcription switched \(isEnabled ? "on" : "off") by the user")
+        // Switching transcription on is the request for Apple's speech model when it is missing.
+        installsModelWhenMissing = isEnabled
+        if isEnabled { engine.refreshAvailability() }
+    }
+
+    /// Why transcription, although switched on, produces no text right now; nil when it works or
+    /// is off. A fresh install has no speech model: without this the app listened, transcribed
+    /// nothing and said nothing about it (physical iPhone 17, 2026-12-13).
+    var speechModelNotice: String? {
+        guard isTranscriptionEnabled else { return nil }
+        if modelInstall == .installing { return "Downloading Apple's speech model for English. Transcription starts when it is ready." }
+        switch capabilities.transcription {
+        case .available, .unknown, .disabledByUser:
+            return nil
+        case .modelDownloading:
+            return "Downloading Apple's speech model for English. Transcription starts when it is ready."
+        case .modelNotInstalled:
+            if case .failed = modelInstall {
+                return "Apple's speech model could not be downloaded. Check the internet connection and try again."
+            }
+            return "Transcription needs Apple's speech model for English, a one-time download from Apple."
+        case .unsupportedDevice:
+            return "Speech transcription is not available on this iPhone."
+        case .unsupportedLocale:
+            return "Speech transcription is not available for English on this iPhone."
+        case .failed:
+            return "Speech transcription is not working right now. Stop and start listening to try again."
+        }
+    }
+
+    /// The speech model is missing and no download is running: the user can start one.
+    var canDownloadSpeechModel: Bool {
+        guard isTranscriptionEnabled, modelInstall != .installing else { return false }
+        if case .modelNotInstalled = capabilities.transcription { return true }
+        return false
     }
 
     func setKeepsTranscriptsAfterStop(_ keeps: Bool) {
@@ -213,6 +253,11 @@ final class SpeechIntelligenceController {
                     + "language model \(updated.model.displayName); level \(updated.level.rawValue)")
             }
             capabilities = updated
+            // The user asked for transcription and the speech model is not on this iPhone.
+            if installsModelWhenMissing, isTranscriptionEnabled, case .modelNotInstalled = updated.transcription {
+                installsModelWhenMissing = false
+                installSpeechModel()
+            }
         case .result(let result):
             apply(result)
             forwardResult(result)

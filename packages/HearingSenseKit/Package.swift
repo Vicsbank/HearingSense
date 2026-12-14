@@ -37,6 +37,8 @@
 // - SemanticEvaluation + hs-semantic-eval (Window 6, macOS tool): labelled synthetic utterances
 //   (development and held-out), the comparison with keyword and embedding baselines, and
 //   synthetic conversations with the facts a recap must contain.
+// - ModelDelivery (release preparation): the summary model's checkpoint is not in the app bundle;
+//   this downloads it in resumable pieces, checks every file's SHA-256 and installs it.
 //
 // Platform-independent logic is tested on the Mac with `swift test`. iOS-only code
 // (AVAudioSession) is compiled under `#if os(iOS)` and tested with xcodebuild on an
@@ -65,6 +67,7 @@ let package = Package(
         .library(name: "ConversationUnderstanding", targets: ["ConversationUnderstanding"]),
         .library(name: "SummaryPostprocessing", targets: ["SummaryPostprocessing"]),
         .library(name: "SemanticEvaluation", targets: ["SemanticEvaluation"]),
+        .library(name: "ModelDelivery", targets: ["ModelDelivery"]),
         .executable(name: "hs-semantic-eval", targets: ["SemanticEvaluationTool"]),
     ],
     targets: [
@@ -98,6 +101,10 @@ let package = Package(
                 resources: [.process("Resources")]),
         .executableTarget(name: "SemanticEvaluationTool",
                           dependencies: ["SemanticEvaluation", "SemanticAttention", "ConversationUnderstanding"]),
+        // Release preparation: download, verification and installation of the summary model's
+        // checkpoint at first launch. Foundation and CryptoKit only; knows nothing about MLX.
+        .target(name: "ModelDelivery"),
+        .testTarget(name: "ModelDeliveryTests", dependencies: ["ModelDelivery"]),
         .testTarget(name: "ConversationUnderstandingTests", dependencies: ["ConversationUnderstanding", "SemanticEvaluation"]),
         .testTarget(name: "SummaryPostprocessingTests", dependencies: ["SummaryPostprocessing"]),
         .testTarget(name: "HearingSenseAudioTests", dependencies: ["HearingSenseAudio"]),

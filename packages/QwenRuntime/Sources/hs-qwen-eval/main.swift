@@ -95,6 +95,7 @@ struct ReplaySummarizer: ConversationSummarizing {
         return try await base.update(previous: previous, newTranscript: newTranscript)
     }
     func restate(_ statement: String) async throws -> String { try await base.restate(statement) }
+    func complete(lines: [String], targets: [Int]) async throws -> [Int: String] { try await base.complete(lines: lines, targets: targets) }
     func rewrite(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft {
         try await base.rewrite(previous: previous, newTranscript: newTranscript)
     }
@@ -136,10 +137,12 @@ func seconds(_ value: Double) -> String { value.formatted(.number.precision(.fra
 let useApple = option("--engine") == "apple"
 let directory = QwenModelLocator.locate()
 guard command == "rescore" || useApple || directory != nil else { print("no complete Qwen checkpoint found"); exit(2) }
-let qwen = QwenSummarizationEngine(modelDirectory: directory ?? URL(fileURLWithPath: "/nonexistent/qwen"))
+// Window 10: `--style facts` asks Qwen for a numbered-line fact list (OpenModelRecapProtocol.RecapStyle).
+let recapStyle = option("--style").flatMap(OpenModelRecapProtocol.RecapStyle.init(rawValue:)) ?? .narrative
+let qwen = QwenSummarizationEngine(modelDirectory: directory ?? URL(fileURLWithPath: "/nonexistent/qwen"), recapStyle: recapStyle)
 let apple = AppleFoundationSummarizationEngine()
 let engine: any ConversationSummarizing = useApple ? apple : qwen
-if command != "rescore" { print("engine:", useApple ? "Apple on-device model" : qwen.identity.detail) }
+if command != "rescore" { print("engine:", useApple ? "Apple on-device model" : qwen.identity.detail, "· recap style:", recapStyle.rawValue) }
 
 switch command {
 case "rescore":
@@ -185,8 +188,8 @@ case "fresh":
         print("cannot read cases at \(path)"); exit(2)
     }
     let modes = (option("--modes") ?? "window9").split(separator: ",").map(String.init)
-    guard modes.allSatisfy({ ["legacy", "window9", "window9_verified"].contains($0) }) else {
-        print("unknown mode; choose legacy, window9, window9_verified"); exit(2)
+    guard modes.allSatisfy({ ["legacy", "window9", "window9_verified", "window9_complete"].contains($0) }) else {
+        print("unknown mode; choose legacy, window9, window9_verified, window9_complete"); exit(2)
     }
     let showTexts = arguments.contains("--texts")
     var table: [String: (present: Int, total: Int, violations: Int, removed: Int, statements: Int, none: Int)] = [:]
@@ -226,6 +229,8 @@ case "fresh":
             var policy = ConversationRecapEngine.Policy()
             policy.postprocessing = mode == "legacy" ? .legacy : .window9
             if mode == "window9_verified" { policy.verification = .uncertainOnly }
+            // Window 10: the same draft, plus the completion of left-out details.
+            if mode == "window9_complete" { policy.maximumCompletions = 4 }
             let finalEngine = ConversationRecapEngine(summarizer: ReplaySummarizer(recapDraft: draft, updateDraft: nil, base: engine), policy: policy)
             let begun = Date()
             let recap = await finalEngine.recap(excerpt)

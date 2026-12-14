@@ -1,0 +1,136 @@
+{
+  "condition" : "file:data/test_signals/noise/babble4.wav at 10 dB SNR",
+  "environment" : "macOS 27.2.0 (Mac hardware, not an iPhone)",
+  "lines" : [
+    {
+      "hypothesis" : "Hi, I got an email that your book I reserved is ready.",
+      "id" : "t01-01",
+      "reference" : "Hi, I got an email that a book I reserved is ready.",
+      "referenceWords" : 12,
+      "segments" : [
+        "Hi, I got an email that your book I reserved is ready."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "And I have your library card over.",
+      "id" : "t01-02",
+      "reference" : "Sure. Can I have your library card number?",
+      "referenceWords" : 8,
+      "segments" : [
+        "And I have your library card over."
+      ],
+      "wordErrors" : 3
+    },
+    {
+      "hypothesis" : "It's 44719.",
+      "id" : "t01-03",
+      "reference" : "It's four four seven one nine.",
+      "referenceWords" : 6,
+      "segments" : [
+        "It's 44719."
+      ],
+      "wordErrors" : 5
+    },
+    {
+      "hypothesis" : "Nice. Yes, the silent harbor is on the whole shelf, which is for seven days until next Friday.",
+      "id" : "t01-04",
+      "reference" : "Thanks. Yes, The Silent Harbor is on the hold shelf. We keep it for seven days, until next Friday.",
+      "referenceWords" : 19,
+      "segments" : [
+        "Nice. Yes, the silent harbor is on the whole shelf, which is for seven days until next Friday."
+      ],
+      "wordErrors" : 5
+    },
+    {
+      "hypothesis" : "Great. I also think one of my books is overdue.",
+      "id" : "t01-05",
+      "reference" : "Great. I also think one of my books is overdue.",
+      "referenceWords" : 10,
+      "segments" : [
+        "Great.",
+        "I also think one of my books is overdue."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Yes. The Atlas one, too, on the second. The finest to amplify and cents a day, so $2, so far.",
+      "id" : "t01-06",
+      "reference" : "Yes, the atlas was due on the second. The fine is twenty five cents a day, so two dollars so far.",
+      "referenceWords" : 21,
+      "segments" : [
+        "Yes.",
+        "The Atlas one, too, on the second.",
+        "The finest to amplify and cents a day, so $2, so far."
+      ],
+      "wordErrors" : 8
+    },
+    {
+      "hypothesis" : "Can I renew it instead of returning it?",
+      "id" : "t01-07",
+      "reference" : "Can I renew it instead of returning it?",
+      "referenceWords" : 8,
+      "segments" : [
+        "Can I renew it instead of returning it?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "No, someone else had reserved the atlas, so it can be removed. Please bring it back by Monday.",
+      "id" : "t01-08",
+      "reference" : "No, someone else has reserved the atlas, so it can't be renewed. Please bring it back by Monday.",
+      "referenceWords" : 18,
+      "segments" : [
+        "No, someone else had reserved the atlas, so it can be removed.",
+        "Please bring it back by Monday."
+      ],
+      "wordErrors" : 3
+    },
+    {
+      "hypothesis" : "Okay, can I pay the fine by card?",
+      "id" : "t01-09",
+      "reference" : "Okay. Can I pay the fine by card?",
+      "referenceWords" : 8,
+      "segments" : [
+        "Okay, can I pay the fine by card?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Only cash or the library app, the current machine is rolled through this week.",
+      "id" : "t01-10",
+      "reference" : "Only cash or the library app. The card machine is broken this week.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Only cash or the library app, the current machine is rolled through this week."
+      ],
+      "wordErrors" : 3
+    },
+    {
+      "hypothesis" : "And is the study room free on Saturday?",
+      "id" : "t01-11",
+      "reference" : "And is the study room free on Saturday?",
+      "referenceWords" : 8,
+      "segments" : [
+        "And is the study room free on Saturday?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Room 3 and 3 from 10 to one. You can both talk to two hours.",
+      "id" : "t01-12",
+      "reference" : "Room three is free from ten to one. You can book up to two hours.",
+      "referenceWords" : 15,
+      "segments" : [
+        "Room 3 and 3 from 10 to one.",
+        "You can both talk to two hours."
+      ],
+      "wordErrors" : 6
+    }
+  ],
+  "note" : "Mac recognizer on files, faster than real time; not the iPhone microphone path. Digits vs. number words count as errors, so the WER is an upper bound.",
+  "referenceWords" : 146,
+  "source" : "SYNTHETIC speech (macOS text-to-speech) of data/test_signals/benchmark_v1/tsv/t01.tsv",
+  "wordErrorRate" : 0.2328767123287671,
+  "wordErrors" : 34
+}

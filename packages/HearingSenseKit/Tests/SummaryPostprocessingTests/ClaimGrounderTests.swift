@@ -67,11 +67,14 @@ let schoolLines = [
         #expect(qualified.reason == .timeQualifierAdded)
         #expect(grounder.ground("The pickup is at 5:15.").verdict == .supported)
         #expect(EnglishNormalizer().areEquivalent("five fifteen", "5:15 PM"))
+        // Window 10: the postprocessor no longer keeps the unsaid half of the day flagged; it
+        // deletes it (`UnsaidMeridiemRepair`) and keeps the clock time that was said.
         let output = SummaryPostprocessor().process(DraftText(title: "", summary: "The pickup is at 5:15 PM."),
                                                    transcriptLines: ["the pickup is at five fifteen"])
-        #expect(output.summary == "The pickup is at 5:15 PM.")
-        #expect(output.unverifiedStatements == ["The pickup is at 5:15 PM."])
+        #expect(output.summary == "The pickup is at 5:15.")
+        #expect(output.unverifiedStatements.isEmpty)
         #expect(output.removedCount == 0)
+        #expect(output.corrections == [ReasonCode.removedUnsaidMeridiem.rawValue])
         #expect(ClaimGrounder(lines: ["the pickup is at five fifteen p m"]).ground("The pickup is at 5:15 PM.").verdict == .supported)
     }
 

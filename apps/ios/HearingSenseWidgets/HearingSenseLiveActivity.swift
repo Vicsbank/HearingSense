@@ -30,7 +30,7 @@ struct HearingSenseLiveActivity: Widget {
                 }
             }
                 .foregroundStyle(.white)
-                .activityBackgroundTint(Color.black.opacity(0.6))
+                .activityBackgroundTint(IslandStyle.lockScreenBackground)
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(Self.link(for: context.state))
         } dynamicIsland: { context in
@@ -71,7 +71,9 @@ struct HearingSenseLiveActivity: Widget {
             }
             // Ready/following controls occupy the camera row; the bottom is text only. Height budget:
             // the regions below the sensor housing stay within `IslandMetrics.centerMaxHeight` plus the
-            // controls, so the 160 pt expanded limit is never exceeded (UI test IslandWarningLayoutTests).
+            // controls, so the 160 pt expanded limit is not exceeded. The system's mask lies 13 pt inside
+            // the island's edge whatever these margins are; the views pad their controls and text into
+            // it (`IslandMetrics.controlBottomPadding`; pixel checks in UI test IslandWarningLayoutTests).
             .contentMargins(.horizontal, 12, for: .expanded)
             .contentMargins(.top, 8, for: .expanded)
             .contentMargins(.bottom, 8, for: .expanded)

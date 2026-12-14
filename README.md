@@ -40,6 +40,14 @@ The package tests pass (705). The plan and the scopes the student has to authori
 Window 9 evidence is in [`docs/testing/WINDOW9_IPHONE_VALIDATION.md`](docs/testing/WINDOW9_IPHONE_VALIDATION.md)
 and [`docs/testing/WINDOW9_STABILITY_VALIDATION.md`](docs/testing/WINDOW9_STABILITY_VALIDATION.md).
 
+Release preparation (2026-12-12/13, uncommitted): first-launch guide, in-app download of the
+summary model, Release configuration and App Store drafts. Verified on the iPhone 17: the guide on
+a fresh install and the 3.06 GB model download. **Not verified on the release build:** anything
+that needs sound (alerts, summaries, locked inference, battery and heat), because the microphone
+delivered silence in that device session. Package tests: 857 pass. See
+[`docs/appstore/README.md`](docs/appstore/README.md), [`docs/decisions.md`](docs/decisions.md) and
+[`docs/RELEASE_INVENTORY.md`](docs/RELEASE_INVENTORY.md).
+
 ### Where things are
 
 | Path | Contents |

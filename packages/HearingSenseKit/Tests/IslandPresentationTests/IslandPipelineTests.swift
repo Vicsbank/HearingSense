@@ -429,6 +429,46 @@ import Testing
         #expect(lost.pipeline.statistics.alertsLostToLead == 1)
     }
 
+    /// iPhone, 2026-11-08 (group B, round 3): the siren's tail was confirmed as a foghorn while the
+    /// siren was still in front; that request was lost when the foghorn ended. A real car horn
+    /// then continued the foghorn's episode and got no alert, because the episode still counted
+    /// as alerted.
+    @Test func anEpisodeWhoseRequestWasLostAsksAgainWhenItsSoundContinues() {
+        var driver = IslandDriver()
+        driver.send(.intent(intent(1, "Siren", priority: .urgent, at: 1, category: .emergencySignals)))
+        driver.send(.intent(intent(2, "Horn", priority: .high, at: 5.5, category: .vehicleWarnings)))
+        driver.send(.intent(intent(2, "Horn", priority: .high, action: .dismiss, at: 8, expires: 28,
+                                   category: .vehicleWarnings)))
+        #expect(driver.pipeline.statistics.alertsLostToLead == 1)
+        driver.send(.intent(intent(1, "Siren", priority: .urgent, action: .dismiss, at: 10.5, expires: 30,
+                                   category: .emergencySignals)))
+        #expect(driver.alerts.map(\.title) == ["Siren"])
+        // The car horn, 13 s after the siren began, continues episode 2.
+        driver.send(.intent(intent(2, "Horn", priority: .high, action: .update, at: 14, category: .vehicleWarnings)))
+        #expect(driver.shown?.headline == "Horn")
+        #expect(driver.alerts.map(\.title) == ["Siren", "Horn"])
+        // Once told, the same episode stays silent at the same priority.
+        driver.send(.intent(intent(2, "Horn", priority: .high, action: .update, at: 22, category: .vehicleWarnings)))
+        #expect(driver.alerts.count == 2)
+    }
+
+    /// A lost request for a higher priority puts back the priority the user was told about, not
+    /// nothing: the episode does not ask again for what it already alerted.
+    @Test func aLostRequestKeepsThePriorityThatWasAlreadyAlerted() {
+        var driver = IslandDriver()
+        driver.send(.intent(intent(2, "Alarm", priority: .high, at: 1, category: .emergencySignals)))
+        #expect(driver.alerts.map(\.title) == ["Alarm"])
+        driver.send(.intent(intent(1, "Siren", priority: .urgent, at: 8, category: .emergencySignals)))
+        // The alarm rises to urgent behind the siren (the newer urgent episode keeps the front).
+        driver.send(.intent(intent(2, "Alarm", priority: .urgent, action: .update, at: 16, category: .emergencySignals)))
+        let before = driver.alerts.count
+        driver.send(.intent(intent(2, "Alarm", priority: .urgent, action: .dismiss, at: 17, expires: 40,
+                                   category: .emergencySignals)))
+        // Back at high and continuing: already alerted at high, so no new request.
+        driver.send(.intent(intent(2, "Alarm", priority: .high, action: .update, at: 20, category: .emergencySignals)))
+        #expect(driver.alerts.count == before)
+    }
+
     // MARK: - Warnings stay until acknowledged (student, 2026-11-08)
 
     @Test func aWarningStaysOnTheIslandUntilTheUserAcknowledgesIt() {

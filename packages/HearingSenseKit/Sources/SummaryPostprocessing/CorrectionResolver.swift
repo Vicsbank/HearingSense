@@ -78,6 +78,30 @@ public struct CorrectionResolver: Hashable, Sendable {
         return found
     }
 
+    /// Window 10: the changes a recap states itself, both values in one statement: "the time was
+    /// changed from 7:30 to 8:15" (with a change word: "from two to five" alone is a range), "starts
+    /// at five instead of four thirty", "free at 8:15, not 7:30". `oldLine` and `newLine` index
+    /// `statements` (and are equal). Changes between two statements are not read: a recap's order
+    /// is not the order of speech.
+    public func statedChanges(in statements: AnalyzedTranscript) -> [Correction] {
+        corrections(in: statements).filter { correction in
+            guard let line = correction.oldLine, line == correction.newLine, correction.oldValue != nil,
+                  !statements.lines[line].isQuestion
+            else { return false }
+            switch correction.cue {
+            case .instead, .notThis: return true
+            case .fromTo: return statements.lines[line].containsWord(in: Self.statedChangeWords)
+            default: return false
+            }
+        }
+    }
+
+    /// Words with which a recap says that a value changed ("changed from 7:30 to 8:15").
+    static let statedChangeWords: Set<String> = [
+        "change", "changed", "changes", "move", "moved", "moves", "rescheduled", "postponed", "pushed", "shifted", "switched",
+        "updated", "reduced", "increased", "raised", "lowered", "extended", "bumped", "corrected", "replaced", "cut",
+    ]
+
     /// The values of a text without the parts of a larger value (the month of a date).
     private func slotValues(_ text: AnalyzedText) -> [NormalizedValue] {
         text.values.filter { value in

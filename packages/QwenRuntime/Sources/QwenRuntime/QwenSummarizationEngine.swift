@@ -33,6 +33,8 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     public nonisolated let identity: SummarizationEngineIdentity
     private let modelDirectory: URL
     private let maxRecapTokens: Int
+    /// Window 10 experiment: how a first recap is asked for (`OpenModelRecapProtocol.RecapStyle`).
+    private let recapStyle: OpenModelRecapProtocol.RecapStyle
     private var container: ModelContainer?
     private var loading: Task<ModelContainer, Error>?
     private var loadFailure: String?
@@ -41,9 +43,11 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     public private(set) var loadSeconds: TimeInterval?
 
     /// - Parameter maxRecapTokens: generation limit for a full recap.
-    public init(modelDirectory: URL, maxRecapTokens: Int = 700) {
+    /// - Parameter recapStyle: `.narrative` (the app's recap) or `.facts` (Window 10 experiment).
+    public init(modelDirectory: URL, maxRecapTokens: Int = 700, recapStyle: OpenModelRecapProtocol.RecapStyle = .narrative) {
         self.modelDirectory = modelDirectory
         self.maxRecapTokens = maxRecapTokens
+        self.recapStyle = recapStyle
         self.identity = QwenModelLocator.identity(of: modelDirectory)
     }
 
@@ -128,6 +132,15 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     // MARK: ConversationSummarizing
 
     public func recap(transcript: String, notes: [String]) async throws -> RecapDraft {
+        if recapStyle == .facts {
+            let answer = try await generate(instructions: OpenModelRecapProtocol.factsInstructions,
+                                            prompt: OpenModelRecapProtocol.factsMessage(transcript: transcript, notes: notes),
+                                            maxTokens: maxRecapTokens)
+            guard let parsed = OpenModelRecapProtocol.parseFacts(answer) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
+            let draft = parsed.draft(transcriptLines: transcript.split(whereSeparator: \.isNewline).map(String.init))
+            guard !draft.summary.isEmpty else { throw RecapError.modelFailure("qwen_no_settled_fact") }
+            return draft
+        }
         let answer = try await generate(instructions: OpenModelRecapProtocol.recapInstructions,
                                         prompt: OpenModelRecapProtocol.recapMessage(transcript: transcript, notes: notes),
                                         maxTokens: maxRecapTokens)
@@ -164,6 +177,17 @@ public actor QwenSummarizationEngine: SummarizationEngine {
                                         prompt: "Sentence:\n" + statement, maxTokens: 90)
         guard let sentence = OpenModelRecapProtocol.parseSentence(answer) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
         return sentence
+    }
+
+    public func complete(lines: [String], targets: [Int]) async throws -> [Int: String] {
+        guard !targets.isEmpty else { return [:] }
+        let answer = try await generate(instructions: OpenModelRecapProtocol.completeInstructions,
+                                        prompt: OpenModelRecapProtocol.completeMessage(lines: lines, targets: targets),
+                                        maxTokens: 40 + targets.count * 50)
+        guard let sentences = OpenModelRecapProtocol.parseCompletions(answer, targets: targets) else {
+            throw RecapError.modelFailure("qwen_unreadable_answer")
+        }
+        return sentences
     }
 
     public func evidence(for statements: [String], in lines: [String]) async throws -> [StatementEvidence]? {

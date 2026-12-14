@@ -99,6 +99,71 @@ import Testing
         #expect(machine.statistics.sessionsStarted == 1)
     }
 
+    /// Release inventory 1.5: an interruption that ends without iOS's suggestion to resume.
+    @Test func anInterruptionThatEndsWithoutASuggestionResumesOnlyOnScreen() {
+        var machine = ListeningSessionMachine()
+        let id = sessions(machine.process(.start(.app, at: at(0)))).first!
+        machine.process(.captureStarted(at: at(1)))
+        machine.process(.interrupted(at: at(30)))
+
+        // In the background the microphone is not taken back: the session stays paused.
+        #expect(machine.process(.interruptionEnded(resumeSuggested: false, appIsInBackground: true, at: at(50))).isEmpty)
+        #expect(machine.phase == .interrupted)
+        #expect(machine.isOn)
+        // Opening the app brings it back, in the same session.
+        #expect(machine.process(.appBecameActive(at: at(90))) == [.resumeSession(id)])
+        #expect(machine.phase == .interrupted)
+        machine.process(.captureStarted(at: at(90.3)))
+        #expect(machine.phase == .on)
+        #expect(machine.sessionID == id)
+        #expect(machine.statistics.sessionsStarted == 1)
+    }
+
+    @Test func anInterruptionThatEndsOnScreenOrWithASuggestionResumes() {
+        for (suggested, background) in [(true, true), (true, false), (false, false)] {
+            var machine = ListeningSessionMachine()
+            let id = sessions(machine.process(.start(.app, at: at(0)))).first!
+            machine.process(.captureStarted(at: at(1)))
+            machine.process(.interrupted(at: at(30)))
+            #expect(machine.process(.interruptionEnded(resumeSuggested: suggested, appIsInBackground: background,
+                                                       at: at(50))) == [.resumeSession(id)])
+        }
+    }
+
+    /// iOS does not promise an end for every interruption: the app coming to the front is enough.
+    @Test func openingTheAppResumesAnInterruptionWhoseEndWasNeverReported() {
+        var machine = ListeningSessionMachine()
+        let id = sessions(machine.process(.toggle(.intent, at: at(0)))).first!
+        machine.process(.captureStarted(at: at(1)))
+        machine.process(.interrupted(at: at(30)))
+        #expect(machine.process(.appBecameActive(at: at(600))) == [.resumeSession(id)])
+        // The microphone is still taken (a call goes on): the session stays paused, and the
+        // next time the app comes to the front it is tried again.
+        #expect(machine.phase == .interrupted)
+        #expect(machine.process(.appBecameActive(at: at(700))) == [.resumeSession(id)])
+    }
+
+    @Test func comingToTheFrontOrALateInterruptionEndNeverStartsOrRestartsASession() {
+        var machine = ListeningSessionMachine()
+        // Off: nothing starts.
+        #expect(machine.process(.appBecameActive(at: at(0))).isEmpty)
+        #expect(machine.process(.interruptionEnded(resumeSuggested: true, appIsInBackground: false, at: at(1))).isEmpty)
+        #expect(machine.phase == .off)
+        // On: nothing restarts.
+        machine.process(.start(.app, at: at(2)))
+        #expect(machine.process(.appBecameActive(at: at(2.1))).isEmpty)
+        machine.process(.captureStarted(at: at(3)))
+        #expect(machine.process(.appBecameActive(at: at(4))).isEmpty)
+        #expect(machine.process(.interruptionEnded(resumeSuggested: true, appIsInBackground: false, at: at(5))).isEmpty)
+        // Switched off while interrupted: a late end of the interruption does not bring it back.
+        machine.process(.interrupted(at: at(10)))
+        machine.process(.stop(.app, at: at(11)))
+        #expect(machine.process(.interruptionEnded(resumeSuggested: true, appIsInBackground: false, at: at(12))).isEmpty)
+        #expect(machine.process(.appBecameActive(at: at(13))).isEmpty)
+        #expect(machine.phase == .off)
+        #expect(machine.statistics.sessionsStarted == 1)
+    }
+
     /// Acceptance test 11: the switch turns the whole session off, also while it is interrupted.
     @Test func aToggleWhileInterruptedTurnsItOff() {
         var machine = ListeningSessionMachine()

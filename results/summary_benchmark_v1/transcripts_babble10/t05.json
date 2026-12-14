@@ -1,0 +1,139 @@
+{
+  "condition" : "file:data/test_signals/noise/babble4.wav at 10 dB SNR",
+  "environment" : "macOS 27.2.0 (Mac hardware, not an iPhone)",
+  "lines" : [
+    {
+      "hypothesis" : "Hi, Grand Aman. I am calling about picking you up on Thursday.",
+      "id" : "t05-01",
+      "reference" : "Hi Grandma, I'm calling about picking you up on Thursday.",
+      "referenceWords" : 10,
+      "segments" : [
+        "Hi, Grand Aman.",
+        "I am calling about picking you up on Thursday."
+      ],
+      "wordErrors" : 4
+    },
+    {
+      "hypothesis" : "Hello, Ravi, love. My flight number changed. It's now QF 129.",
+      "id" : "t05-02",
+      "reference" : "Hello Ravi, love. My flight number changed, it's now QF one twenty nine.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Hello, Ravi, love.",
+        "My flight number changed.",
+        "It's now QF 129."
+      ],
+      "wordErrors" : 3
+    },
+    {
+      "hypothesis" : "What time does it land?",
+      "id" : "t05-03",
+      "reference" : "What time does it land?",
+      "referenceWords" : 5,
+      "segments" : [
+        "What time does it land?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "650 in the evening, terminal two. It was terminal one before.",
+      "id" : "t05-04",
+      "reference" : "Six fifty in the evening, terminal two. It was terminal one before.",
+      "referenceWords" : 12,
+      "segments" : [
+        "650 in the evening, terminal two.",
+        "It was terminal one before."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Okay, terminal two. I'll wait at arrivals door scene.",
+      "id" : "t05-05",
+      "reference" : "Okay, terminal two. I'll wait at arrivals door C.",
+      "referenceWords" : 9,
+      "segments" : [
+        "Okay, terminal two.",
+        "I'll wait at arrivals door scene."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "I have 2 big suitcases, so please don't bring the small car.",
+      "id" : "t05-06",
+      "reference" : "I have two big suitcases, so please don't bring the small car.",
+      "referenceWords" : 12,
+      "segments" : [
+        "I have 2 big suitcases, so please don't bring the small car."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "I'll borrow dad's one.",
+      "id" : "t05-07",
+      "reference" : "I'll borrow Dad's van.",
+      "referenceWords" : 4,
+      "segments" : [
+        "I'll borrow dad's one."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "And I can walk far with my knee, so could you park close.",
+      "id" : "t05-08",
+      "reference" : "And I can't walk far with my knee, so could you park close?",
+      "referenceWords" : 13,
+      "segments" : [
+        "And I can walk far with my knee, so could you park close."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "I'll use the short steak car pa. It's $15 an hour. That's fine.",
+      "id" : "t05-09",
+      "reference" : "I'll use the short stay car park. It's fifteen dollars an hour, that's fine.",
+      "referenceWords" : 14,
+      "segments" : [
+        "I'll use the short steak car pa.",
+        "It's $15 an hour.",
+        "That's fine."
+      ],
+      "wordErrors" : 4
+    },
+    {
+      "hypothesis" : "Should I call you when I land?",
+      "id" : "t05-10",
+      "reference" : "Should I call you when I land?",
+      "referenceWords" : 7,
+      "segments" : [
+        "Should I call you when I land?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Text me instead. Calls are hard to hear at the airport.",
+      "id" : "t05-11",
+      "reference" : "Text me instead, calls are hard to hear at the airport.",
+      "referenceWords" : 11,
+      "segments" : [
+        "Text me instead.",
+        "Calls are hard to hear at the airport."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Oh, right. Oh, an auntie when wants to come for dinner on Saturday, not Friday.",
+      "id" : "t05-12",
+      "reference" : "All right. Oh, and Aunty Wen wants to come for dinner on Saturday, not Friday.",
+      "referenceWords" : 15,
+      "segments" : [
+        "Oh, right. Oh, an auntie when wants to come for dinner on Saturday, not Friday."
+      ],
+      "wordErrors" : 4
+    }
+  ],
+  "note" : "Mac recognizer on files, faster than real time; not the iPhone microphone path. Digits vs. number words count as errors, so the WER is an upper bound.",
+  "referenceWords" : 125,
+  "source" : "SYNTHETIC speech (macOS text-to-speech) of data/test_signals/benchmark_v1/tsv/t05.tsv",
+  "wordErrorRate" : 0.168,
+  "wordErrors" : 21
+}

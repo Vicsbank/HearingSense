@@ -1,0 +1,143 @@
+{
+  "condition" : "file:data/test_signals/noise/babble4.wav at 10 dB SNR",
+  "environment" : "macOS 27.2.0 (Mac hardware, not an iPhone)",
+  "lines" : [
+    {
+      "hypothesis" : "Ms. Harper, it's Vikram from East Side Auto about your car.",
+      "id" : "d10-01",
+      "reference" : "Ms. Harper? It's Vikram from Eastside Auto about your car.",
+      "referenceWords" : 10,
+      "segments" : [
+        "Ms. Harper, it's Vikram from East Side Auto about your car."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Yes, hi, what did you find?",
+      "id" : "d10-02",
+      "reference" : "Yes, hi. What did you find?",
+      "referenceWords" : 6,
+      "segments" : [
+        "Yes, hi, what did you find?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "The brakes need new front fans, and the battery is red.",
+      "id" : "d10-03",
+      "reference" : "The brakes need new front pads, and the battery is weak.",
+      "referenceWords" : 11,
+      "segments" : [
+        "The brakes need new front fans, and the battery is red."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "How much for both?",
+      "id" : "d10-04",
+      "reference" : "How much for both?",
+      "referenceWords" : 4,
+      "segments" : [
+        "How much for both?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "The fans are $240 and the battery is 160, so 400 in total.",
+      "id" : "d10-05",
+      "reference" : "The pads are two hundred and forty dollars, and the battery is one sixty, so four hundred in total.",
+      "referenceWords" : 19,
+      "segments" : [
+        "The fans are $240 and the battery is 160, so 400 in total."
+      ],
+      "wordErrors" : 10
+    },
+    {
+      "hypothesis" : "Can we do the brakes now in the battery next month?",
+      "id" : "d10-06",
+      "reference" : "Can we do the brakes now and the battery next month?",
+      "referenceWords" : 11,
+      "segments" : [
+        "Can we do the brakes now in the battery next month?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "Yes, but I would not wait longer than a month with that battery.",
+      "id" : "d10-07",
+      "reference" : "Yes, but I would not wait longer than a month with that battery.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Yes, but I would not wait longer than a month with that battery."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Okay, just the brakes then. When will it be ready?",
+      "id" : "d10-08",
+      "reference" : "Okay, just the brakes then. When will it be ready?",
+      "referenceWords" : 10,
+      "segments" : [
+        "Okay, just the brakes then.",
+        "When will it be ready?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Tomorrow at noon, we close at 5.30.",
+      "id" : "d10-09",
+      "reference" : "Tomorrow at noon. We close at five thirty.",
+      "referenceWords" : 8,
+      "segments" : [
+        "Tomorrow at noon, we close at 5.30."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Do you take credit cards?",
+      "id" : "d10-10",
+      "reference" : "Do you take credit cards?",
+      "referenceWords" : 5,
+      "segments" : [
+        "Do you take credit cards?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Yes, cards and cash, but there is a 3% fee on credit cards.",
+      "id" : "d10-11",
+      "reference" : "Yes, cards and cash, but there is a three percent fee on credit cards.",
+      "referenceWords" : 14,
+      "segments" : [
+        "Yes, cards and cash, but there is a 3% fee on credit cards."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Is the tire noise anything serious?",
+      "id" : "d10-12",
+      "reference" : "Fine. Is the tire noise anything serious?",
+      "referenceWords" : 7,
+      "segments" : [
+        "Is the tire noise anything serious?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "No, the tires are fine. The noise was a loose heat shield, and we fixed it for free.",
+      "id" : "d10-13",
+      "reference" : "No, the tires are fine. The noise was a loose heat shield, and we fixed it for free.",
+      "referenceWords" : 18,
+      "segments" : [
+        "No, the tires are fine.",
+        "The noise was a loose heat shield, and we fixed it for free."
+      ],
+      "wordErrors" : 0
+    }
+  ],
+  "note" : "Mac recognizer on files, faster than real time; not the iPhone microphone path. Digits vs. number words count as errors, so the WER is an upper bound.",
+  "referenceWords" : 136,
+  "source" : "SYNTHETIC speech (macOS text-to-speech) of data/test_signals/benchmark_v1/tsv/d10.tsv",
+  "wordErrorRate" : 0.14705882352941177,
+  "wordErrors" : 20
+}

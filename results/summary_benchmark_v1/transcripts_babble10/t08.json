@@ -1,0 +1,147 @@
+{
+  "condition" : "file:data/test_signals/noise/babble4.wav at 10 dB SNR",
+  "environment" : "macOS 27.2.0 (Mac hardware, not an iPhone)",
+  "lines" : [
+    {
+      "hypothesis" : "Gail side vets, good afternoon.",
+      "id" : "t08-01",
+      "reference" : "Hillside Vets, good afternoon.",
+      "referenceWords" : 4,
+      "segments" : [
+        "Gail side vets, good afternoon."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Hi, my dark list has been little pieces yesterday. May someone see him today?",
+      "id" : "t08-02",
+      "reference" : "Hi, my dog Biscuit has been limping since yesterday. Can someone see him today?",
+      "referenceWords" : 14,
+      "segments" : [
+        "Hi, my dark list has been little pieces yesterday.",
+        "May someone see him today?"
+      ],
+      "wordErrors" : 5
+    },
+    {
+      "hypothesis" : "Is he eating and drinking normally?",
+      "id" : "t08-03",
+      "reference" : "Is he eating and drinking normally?",
+      "referenceWords" : 6,
+      "segments" : [
+        "Is he eating and drinking normally?"
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Yes, is it? But he won't put weight on his back, left leg.",
+      "id" : "t08-04",
+      "reference" : "Yes, he's eating, but he won't put weight on his back left leg.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Yes, is it?",
+        "But he won't put weight on his back, left leg."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Dr. Moreno has a slot at 4:20 today. Can you make that?",
+      "id" : "t08-05",
+      "reference" : "Dr. Moreno has a slot at four twenty today. Can you make that?",
+      "referenceWords" : 13,
+      "segments" : [
+        "Dr. Moreno has a slot at 4:20 today.",
+        "Can you make that?"
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Yes, before it went, it worked.",
+      "id" : "t08-06",
+      "reference" : "Yes, four twenty works.",
+      "referenceWords" : 4,
+      "segments" : [
+        "Yes, before it went, it worked."
+      ],
+      "wordErrors" : 5
+    },
+    {
+      "hypothesis" : "Please don't give him any human painkillers. They can be dangerous for dogs.",
+      "id" : "t08-07",
+      "reference" : "Please don't give him any human painkillers, they can be dangerous for dogs.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Please don't give him any human painkillers.",
+        "They can be dangerous for dogs."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "Okay. How much is it?",
+      "id" : "t08-08",
+      "reference" : "Okay. How much is the visit?",
+      "referenceWords" : 6,
+      "segments" : [
+        "Okay. How much is it?"
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "The consultation is $65. An X ray, if needed, is about 120 more.",
+      "id" : "t08-09",
+      "reference" : "The consultation is sixty five dollars. An X-ray, if needed, is about one hundred and twenty more.",
+      "referenceWords" : 18,
+      "segments" : [
+        "The consultation is $65.",
+        "An X ray, if needed, is about 120 more."
+      ],
+      "wordErrors" : 7
+    },
+    {
+      "hypothesis" : "",
+      "id" : "t08-10",
+      "reference" : "Should I bring anything?",
+      "referenceWords" : 4,
+      "segments" : [
+        ""
+      ],
+      "wordErrors" : 4
+    },
+    {
+      "hypothesis" : "His vaccination booklet, and keep him on a short lead in the waiting room.",
+      "id" : "t08-11",
+      "reference" : "His vaccination booklet, and keep him on a short lead in the waiting room.",
+      "referenceWords" : 14,
+      "segments" : [
+        "His vaccination booklet, and keep him on a short lead in the waiting room."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "One more thing, he's due for his booster next month.",
+      "id" : "t08-12",
+      "reference" : "One more thing, he's due for his booster next month.",
+      "referenceWords" : 10,
+      "segments" : [
+        "One more thing, he's due for his booster next month."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "We can do the booster today too if Dr. Moreno says he's well enough. Otherwise, in two weeks.",
+      "id" : "t08-13",
+      "reference" : "We can do the booster today too if Dr. Moreno says he's well enough, otherwise in two weeks.",
+      "referenceWords" : 18,
+      "segments" : [
+        "We can do the booster today too if Dr. Moreno says he's well enough.",
+        "Otherwise, in two weeks."
+      ],
+      "wordErrors" : 0
+    }
+  ],
+  "note" : "Mac recognizer on files, faster than real time; not the iPhone microphone path. Digits vs. number words count as errors, so the WER is an upper bound.",
+  "referenceWords" : 137,
+  "source" : "SYNTHETIC speech (macOS text-to-speech) of data/test_signals/benchmark_v1/tsv/t08.tsv",
+  "wordErrorRate" : 0.2116788321167883,
+  "wordErrors" : 29
+}

@@ -526,6 +526,13 @@ final class ListeningController {
             }
             recognition.becameActive()
             liveActivity.appBecameActive()
+            // An interruption that ended without a suggestion to resume, or whose end iOS never
+            // reported, would otherwise leave the session "paused" until the user noticed.
+            let effects = session.process(.appBecameActive(at: .now))
+            if effects.contains(where: { if case .resumeSession = $0 { true } else { false } }) {
+                persistSession()
+                resumeInterruptedCapture(after: "the app was opened", staysPausedIfUnavailable: true)
+            }
             refreshRoute()
             #if DEBUG
             enforceTestSessionLimit(trigger: "app became active")
@@ -573,8 +580,12 @@ final class ListeningController {
 
     /// Activates the session for the current policy and starts the engine.
     /// Sets `.listening` or `.failed` and returns whether capture is running.
+    ///
+    /// `staysPausedIfUnavailable` is for bringing an interrupted session back without having been
+    /// told to by iOS or the user: when iOS refuses the audio session, nothing changes (the
+    /// session stays interrupted) and false is returned.
     @discardableResult
-    private func beginCapture() -> Bool {
+    private func beginCapture(staysPausedIfUnavailable: Bool = false) -> Bool {
         #if DEBUG
         if sessionIsSynthetic {
             log.append(.session, "Synthetic capture: the microphone stays off and the audio session is not activated")
@@ -597,7 +608,13 @@ final class ListeningController {
         }
         #endif
         do {
-            let input = try audioSession.activate(policy: policy)
+            let input: AudioSessionController.PreferredInputResult
+            do {
+                input = try audioSession.activate(policy: policy)
+            } catch let error where staysPausedIfUnavailable && !audioSession.isActive {
+                log.append(.session, "The audio session is not available yet (\(error.localizedDescription)); listening stays paused")
+                return false
+            }
             log.append(.session, "Session active (playAndRecord, \(policy.mode.rawValue), "
                 + "\(policy.options.map(\.rawValue).joined(separator: ", "))); preferred input: \(describe(input))")
             log.append(.session, "Activation steps: \(audioSession.lastTrace.summary)")
@@ -713,18 +730,16 @@ final class ListeningController {
             announce("Listening paused by the system")
         case .interruptionEnded(let shouldResume):
             guard state == .interrupted else { break }
-            if shouldResume {
-                guard captureIsAllowed(context: "Resume after the interruption") else {
-                    state = .idle
-                    report(.captureEnded(.timeLimit, at: .now))
-                    break
-                }
-                if beginCapture() {
-                    log.append(.lifecycle, "Listening resumed after interruption")
-                    announce("Listening resumed")
-                }
+            let effects = session.process(.interruptionEnded(resumeSuggested: shouldResume,
+                                                             appIsInBackground: isInBackground, at: .now))
+            persistSession()
+            if effects.contains(where: { if case .resumeSession = $0 { true } else { false } }) {
+                // Without iOS's suggestion another app may still hold the audio: a refused
+                // activation then leaves the session paused instead of ending it.
+                resumeInterruptedCapture(after: shouldResume ? "the interruption" : "an interruption iOS did not suggest resuming from",
+                                         staysPausedIfUnavailable: !shouldResume)
             } else {
-                log.append(.lifecycle, "iOS did not suggest resuming; tap Start Listening to resume")
+                log.append(.lifecycle, "iOS did not suggest resuming; listening stays paused until Hearing Sense is opened")
             }
         case .routeChanged:
             refreshRoute()
@@ -752,6 +767,22 @@ final class ListeningController {
             refreshRoute()
         case .mediaServicesWereLost, .silenceSecondaryAudioHint:
             refreshRoute()
+        }
+    }
+
+    /// Brings the microphone of an interrupted session back (the same session). With
+    /// `staysPausedIfUnavailable`, an audio session that iOS will not hand over yet (a call that
+    /// is still going on) leaves everything as it is.
+    private func resumeInterruptedCapture(after reason: String, staysPausedIfUnavailable: Bool) {
+        guard state == .interrupted else { return }
+        guard captureIsAllowed(context: "Resume after \(reason)") else {
+            state = .idle
+            report(.captureEnded(.timeLimit, at: .now))
+            return
+        }
+        if beginCapture(staysPausedIfUnavailable: staysPausedIfUnavailable) {
+            log.append(.lifecycle, "Listening resumed after \(reason)")
+            announce("Listening resumed")
         }
     }
 

@@ -4,7 +4,9 @@ import QwenRuntime
 
 /// Builds the app's summarization engines (Window 9): Qwen3.5-4B first, Apple's on-device model
 /// as the fallback. Nothing is downloaded here; Qwen is used when its checkpoint is installed
-/// (see `QwenModelLocator` and docs/research/QWEN35_HEARING_SENSE_INTEGRATION.md).
+/// (see `QwenModelLocator` and docs/research/QWEN35_HEARING_SENSE_INTEGRATION.md). The checkpoint
+/// is downloaded by `SummaryModelController` into the first place `QwenModelLocator` looks in on
+/// an iPhone; the engine checks for it on every request, so no relaunch is needed afterwards.
 enum SummarizationSetup {
     static var routingPolicy: SummarizationCoordinator.Policy {
         var policy = SummarizationCoordinator.Policy()
@@ -33,6 +35,15 @@ enum SummarizationSetup {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--hs-w9-ui-fixture") {
             return SummarizationCoordinator(primary: StabilityFixtureEngine(delay: 5), fallback: StabilityFixtureEngine(delay: 5))
+        }
+        #endif
+        // Server summaries (opt-in, Settings > Summary Model): the server first, Apple's on-device
+        // model as the fallback. The engine reads the switch on every request, so switching off
+        // stops uploads at once; a new server setup takes effect at the next launch.
+        // Not in the App Store build (docs/decisions.md, D3): there, nothing leaves the iPhone.
+        #if DEBUG
+        if forcedEngine == nil, let server = ServerSummarySettings.makeEngine() {
+            return SummarizationCoordinator(primary: server, fallback: AppleFoundationSummarizationEngine(), policy: routingPolicy)
         }
         #endif
         var primary: (any SummarizationEngine)?

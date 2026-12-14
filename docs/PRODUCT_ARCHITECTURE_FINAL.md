@@ -244,7 +244,19 @@ file mentions it, if the project file links it, or if the app opens a language-m
 | Session record | `UserDefaults`: on/off, id, times, end reason | Overwritten |
 | Diagnostics, logs | Counts, states, timings | No audio, no sentence, no summary |
 
-Everything is processed on the iPhone. `PrivateCloudComputeLanguageModel` is not used.
+By default everything is processed on the iPhone. `PrivateCloudComputeLanguageModel` is not used.
+
+**Server summaries (opt-in, added 2026-11-11).** Settings > Conversation > Summary Model can
+switch summaries to a model behind an HTTP API (`RemoteSummarizationEngine`): a cloud model or a
+model the user runs on their own Mac on the local network. Two formats: OpenAI-compatible
+`/chat/completions` (Ollama, LM Studio, llama.cpp, vLLM, `mlx_lm.server`, most cloud APIs) and
+the Anthropic Messages API. When on, the transcript excerpt of a summary request (never audio) is
+sent to that server for each model call (recap, verification, restatement, completion); answers go
+through the same parsing and grounding checks as Qwen's. Off by default; address, format and model
+in `UserDefaults`, the API key in the Keychain (this device only). Switching off stops uploads at
+once; the coordinator then uses Apple's on-device model until relaunch. Failures fall back to Apple's
+on-device model and are recorded as codes only (`remote_http_401`, `remote_network_-1004`, …),
+never a response body. `NSAllowsLocalNetworking` permits plain http to local addresses only.
 
 ## 11. Audio
 

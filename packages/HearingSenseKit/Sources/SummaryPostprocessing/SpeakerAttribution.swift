@@ -331,8 +331,10 @@ public struct SpeakerRestatementRequest: Hashable, Sendable {
 /// - a speaker role: "speaker(s)", "listener(s)", "user", "participant(s)", "interlocutor",
 ///   "addressee", "questioner", "respondent", "hearer", "narrator" (with the words before it that
 ///   pick one: "the other speaker", "one of the speakers", "both speakers"), "the other/first/
-///   second person", "the other party", "both parties", "person A". Not when the transcript itself
-///   uses the word ("our guest speaker starts at nine": the speaker of a talk, or a loudspeaker);
+///   second person", "the other party", "both parties", "person A"; Window 10: "the person", "this
+///   person", "that person", "another person", "the other one". Not when the transcript itself
+///   uses the word or phrase ("our guest speaker starts at nine": the speaker of a talk, or a
+///   loudspeaker; "the person at the front desk");
 /// - "I", "me", "my", "you", "your", "we", "us", "our", "let's" and their contractions ("a thank
 ///   you note" and "the US" excepted): a recap is read by someone who was not part of the
 ///   conversation, and the transcript cannot show whose "I" it was;
@@ -342,7 +344,8 @@ public struct SpeakerRestatementRequest: Hashable, Sendable {
 ///   talking, and the reader can see whether they were a man and a woman.
 ///
 /// Kept as they are: names of people talked about in the third person ("<name> needs to
-/// approve", "text <name>"), "they", "someone", "he"/"she" after such a name (in the statement
+/// approve", "text <name>"), "they", "someone" (it picks out nobody; a restatement may still not keep
+/// it as a stand-in, `restatementProblem`), "he"/"she" after such a name (in the statement
 /// or last named before it), and any word right after a title ("Dr. <name>", also when the
 /// recognizer wrote the name as "Dr. Her dad"; a participant's name there is a reference, and its
 /// statement is left out, never turned into "Dr. someone"). A missed reference (a role word not listed, a pronoun
@@ -583,6 +586,13 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
                 stop = index + phrase.count
                 break
             }
+            // Window 10: "the person", "this person", "that person", unless the conversation says it.
+            if stop == nil, token.plain == "person", index > 0, tokens[index - 1].isWord,
+               SpeakerWords.personDeterminers.contains(tokens[index - 1].lowered)
+            {
+                let phrase = [tokens[index - 1].lowered, "person"]
+                if !spokenLines.contains(where: { SummaryText.isRun(phrase, in: $0) }) { stop = index + 1 }
+            }
         }
         guard let found = stop else { return nil }
         var end = found
@@ -812,7 +822,11 @@ enum SpeakerWords {
     static let personPhrases: [[String]] = [
         ["other", "person"], ["first", "person"], ["second", "person"], ["other", "party"], ["both", "parties"],
         ["either", "party"], ["each", "party"], ["two", "parties"], ["person", "speaking"], ["person", "talking"],
+        // Window 10: written by the completion step ("the other one handles the cake", "another person …").
+        ["other", "one"], ["another", "person"],
     ]
+    /// Window 10: "the person", "this person", "that person": one of the people picked out without a name.
+    static let personDeterminers: Set<String> = ["the", "this", "that"]
     /// "Person A", "person 2".
     static let personLabels: Set<String> = ["A", "B", "C", "1", "2", "3"]
     static let firstOrSecondPerson: Set<String> = [

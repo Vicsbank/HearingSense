@@ -1,9 +1,10 @@
 import Foundation
 
 /// Conservative cleanup that cannot change what a recap says. It only deletes: the narration
-/// around a fact, a word said twice in a row, a sentence that says nothing, an unfinished
-/// fragment, and a statement whose every word and value is already in an earlier one. It never
-/// adds or replaces a word (the first letter of a de-narrated sentence is capitalized).
+/// around a fact, a word said twice in a row, a sentence that says nothing, a last clause that
+/// only comments on the conversation itself, an unfinished fragment, and a statement whose every
+/// word and value is already in an earlier one. It never adds or replaces a word (the first letter
+/// of a de-narrated sentence is capitalized).
 public enum SummaryQualityEditor {
     // MARK: Narration and stutters (ported from `RecapText.tidied`, Window 8)
 
@@ -62,6 +63,7 @@ public enum SummaryQualityEditor {
     /// is a stop word or a word about talking ("A few announcements were made.", "They agreed to
     /// do this after this.").
     public static func isFiller(_ statement: AnalyzedText) -> Bool {
+        if isTopicOnlyMention(statement) { return true }
         guard statement.values.isEmpty else { return false }
         let words = statement.tokens.filter { $0.kind == .word }
         guard !words.isEmpty else { return true }
@@ -75,10 +77,13 @@ public enum SummaryQualityEditor {
         return true
     }
 
-    /// Content-free status about what the source mentioned or how the discussion closed.
-    /// Requires a source/reporting structure and a bounded generic vocabulary, not merely
-    /// negation or a no-change predicate: actual decisions and unresolved facts must survive.
+    /// Content-free status about what the source mentioned, how the discussion closed, or that the
+    /// plan stayed as the discussion had it ("The final plan remains unchanged from the initial
+    /// discussion."). Requires a source/reporting structure and a bounded generic vocabulary, not
+    /// merely negation or a no-change predicate: actual decisions and unresolved facts must survive
+    /// ("The plan remains unchanged." without the conversation as its reference stays).
     static func isSourceCommentary(_ statement: AnalyzedText) -> Bool {
+        if isTopicOnlyMention(statement) { return true }
         guard statement.values.isEmpty else { return false }
         let words = statement.tokens.filter { $0.kind == .word }
         guard !words.isEmpty,
@@ -87,13 +92,16 @@ public enum SummaryQualityEditor {
         let reporting: Set<String> = ["mentioned", "provided", "stated", "given"]
         let sourceSubjects: Set<String> = ["conversation", "discussion", "dialogue", "chat", "exchange"]
         let closing: Set<String> = ["ended", "concluded", "finished", "closed"]
+        // Window 10: "unchanged from the initial discussion" compares the plan with the conversation itself.
+        let noChange: Set<String> = ["unchanged", "remain", "remains", "remained"]
         let commentaryVocabulary: Set<String> = [
             "specific", "detail", "details", "name", "names", "time", "times", "date", "dates", "task", "tasks",
             "information", "additional", "provided", "mentioned", "stated", "given", "transcript", "conversation",
-            "remain", "remains", "unchanged", "confirmed", "confirmation", "plan", "plans", "modification", "modifications",
-            "change", "changes", "addition", "additions", "no", "nothing", "none",
+            "remain", "remains", "remained", "unchanged", "confirmed", "confirmation", "plan", "plans", "modification",
+            "modifications", "change", "changes", "addition", "additions", "no", "nothing", "none", "else",
             "uncertainty", "uncertainties", "question", "questions", "clarification", "clarifications", "further",
             "discussion", "dialogue", "chat", "exchange", "ended", "concluded", "finished", "closed",
+            "final", "initial", "original", "earlier", "previous", "overall",
         ]
         let meaningfulModality: Set<String> = ["may", "might", "could", "can", "must", "should", "will", "would",
                                               "if", "whether", "maybe", "perhaps", "probably"]
@@ -101,7 +109,111 @@ public enum SummaryQualityEditor {
               words.allSatisfy({ Lexicon.stopWords.contains($0.text) || commentaryVocabulary.contains($0.text) })
         else { return false }
         return words.contains { reporting.contains($0.text) }
-            || (words.contains { sourceSubjects.contains($0.text) } && words.contains { closing.contains($0.text) })
+            || (words.contains { sourceSubjects.contains($0.text) }
+                && words.contains { closing.contains($0.text) || noChange.contains($0.text) })
+    }
+
+    /// Window 10: a statement whose only predicate is that something was mentioned, discussed,
+    /// brought up, asked about or talked about ("The email about the project was mentioned.",
+    /// "Payment for the hall is being discussed.", "A gluten allergy was mentioned for one guest."):
+    /// it says no more than that a topic came up. Also with a value or a name in the topic ("A fee
+    /// and $15 were mentioned.", "Oscar was mentioned."): what was said about it is not there.
+    /// - Predicate: "was/were/is/are (being)" or "has/have/had been", an optional "also", "briefly",
+    ///   "again", "only", "just" or "first", then "mentioned", "discussed", "brought up", "asked
+    ///   about" or "talked about"; never "will be discussed" (a plan) nor "noted"/"raised" (they
+    ///   carry content: "noted as still in effect", "the price was raised").
+    /// - Topic before it: a plain noun phrase: no punctuation, no negation ("No other flights were
+    ///   mentioned." is an absence claim), no clause word ("that", "which", "who", "if" …) and no
+    ///   other verb ("is", "will", "has" …).
+    /// - After it: nothing, or one phrase with "for", "by", "in", "during", "at", "on", "with" …
+    ///   without punctuation, clause word, "as" or a value ("was discussed at 3:00" names an event
+    ///   time and stays). "Priscilla, who was mentioned as a contact, has a key" stays.
+    static func isTopicOnlyMention(_ statement: AnalyzedText) -> Bool {
+        let tokens = statement.tokens
+        guard !statement.isQuestion, !statement.hasNegation else { return false }
+        var end = tokens.count
+        while end > 0, tokens[end - 1].kind == .punctuation, [".", "!", "?"].contains(tokens[end - 1].text) { end -= 1 }
+        func word(_ index: Int) -> String? {
+            index >= 0 && index < end && tokens[index].kind == .word ? tokens[index].text : nil
+        }
+        for start in 1 ..< max(1, end) where word(start) != nil {
+            guard let after = mentionPredicateEnd(at: start, word: word) else { continue }
+            let subject = tokens[0 ..< start]
+            guard subject.contains(where: { $0.kind == .word }),
+                  !subject.contains(where: { $0.kind == .punctuation || $0.kind == .symbol }),
+                  !subject.contains(where: { $0.kind == .word && (topicStoppers.contains($0.text) || Lexicon.negators.contains($0.text)) })
+            else { return false }
+            var position = after
+            while let adverb = word(position), ["again", "briefly", "too", "also", "earlier", "later"].contains(adverb) { position += 1 }
+            guard position < end else { return true }
+            guard let preposition = word(position), mentionPhraseOpeners.contains(preposition),
+                  !tokens[position ..< end].contains(where: { $0.kind != .word }),
+                  !tokens[position ..< end].contains(where: { topicStoppers.contains($0.text) || $0.text == "as" }),
+                  !statement.values.contains(where: { $0.tokenRange.lowerBound >= position })
+            else { return false }
+            return true
+        }
+        return false
+    }
+
+    /// The index after "was mentioned", "is being discussed", "has been brought up" … starting at
+    /// `index`; nil when no such predicate starts there.
+    private static func mentionPredicateEnd(at index: Int, word: (Int) -> String?) -> Int? {
+        var position = index
+        switch word(position) ?? "" {
+        case "was", "were", "is", "are":
+            position += 1
+            if word(position) == "being" { position += 1 }
+        case "has", "have", "had":
+            guard word(position + 1) == "been" else { return nil }
+            position += 2
+        default:
+            return nil
+        }
+        if let adverb = word(position), ["also", "briefly", "again", "only", "just", "first"].contains(adverb) { position += 1 }
+        switch word(position) ?? "" {
+        case "mentioned", "discussed": return position + 1
+        case "brought": return word(position + 1) == "up" ? position + 2 : nil
+        case "asked", "talked": return word(position + 1) == "about" ? position + 2 : nil
+        default: return nil
+        }
+    }
+
+    /// Words that make a topic a clause of its own, or a phrase after the predicate more than a place or a time.
+    private static let topicStoppers: Set<String> = [
+        "that", "which", "who", "whom", "whose", "where", "when", "whether", "because", "if", "since", "while", "although",
+        "though", "unless", "is", "are", "was", "were", "will", "would", "can", "could", "should", "must", "may", "might",
+        "has", "have", "had", "does", "did", "do", "shall",
+    ]
+    /// Words that may open the one phrase after the predicate.
+    private static let mentionPhraseOpeners: Set<String> = [
+        "for", "by", "in", "during", "at", "on", "with", "to", "from", "regarding", "about", "among", "between", "over",
+    ]
+
+    /// Window 10: a statement without a last clause that only comments on the conversation itself:
+    /// "The lot closes at 6, and the conversation ended without further changes to the plan." →
+    /// "The lot closes at 6." Only a clause after ", and", ", but", ", with" or ";" (with or without
+    /// "and"/"but") that is source commentary on its own (`isSourceCommentary`: no value, no name,
+    /// no modal, nothing but generic words about the source) is cut, and only when at least three
+    /// words remain and they do not stop on a dangling word. The statement's final ". ! ?" stays;
+    /// nothing is added. The statement itself when nothing qualifies.
+    public static func withoutTrailingCommentary(_ statement: String, normalizer: EnglishNormalizer = EnglishNormalizer()) -> String {
+        let text = statement.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let expression = try? NSRegularExpression(pattern: #"(?:,\s*(?:and|but|with)\s+|;\s*(?:(?:and|but)\s+)?)"#,
+                                                        options: [.caseInsensitive])
+        else { return statement }
+        let closing = String(text.reversed().prefix(while: { ".!?".contains($0) }).reversed())
+        let body = text.dropLast(closing.count)
+        // The earliest joint whose whole rest is commentary: everything after it goes at once.
+        for joint in expression.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(joint.range, in: text), range.upperBound <= body.endIndex else { continue }
+            let rest = String(body[range.upperBound...])
+            guard !rest.isEmpty, isSourceCommentary(AnalyzedText(rest, normalizer: normalizer)) else { continue }
+            let head = String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            guard SummaryText.words(in: head).count >= 3, !isIncompleteFragment(head) else { continue }
+            return head + closing
+        }
+        return statement
     }
 
     /// An unfinished statement: fewer than two words, or one that stops on a word that cannot

@@ -1,0 +1,155 @@
+{
+  "condition" : "file:data/test_signals/noise/babble4.wav at 5 dB SNR",
+  "environment" : "macOS 27.2.0 (Mac hardware, not an iPhone)",
+  "lines" : [
+    {
+      "hypothesis" : "I'm picking up a prescription for Arthur Bell.",
+      "id" : "d06-01",
+      "reference" : "Hi, I'm picking up a prescription for Arthur Bell.",
+      "referenceWords" : 9,
+      "segments" : [
+        "I'm picking up a prescription for Arthur Bell."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "Date of birds, please.",
+      "id" : "d06-02",
+      "reference" : "Date of birth, please?",
+      "referenceWords" : 4,
+      "segments" : [
+        "Date of birds, please."
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "March 3rd, 1952. He's my father.",
+      "id" : "d06-03",
+      "reference" : "March third, nineteen fifty two. He's my father.",
+      "referenceWords" : 8,
+      "segments" : [
+        "March 3rd, 1952.",
+        "He's my father."
+      ],
+      "wordErrors" : 4
+    },
+    {
+      "hypothesis" : "There are 2 items. The blood pressure tablets are ready, but the eye drops won't be in until Thursday.",
+      "id" : "d06-04",
+      "reference" : "Thanks. There are two items. The blood pressure tablets are ready, but the eye drops won't be in until Thursday.",
+      "referenceWords" : 20,
+      "segments" : [
+        "There are 2 items.",
+        "The blood pressure tablets are ready, but the eye drops won't be in until Thursday."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "Can you deliver the eye draws?",
+      "id" : "d06-05",
+      "reference" : "Can you deliver the eye drops?",
+      "referenceWords" : 6,
+      "segments" : [
+        "Can you deliver the eye draws?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "We deliver on Thursdays after 2 and it's free for patients over 70.",
+      "id" : "d06-06",
+      "reference" : "We deliver on Thursdays after two, and it's free for patients over seventy.",
+      "referenceWords" : 13,
+      "segments" : [
+        "We deliver on Thursdays after 2 and it's free for patients over 70."
+      ],
+      "wordErrors" : 2
+    },
+    {
+      "hypothesis" : "How should he take the tablets?",
+      "id" : "d06-07",
+      "reference" : "Great. How should he take the tablets?",
+      "referenceWords" : 7,
+      "segments" : [
+        "How should he take the tablets?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "One tablet every morning with food, not with grapefruit juice.",
+      "id" : "d06-08",
+      "reference" : "One tablet every morning with food. Not with grapefruit juice.",
+      "referenceWords" : 10,
+      "segments" : [
+        "One tablet every morning with food, not with grapefruit juice."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "The old ones went twice a day. Is that right?",
+      "id" : "d06-09",
+      "reference" : "The old ones were twice a day. Is that right?",
+      "referenceWords" : 10,
+      "segments" : [
+        "The old ones went twice a day.",
+        "Is that right?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "Yes, the doctor changed it to once a day with a higher dose.",
+      "id" : "d06-10",
+      "reference" : "Yes, the doctor changed it to once a day with a higher dose.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Yes, the doctor changed it to once a day with a higher dose."
+      ],
+      "wordErrors" : 0
+    },
+    {
+      "hypothesis" : "How much do I have today?",
+      "id" : "d06-11",
+      "reference" : "How much do I owe today?",
+      "referenceWords" : 6,
+      "segments" : [
+        "How much do I have today?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "$9.50 for the tablets. The drops are covered by his insurance.",
+      "id" : "d06-12",
+      "reference" : "Nine dollars fifty for the tablets. The drops are covered by his insurance.",
+      "referenceWords" : 13,
+      "segments" : [
+        "$9.50 for the tablets.",
+        "The drops are covered by his insurance."
+      ],
+      "wordErrors" : 3
+    },
+    {
+      "hypothesis" : "Does he need to keep the drops in the fridge?",
+      "id" : "d06-13",
+      "reference" : "Okay. Does he need to keep the drops in the fridge?",
+      "referenceWords" : 11,
+      "segments" : [
+        "Does he need to keep the drops in the fridge?"
+      ],
+      "wordErrors" : 1
+    },
+    {
+      "hypothesis" : "Yes, in the fridge months open, and throw them away after four weeks.",
+      "id" : "d06-14",
+      "reference" : "Yes, in the fridge once opened, and throw them away after four weeks.",
+      "referenceWords" : 13,
+      "segments" : [
+        "Yes, in the fridge months open, and throw them away after four weeks."
+      ],
+      "wordErrors" : 2
+    }
+  ],
+  "note" : "Mac recognizer on files, faster than real time; not the iPhone microphone path. Digits vs. number words count as errors, so the WER is an upper bound.",
+  "referenceWords" : 143,
+  "source" : "SYNTHETIC speech (macOS text-to-speech) of data/test_signals/benchmark_v1/tsv/d06.tsv",
+  "wordErrorRate" : 0.13986013986013987,
+  "wordErrors" : 20
+}

@@ -1,7 +1,22 @@
 # Project Handoff — Hearing Sense iOS 2.0
 
-Last updated: 2026-11-08, **Window 10 in progress: alert reliability, acknowledgement and the
+Last updated: 2026-12-13 (release preparation, first paragraph below); before that 2026-11-08, **Window 10 in progress: alert reliability, acknowledgement and the
 remaining device validation**, on `main` (the only branch; Window 9 is complete in its history).
+
+**Release preparation, 2026-12-12/13 (uncommitted; read this first):** the student asked for an
+App Store-ready 2.0. Added: a first-launch guide (`apps/ios/HearingSense/Onboarding/`), the
+in-app download of the Qwen checkpoint (`ModelDelivery`, `SummaryModelController`), a Release
+Info.plist and privacy manifest, the resume rule for interruptions, the `IslandPipeline` fix of
+group B's finding 3, and drafts for the store (`docs/appstore/`). Every decision is in
+`docs/decisions.md`; the inventory and its status table in `docs/RELEASE_INVENTORY.md`; device
+evidence in `results/release_2_0_device/README.md`. Package tests: 857 pass. Open: the team is a
+free Personal Team (no upload possible); the microphone delivered silence while the iPhone was
+driven from the Mac, so no alert and no summary was produced by the release build; `processing`
+background mode (decisions D10); store screenshots. Rules learned: the app must not create a
+`URLSession` or `NWPathMonitor` before the user's Download tap (this iPhone asks about wireless
+data at first network use); a Debug build on the iPhone starts in the locked device test mode
+(synthetic capture) unless launched with `--hs-test-allow microphone,…` and started by a tap; do
+not loop test audio from the Mac's speaker (the student stopped it on 2026-12-13).
 
 Done so far (all 2026-11-08): a device check on the student's iPhone 17 (iPhone18,3, iOS 27.3; the iPhone 18 Pro of Windows 2–9 is no longer used, and the Simulator to use is the iPhone 17) with 12 ESC-50 clips and
 one synthetic-dialog summary (`results/window10_device_check/`); its independent analysis, alerts
@@ -34,8 +49,15 @@ The student saw Got It and Summary cut off at the bottom of the expanded island 
 waiting: the content below the sensor housing exceeded the 160 pt limit, and the timer beside the camera
 wrapped. Fixed in `IslandViews.swift` (details on the centre region's second line, 64 pt centre cap,
 Dynamic Type capped at xLarge, 44 pt one-line timer) with the UI test `IslandWarningLayoutTests` and the
-demo scene `--hs-island-demo alarms`; verified on the iPhone 17 Simulator at the default and xxxLarge
-text sizes and on the iPhone 17 itself, where the UI test runs too (`-destination id=<UDID>`, Apple ID in Xcode; `results/window10_alerts/island_layout/`). C8 passed on the metadata (the warning stayed 14½ min through ordinary sounds until the time limit; a
+demo scene `--hs-island-demo alarms`. That fix was declared verified from element frames and was not: on the iPhone
+the buttons were still cut off, because the system clips expanded content 13 pt inside the island's edge whatever the
+content margins are. Second fix (uncommitted at the time of writing): every expanded state pads its controls and text
+into that mask (`IslandMetrics.controlBottomPadding`, `controlSidePadding`, `headerControlTopPadding`,
+`previewSidePadding`, `previewBottomPadding`; centre cap 52 pt; preview width 324 pt; "Summarizing…" on the Summary
+capsule instead of a row above it). `IslandWarningLayoutTests` now checks screenshot pixels in seven states
+(`--hs-island-conversation` works on top of `--hs-island-demo idle`): 7 of 7 on the iPhone 17 Simulator at the default
+and xLarge text sizes and on the iPhone 17 itself at the default size (`-destination id=<UDID>`, Apple ID in Xcode;
+`results/window10_alerts/island_layout/device_mask_fix_*`). Layout checks of the island must look at pixels. C8 passed on the metadata (the warning stayed 14½ min through ordinary sounds until the time limit; a
 normal-priority warning behind a waiting high one is kept but never shown, an open design question); C7 passed for the Action Button's intent ("Toggle Hearing Sense" run from Spotlight while a warning waited: listening
 stopped, activity ended, nothing left; the button itself was not pressed; `ActionButtonIntentDeviceCheck`). **Next:**
 groups D–F, each only inside a scope the student authorizes. `Package.resolved` of the app project shows an uncommitted local change (the MLX

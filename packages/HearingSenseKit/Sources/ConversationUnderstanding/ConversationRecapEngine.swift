@@ -53,6 +53,12 @@ public protocol ConversationSummarizing: Sendable {
     func rewrite(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft
     func restate(_ statement: String, using engine: SummarizationEngineIdentity?) async throws -> String
     func evidence(for statements: [String], in lines: [String], using engine: SummarizationEngineIdentity?) async throws -> [StatementEvidence]?
+    /// Window 10: one recap sentence for each of `targets` (1-based numbers into `lines`), lines
+    /// whose details the checked recap left out. `lines` are a short excerpt of the transcript
+    /// (each target with the line before it where that helps). Every answer is checked like any
+    /// other statement. In memory only.
+    func complete(lines: [String], targets: [Int]) async throws -> [Int: String]
+    func complete(lines: [String], targets: [Int], using engine: SummarizationEngineIdentity?) async throws -> [Int: String]
 }
 
 extension ConversationSummarizing {
@@ -66,6 +72,11 @@ extension ConversationSummarizing {
     public func restate(_ statement: String) async throws -> String { throw RecapError.restatementUnsupported }
     /// A summarizer that cannot rewrite: the merged addition stands, the outdated statement stays marked.
     public func rewrite(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft { throw RecapError.restatementUnsupported }
+    /// A summarizer that cannot complete: the recap stays as checked.
+    public func complete(lines: [String], targets: [Int]) async throws -> [Int: String] { throw RecapError.restatementUnsupported }
+    public func complete(lines: [String], targets: [Int], using engine: SummarizationEngineIdentity?) async throws -> [Int: String] {
+        try await complete(lines: lines, targets: targets)
+    }
 }
 
 /// A checked recap, ready to show and to save.
@@ -466,6 +477,12 @@ public struct ConversationRecapEngine: Sendable {
         public var maximumSpeakerRestatements = 4
         /// Time for those restatements together.
         public var speakerRestateTimeout: TimeInterval = 10
+        /// Window 10: transcript lines with a time, date, amount, code or name that the checked
+        /// recap left out (`CoverageGaps`), given to the model for one sentence each; the
+        /// answers are checked like the rest of the draft and can only add. 0 turns it off.
+        public var maximumCompletions = 0
+        /// Time for that one request.
+        public var completeTimeout: TimeInterval = 8
         /// A text of which more than this share repeats the transcript word for word is not a
         /// summary and is not shown or saved as one. Chosen on the development scenes, whose
         /// summaries measure 0.13–0.44 (`docs/testing/WINDOW7_ACCEPTANCE_REPORT.md`, section 4).
@@ -668,10 +685,58 @@ public struct ConversationRecapEngine: Sendable {
         let text = DraftText(title: draft.title, summary: draft.summary, keyPoints: draft.keyPoints)
         var output = processor.process(text, transcriptLines: lines, participants: participants)
         SummaryRequest.current?.record(.check, .completed, duration: SummaryRequest.seconds(began.duration(to: .now)))
-        output = await restating(output, engine: draft.engine) { restatements in
-            processor.process(text, transcriptLines: lines, restatements: restatements, participants: participants)
+        let restatements = await restatements(for: output, engine: draft.engine)
+        if !restatements.isEmpty {
+            output = processor.process(text, transcriptLines: lines, restatements: restatements, participants: participants)
+        }
+        if policy.maximumCompletions > 0 {
+            output = await completing(output, text: text, lines: lines, participants: participants, engine: draft.engine,
+                                      restatements: restatements)
         }
         return await verified(output, lines: lines, engine: draft.engine)
+    }
+
+    /// Window 10: details the checked recap left out. `CoverageGaps` finds transcript lines whose
+    /// time, date, amount, code or name no kept statement holds; the model writes one sentence
+    /// for each (shown only those lines and the line each answers); the draft with those
+    /// sentences is checked again from the start. The result is taken only when every statement
+    /// the first check kept is still kept: a completion can add, never take away. Sentences the
+    /// checks remove do not count against the draft (they were not the model's recap).
+    private func completing(_ first: PostprocessingOutput, text: DraftText, lines: [String], participants: Set<String>,
+                            engine: SummarizationEngineIdentity?, restatements: [String: String]) async -> PostprocessingOutput
+    {
+        guard !first.summary.isEmpty, !Task.isCancelled else { return first }
+        let kept = first.summaryStatements + first.keyPoints
+        let gaps = CoverageGaps.find(statements: kept, transcriptLines: lines, participants: participants,
+                                     limit: policy.maximumCompletions)
+        guard !gaps.isEmpty else { return first }
+        // Each gap with its context and the two lines after it, so that the model sees a later
+        // correction ("Oh wait, no, from the 13th") of the detail it is asked about.
+        let ordered = Set(gaps.flatMap { $0.contextLines + [$0.line, $0.line + 1, $0.line + 2] })
+            .filter { lines.indices.contains($0) }.sorted()
+        let excerpt = ordered.map { lines[$0] }
+        let targets = gaps.compactMap { gap in ordered.firstIndex(of: gap.line).map { $0 + 1 } }
+        let began = ContinuousClock.now
+        defer { SummaryRequest.current?.record(.restatement, .completed, duration: SummaryRequest.seconds(began.duration(to: .now))) }
+        guard let answers = try? await withTimeout(seconds: policy.completeTimeout, { [summarizer] in
+            try await summarizer.complete(lines: excerpt, targets: targets, using: engine)
+        }) else { return first }
+        let added = targets.compactMap { answers[$0] }.map { sentence in
+            sentence.last.map { ".!?".contains($0) } == true ? sentence : sentence + "."
+        }
+        guard !added.isEmpty else { return first }
+        var augmented = text
+        augmented.summary = text.summary + " " + added.joined(separator: " ")
+        var second = processor.process(augmented, transcriptLines: lines, restatements: restatements, participants: participants)
+        guard second.summaryStatements.count > first.summaryStatements.count,
+              Set(first.summaryStatements).isSubset(of: Set(second.summaryStatements)), second.keyPoints == first.keyPoints,
+              !second.exceedsPrivacyLimits
+        else { return first }
+        let removedAdditions = max(0, second.removedCount - first.removedCount)
+        second.removedCount -= removedAdditions
+        second.statementCount -= removedAdditions
+        second.corrections += Array(repeating: "completed_detail", count: second.summaryStatements.count - first.summaryStatements.count)
+        return second
     }
 
     /// Copies longer than the kept limit are restated by the model (a few, within a time limit),
@@ -681,10 +746,16 @@ public struct ConversationRecapEngine: Sendable {
     private func restating(_ first: PostprocessingOutput, engine: SummarizationEngineIdentity?, recheck: ([String: String]) -> PostprocessingOutput) async
         -> PostprocessingOutput
     {
+        let restatements = await restatements(for: first, engine: engine)
+        return restatements.isEmpty ? first : recheck(restatements)
+    }
+
+    /// The model's restatements for `first`'s copies and speaker statements (see `restating`).
+    private func restatements(for first: PostprocessingOutput, engine: SummarizationEngineIdentity?) async -> [String: String] {
         let copies = policy.maximumRestatements > 0 ? Array(first.copiedNeedingRestatement.prefix(policy.maximumRestatements)) : []
         let speakers = policy.maximumSpeakerRestatements > 0
             ? Array(first.speakerNeedingRestatement.prefix(policy.maximumSpeakerRestatements)) : []
-        guard !copies.isEmpty || !speakers.isEmpty else { return first }
+        guard !copies.isEmpty || !speakers.isEmpty else { return [:] }
         let began = ContinuousClock.now
         defer { SummaryRequest.current?.record(.restatement, .completed, duration: SummaryRequest.seconds(began.duration(to: .now))) }
         SummaryRequest.current?.record(.restatement)
@@ -706,7 +777,7 @@ public struct ConversationRecapEngine: Sendable {
                 restatements[request.statement] = restated
             }
         }
-        return restatements.isEmpty ? first : recheck(restatements)
+        return restatements
     }
 
     /// One model request for the statements the deterministic grounding left `uncertain`

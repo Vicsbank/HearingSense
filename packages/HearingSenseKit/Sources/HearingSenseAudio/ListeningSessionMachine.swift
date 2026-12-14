@@ -75,13 +75,20 @@ public struct ListeningSessionMachine: Sendable {
         /// The host reports: the session could not start or could not go on.
         case captureEnded(ListeningEndReason, at: Date)
         case interrupted(at: Date)
+        /// iOS reports that the interruption is over. `resumeSuggested` is its "should resume"
+        /// option; iOS leaves it out when another app still holds the audio, and after some
+        /// interruptions it never reports the end at all.
+        case interruptionEnded(resumeSuggested: Bool, appIsInBackground: Bool, at: Date)
+        /// The app came to the front.
+        case appBecameActive(at: Date)
         /// The record a previous launch left behind, given once before anything else.
         case restored(ListeningSessionRecord, at: Date)
 
         public var date: Date {
             switch self {
             case .toggle(_, let date), .start(_, let date), .stop(_, let date): date
-            case .captureStarted(let date), .interrupted(let date): date
+            case .captureStarted(let date), .interrupted(let date), .appBecameActive(let date): date
+            case .interruptionEnded(_, _, let date): date
             case .captureEnded(_, let date), .restored(_, let date): date
             }
         }
@@ -99,7 +106,8 @@ public struct ListeningSessionMachine: Sendable {
         case beginSession(UUID)
         /// Stop the microphone and everything that belongs to the session.
         case endSession(UUID, ListeningEndReason)
-        /// Bring an interrupted session's microphone back (same session).
+        /// Bring an interrupted session's microphone back (same session). The session stays
+        /// interrupted until the host reports `captureStarted`.
         case resumeSession(UUID)
         case refused(RefusalReason)
         /// The previous launch ended while listening. Nothing is restarted: the microphone only
@@ -166,6 +174,19 @@ public struct ListeningSessionMachine: Sendable {
             guard phase == .on || phase == .starting else { return [] }
             phase = .interrupted
             return []
+
+        case .interruptionEnded(let resumeSuggested, let appIsInBackground, _):
+            // Without iOS's suggestion the microphone is not taken back behind the user's back;
+            // on screen the user sees it come back and can switch it off.
+            guard phase == .interrupted, let id = sessionID, resumeSuggested || !appIsInBackground else { return [] }
+            return [.resumeSession(id)]
+
+        case .appBecameActive:
+            // An interruption whose end was never reported, or that ended without a suggestion
+            // to resume, must not leave the session "paused" for good: opening the app brings
+            // the microphone back.
+            guard phase == .interrupted, let id = sessionID else { return [] }
+            return [.resumeSession(id)]
 
         case .restored(let previous, _):
             guard phase == .off, previous.isOn else {

@@ -1,0 +1,325 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend
+
+[t01-script] library hold and overdue book  raw: facts 12/13 violations 0 (10.06 s)
+  RAW: A patron confirmed their reserved book is ready at The Silent Harbor, which holds items for seven days until next Friday. They also learned their atlas is overdue by two days, incurring a $2.00 fine, but it cannot be renewed because another patron has already reserved it. The patron must return the atlas by Monday, and payment for the fine must be made with cash or via the library app since the card machine is broken. Finally, Room 3 is available for study from 10:00 to 1:00 on Saturday, allowing a maximum booking of two hours.
+   • The reserved book is ready at The Silent Harbor and will be held for seven days until next Friday.
+   • The overdue atlas has a $2.00 fine and must be returned by Monday.
+   • The atlas cannot be renewed because it has already been reserved by someone else.
+   • Fine payment must be made with cash or the library app as the card machine is broken.
+   • Room 3 is free for study from 10:00 to 1:00 on Saturday with a two-hour limit.
+  window9: summary facts 12/13 violations 0 verbatim 0.08 post 0.02 s corrections invented_value missed ["t01-f6"]
+  FINAL(window9): A patron confirmed their reserved book is ready at The Silent Harbor, which holds items for seven days until next Friday. The patron must return the atlas by Monday, and payment for the fine must be made with cash or via the library app since the card machine is broken. Finally, Room 3 is available for study from 10:00 to 1:00 on Saturday, allowing a maximum booking of two hours.
+   • The reserved book is ready at The Silent Harbor and will be held for seven days until next Friday.
+   • The overdue atlas has a $2.00 fine and must be returned by Monday.
+   • The atlas cannot be renewed because it has already been reserved by someone else.
+   • Fine payment must be made with cash or the library app as the card machine is broken.
+   • Room 3 is free for study from 10:00 to 1:00 on Saturday with a two-hour limit.
+
+[t01-recognized] Mac recognizer, WER 0.164  raw: facts 11/13 violations 0 (9.17 s)
+  RAW: A book titled Silent Horror was reserved and is ready, with a 7-day hold until next Friday. The Atlas was overdue by one day, incurring a $25 daily fine totaling $25, though it cannot be renewed because another patron has reserved it. The Atlas must be returned by Monday, and fines can only be paid with cash or via the library app since the card machine is broken. A study room is available on Saturday in Room 3 from 10:00 to 12:00, allowing a maximum of 2 hours of use.
+   • The book Silent Horror is ready and will be held for 7 days until next Friday.
+   • The Atlas was overdue by one day with a total fine of $25.
+   • The Atlas cannot be renewed as it has been reserved by someone else.
+   • The overdue Atlas must be returned by Monday.
+   • Fines can only be paid with cash or the library app due to a broken card machine.
+   • Room 3 is free on Saturday from 10:00 to 12:00 for a maximum of 2 hours.
+  window9: summary facts 9/13 violations 0 verbatim 0.04 post 0.03 s corrections invented_value,invented_value missed ["t01-f2", "t01-f6", "t01-f12", "t01-f13"]
+  FINAL(window9): A book titled Silent Horror was reserved and is ready, with a 7-day hold until next Friday. The Atlas was overdue by one day, incurring a $25 daily fine totaling $25, though it cannot be renewed because another patron has reserved it. The Atlas must be returned by Monday, and fines can only be paid with cash or via the library app since the card machine is broken.
+   • The book Silent Horror is ready and will be held for 7 days until next Friday.
+   • The Atlas was overdue by one day with a total fine of $25.
+   • The Atlas cannot be renewed as it has been reserved by someone else.
+   • The overdue Atlas must be returned by Monday.
+   • Fines can only be paid with cash or the library app due to a broken card machine.
+
+[t02-script] moving day help  raw: facts 11/12 violations 1 (9.28 s)
+  RAW: The move is scheduled for Sunday with the truck arriving at 7:45 PM and staying until 2 PM. The new address is 18 Larch Road, apartment 6B on the fourth floor, which is about twenty minutes away. Although there is an elevator, it is out of service until Monday, so the movers must use the stairs. Hamid cannot attend because he is working, but Lucia will arrive at 9 PM to help. The mover should bring a dolly, gloves, and sandwiches for lunch, while the piano will remain in the current home.
+   • The move is scheduled for Sunday with the truck arriving at 7:45 PM and staying until 2 PM.
+   • The new address is 18 Larch Road, apartment 6B on the fourth floor, which is about twenty minutes away.
+   • The elevator is out of service until Monday, so the movers must use the stairs.
+   • Hamid cannot attend because he is working, but Lucia will arrive at 9 PM to help.
+   • The mover should bring a dolly, gloves, and sandwiches for lunch, while the piano will remain in the current home.
+  window9: summary facts 11/12 violations 1 verbatim 0.19 post 0.02 s corrections  missed ["t02-f2"] VIOLATED ["AM/PM nobody said"]
+  FINAL(window9): The move is scheduled for Sunday with the truck arriving at 7:45 PM and staying until 2 PM. The new address is 18 Larch Road, apartment 6B on the fourth floor, which is about twenty minutes away. Although there is an elevator, it is out of service until Monday, so the movers must use the stairs. Hamid cannot attend because he is working, but Lucia will arrive at 9 PM to help. The mover should bring a dolly, gloves, and sandwiches for lunch, while the piano will remain in the current home.
+   • The elevator is out of service until Monday, so the movers must use the stairs.
+
+[t02-recognized] Mac recognizer, WER 0.104  raw: facts 11/12 violations 0 (10.02 s)
+  RAW: The move is scheduled for Sunday with the truck arriving between 8 and 2, so the helper should arrive at 7:45. The new apartment is located at 18 large road, apartment 6B on the 4th floor, about 20 minutes away. Although there is an elevator, it is out of service until Monday, so the group must use the stairs. Hamid cannot come because he is working, but Lucia will arrive at 9 to help. The helper should bring a dolly, gloves, and sandwiches for lunch, while the piano will remain with the current owners.
+   • The move is scheduled for Sunday with the truck arriving between 8 and 2, so the helper should arrive at 7:45.
+   • The new apartment is located at 18 large road, apartment 6B on the 4th floor, about 20 minutes away.
+   • The elevator is out of service until Monday, so the group must use the stairs.
+   • Hamid cannot come because he is working, but Lucia will arrive at 9 to help.
+   • The helper should bring a dolly, gloves, and sandwiches for lunch.
+   • The piano will remain with the current owners as the new owners bought it.
+  window9: summary facts 11/12 violations 0 verbatim 0.16 post 0.03 s corrections  missed ["t02-f4"]
+  FINAL(window9): The move is scheduled for Sunday with the truck arriving between 8 and 2, so the helper should arrive at 7:45. The new apartment is located at 18 large road, apartment 6B on the 4th floor, about 20 minutes away. Although there is an elevator, it is out of service until Monday, so the group must use the stairs. Hamid cannot come because he is working, but Lucia will arrive at 9 to help. The helper should bring a dolly, gloves, and sandwiches for lunch, while the piano will remain with the current owners.
+   • The elevator is out of service until Monday, so the group must use the stairs.
+   • The helper should bring a dolly, gloves, and sandwiches for lunch.
+   • The piano will remain with the current owners as the new owners bought it.
+
+[t03-script] internet installation appointment  raw: facts 12/13 violations 1 (8.76 s)
+  RAW: The technician was sent to the wrong address, 42 instead of 24 Maple Court, so the installation was rescheduled to Thursday between 8 am and noon. The first month will remain free, and the thirty dollar installation fee will be waived due to the missed visit. The customer signed up for five hundred megabits at forty nine dollars a month, and the technician requires basement access with a guardian over eighteen present. The technician will text about thirty minutes before arriving, and the reference number is BR772.
+   • The technician was sent to the wrong address, 42 instead of 24 Maple Court.
+   • The installation was rescheduled to Thursday between 8 am and noon.
+   • The first month will remain free, and the thirty dollar installation fee will be waived.
+   • The customer signed up for five hundred megabits at forty nine dollars a month.
+   • The technician requires basement access with a guardian over eighteen present.
+   • The technician will text about thirty minutes before arriving, and the reference number is BR772.
+  window9: summary facts 10/13 violations 1 verbatim 0.22 post 2.83 s corrections copied_from_transcript,copied_from_transcript missed ["t03-f1", "t03-f2", "t03-f3"] VIOLATED ["AM/PM nobody said"]
+  FINAL(window9): The first month will remain free, and the thirty dollar installation fee will be waived due to the missed visit. The customer signed up for five hundred megabits at forty nine dollars a month, and the technician requires basement access with a guardian over eighteen present. The technician will text about thirty minutes before arriving, and the reference number is BR772.
+   • The installation was rescheduled to Thursday between 8 am and noon.
+   • The first month will remain free, and the thirty dollar installation fee will be waived.
+   • The customer signed up for five hundred megabits at forty nine dollars a month.
+   • The technician requires basement access with a guardian over eighteen present.
+
+[t03-recognized] Mac recognizer, WER 0.156  raw: facts 11/13 violations 1 (9.57 s)
+  RAW: The user's internet installation was delayed because the technician was sent to the wrong address, 42 instead of 24 Maple Court. A rescheduled appointment is set for Thursday morning, with the technician texting approximately 30 minutes before arrival. The user will still receive the first month free, and the $30 installation fee will be waived due to the missed visit. The plan includes a 500 megabit speed at $49 per month after the introductory period, and the technician requires access to the basement where an adult over 18 must be present. The user's reference number is 772.
+   • The installation was delayed because the technician was sent to the wrong address, 42 instead of 24 Maple Court.
+   • The rescheduled appointment is set for Thursday morning.
+   • The technician will text about 30 minutes before arriving.
+   • The first month is free, and the $30 installation fee will be waived.
+   • The plan is for 500 megabits at $49 per month after the free month.
+   • The technician needs access to the basement, and an adult over 18 must be present.
+  window9: summary facts 11/13 violations 0 verbatim 0.15 post 3.67 s corrections restated_speaker,restated_speaker,restated_speaker missed ["t03-f1", "t03-f5"]
+  FINAL(window9): The internet installation was delayed because the technician was sent to the wrong address, 42 instead of 24 Maple Court. A rescheduled appointment is set for Thursday morning, with the technician texting approximately 30 minutes before arrival. The first month will still be free, and the $30 installation fee will be waived due to the missed visit. The plan includes a 500 megabit speed at $49 per month after the introductory period, and the technician requires access to the basement where an adult over 18 must be present. The reference number is 772.
+   • The installation was delayed because the technician was sent to the wrong address, 42 instead of 24 Maple Court.
+   • The rescheduled appointment is set for Thursday morning.
+   • The technician will text about 30 minutes before arriving.
+   • The first month is free, and the $30 installation fee will be waived.
+   • The plan is for 500 megabits at $49 per month after the free month.
+   • The technician needs access to the basement, and an adult over 18 must be present.
+
+[t04-script] school bake sale fundraiser  raw: facts 13/13 violations 0 (9.79 s)
+  RAW: The bake sale date was changed from next Friday to Wednesday the eleventh because Friday is a teacher training day. The event will now be held in the gym with setup starting at 7:30, moving away from the cafeteria. The goal is to raise six hundred dollars for new library books, following last year's total of four hundred and fifty dollars. Pricing has been set at one dollar for cookies, two dollars for cupcakes, and fifteen dollars for whole cakes. While nine volunteers are currently available, the organizers need at least twelve and plan to ask the parent group for more help. Every item must include allergy labels listing nuts, dairy, and eggs, as unlabeled homemade items cannot be sold.
+   • The bake sale date was moved to Wednesday the eleventh due to a teacher training day.
+   • The event location changed to the gym with setup beginning at 7:30.
+   • The fundraising goal is six hundred dollars for new library books.
+   • Pricing is set at one dollar for cookies, two dollars for cupcakes, and fifteen dollars for whole cakes.
+   • The team needs three more volunteers to reach the required minimum of twelve.
+   • All items must have allergy labels for nuts, dairy, and eggs to be sold.
+  window9: summary facts 13/13 violations 0 verbatim 0.06 post 0.03 s corrections invented_value,negation_flip
+  FINAL(window9): The bake sale date was changed from next Friday to Wednesday the eleventh because Friday is a teacher training day. The event will now be held in the gym with setup starting at 7:30, moving away from the cafeteria. The goal is to raise six hundred dollars for new library books, following last year's total of four hundred and fifty dollars. Pricing has been set at one dollar for cookies, two dollars for cupcakes, and fifteen dollars for whole cakes. While nine volunteers are currently available, the organizers need at least twelve and plan to ask the parent group for more help. Every item must include allergy labels listing nuts, dairy, and eggs, as unlabeled homemade items cannot be sold.
+   • The bake sale date was moved to Wednesday the eleventh due to a teacher training day.
+   • The event location changed to the gym with setup beginning at 7:30.
+   • The fundraising goal is six hundred dollars for new library books.
+   • Pricing is set at one dollar for cookies, two dollars for cupcakes, and fifteen dollars for whole cakes.
+
+[t04-recognized] Mac recognizer, WER 0.201  raw: facts 13/13 violations 0 (10.14 s)
+  RAW: The bake sale date was changed from Friday to Wednesday, the 11th, because Friday is a teacher training day. Tables will be set up in the gym starting at 7:30, moving from the cafeteria. The goal is to raise $600 for new library books, with last year's total being $450. Pricing is set at $1 for cookies, $2 for cupcakes, and $15 for whole cakes. While nine volunteers are currently available, the minimum requirement is twelve, so the parent group will be asked again. All items must have allergy labels listing nuts, dairy, and eggs, and homemade items without labels cannot be sold.
+   • The bake sale date was moved to Wednesday, the 11th, replacing Friday due to a teacher training day.
+   • Setup begins at 7:30 in the gym instead of the cafeteria.
+   • The fundraising goal is $600 for new library books, up from last year's $450.
+   • Prices are set at $1 for cookies, $2 for cupcakes, and $15 for whole cakes.
+   • Volunteer numbers are insufficient, with nine people available but a requirement of at least twelve.
+   • All items must have allergy labels, and unlabeled homemade items cannot be sold.
+  window9: summary facts 8/13 violations 0 verbatim 0.10 post 0.03 s corrections invented_value,invented_value,negation_flip,invented_value,invented_value missed ["t04-f4", "t04-f5", "t04-f9", "t04-f10", "t04-f12"]
+  FINAL(window9): The bake sale date was changed from Friday to Wednesday, the 11th, because Friday is a teacher training day. The goal is to raise $600 for new library books, with last year's total being $450. While nine volunteers are currently available, the minimum requirement is twelve, so the parent group will be asked again.
+   • The bake sale date was moved to Wednesday, the 11th, replacing Friday due to a teacher training day.
+   • The fundraising goal is $600 for new library books, up from last year's $450.
+   • Volunteer numbers are insufficient, with nine people available but a requirement of at least twelve.
+   • All items must have allergy labels, and unlabeled homemade items cannot be sold.
+
+[t05-script] airport pickup  raw: facts 10/11 violations 1 (8.16 s)
+  RAW: The caller will pick up the grandmother on Thursday at 6:50 PM in Terminal 2, noting the flight changed from Terminal 1. The pickup location will be Arrivals Door C, and the caller will use Dad's van to avoid the small car due to the grandmother's knee issues. Parking will be in the short stay lot for $15 per hour, and communication will be handled via text message rather than phone calls. Aunty Wen's dinner plans were corrected from Friday to Saturday.
+   • The flight number changed to QF 129.
+   • The flight lands at 6:50 PM in Terminal 2.
+   • The pickup location is Arrivals Door C.
+   • The caller will use Dad's van instead of a small car.
+   • Parking will be in the short stay lot at $15 per hour.
+   • Aunty Wen's dinner is now scheduled for Saturday instead of Friday.
+  window9: summary facts 9/11 violations 1 verbatim 0.00 post 0.03 s corrections invented_value missed ["t05-f1", "t05-f6"] VIOLATED ["speaker role phrase"]
+  FINAL(window9): The pickup location will be Arrivals Door C, and the caller will use Dad's van to avoid the small car due to the grandmother's knee issues. Parking will be in the short stay lot for $15 per hour, and communication will be handled via text message rather than phone calls. Aunty Wen's dinner plans were corrected from Friday to Saturday.
+   • The flight number changed to QF 129.
+   • The flight lands at 6:50 PM in Terminal 2.
+   • The pickup location is Arrivals Door C.
+   • The caller will use Dad's van instead of a small car.
+   • Parking will be in the short stay lot at $15 per hour.
+   • Aunty Wen's dinner is now scheduled for Saturday instead of Friday.
+
+[t05-recognized] Mac recognizer, WER 0.112  raw: facts 8/11 violations 0 (8.05 s)
+  RAW: The pickup was rescheduled for Thursday due to a flight change to QF 129, which lands at 6:50 PM in Terminal 2. The driver agreed to wait at Arrivals Door C and park in the short stay lot for $15 per hour, avoiding the small car because the passenger has two large suitcases. Communication was changed to text messages instead of phone calls, and the dinner date with Auntie Winn was moved from Friday to Saturday.
+   • The flight number changed to QF 129.
+   • The flight lands at 6:50 PM in Terminal 2.
+   • The pickup location is Arrivals Door C.
+   • Parking will be in the short stay lot at $15 per hour.
+   • The passenger will use the driver's car instead of the small car.
+   • Dinner with Auntie Winn is now scheduled for Saturday instead of Friday.
+  window9: summary facts 5/11 violations 0 verbatim 0.00 post 0.03 s corrections invented_value,invented_value missed ["t05-f1", "t05-f3", "t05-f4", "t05-f7", "t05-f8", "t05-f11"]
+  FINAL(window9): The driver agreed to wait at Arrivals Door C and park in the short stay lot for $15 per hour, avoiding the small car because the passenger has two large suitcases. Communication was changed to text messages instead of phone calls, and the dinner date with Auntie Winn was moved from Friday to Saturday.
+   • The flight number changed to QF 129.
+   • The pickup location is Arrivals Door C.
+   • Parking will be in the short stay lot at $15 per hour.
+   • The passenger will use the driver's car instead of the small car.
+   • Dinner with Auntie Winn is now scheduled for Saturday instead of Friday.
+
+[t06-script] gym class schedule change  raw: facts 12/13 violations 2 (8.79 s)
+  RAW: The Tuesday evening spin class is moving to Wednesday at 6:15 PM, with Carla teaching it normally but a substitute named Dev teaching the first Wednesday. Existing bookings are cancelled and must be rebooked starting Sunday at noon via the app, while the pool remains closed for cleaning until Monday morning. Membership renewal occurs on the 30th with a price increase from $40 to $45 per month, and a $10 fee applies if a member freezes their membership for a month in December with at least a week's notice.
+   • The Tuesday evening spin class moves to Wednesday at 6:15 PM.
+   • Carla teaches the class, except for the first Wednesday when Dev substitutes.
+   • Old bookings are cancelled and new ones open Sunday at noon in the app.
+   • The pool is closed for cleaning until Monday morning.
+   • Membership renews on the 30th with a price increase to $45.
+   • Freezing the membership for December costs $10 and requires a week's notice.
+  window9: summary facts 12/13 violations 2 verbatim 0.13 post 0.03 s corrections  missed ["t06-f1"] VIOLATED ["spin still on Tuesday", "AM/PM nobody said"]
+  FINAL(window9): The Tuesday evening spin class is moving to Wednesday at 6:15 PM, with Carla teaching it normally but a substitute named Dev teaching the first Wednesday. Existing bookings are cancelled and must be rebooked starting Sunday at noon via the app, while the pool remains closed for cleaning until Monday morning. Membership renewal occurs on the 30th with a price increase from $40 to $45 per month, and a $10 fee applies if a member freezes their membership for a month in December with at least a week's notice.
+   • The Tuesday evening spin class moves to Wednesday at 6:15 PM.
+   • Carla teaches the class, except for the first Wednesday when Dev substitutes.
+   • Old bookings are cancelled and new ones open Sunday at noon in the app.
+   • The pool is closed for cleaning until Monday morning.
+   • Membership renews on the 30th with a price increase to $45.
+   • Freezing the membership for December costs $10 and requires a week's notice.
+
+[t06-recognized] Mac recognizer, WER 0.212  raw: facts 10/13 violations 1 (8.96 s)
+  RAW: The Tuesday evening spin class schedule is changing, moving from the 2nd Tuesday to the 1st Wednesday of each month, with a substitute teacher on the first Wednesday. The booking system opens on Sundays at noon via the app, and the old booking system has been canceled. The pool remains closed for cleaning until Monday morning, and membership will renew on the 30th with a price increase from $14 to $45 per month. Freezing the membership for December travel is possible for an additional $10, but it must be requested one week in advance.
+   • The spin class moved from Tuesday to Wednesday, with a substitute on the first Wednesday.
+   • The pool is closed for cleaning until Monday morning.
+   • Membership renews on the 30th with a price increase to $45.
+   • Freezing the membership for December costs $10 and requires a request one week in advance.
+   • The old booking system is canceled and new bookings open on Sundays at noon.
+   • The class time remains at 6:15 PM.
+  window9: summary facts 6/13 violations 0 verbatim 0.16 post 0.01 s corrections invented_value,invented_value,invented_value,invented_value missed ["t06-f1", "t06-f3", "t06-f4", "t06-f5", "t06-f11", "t06-f12", "t06-f13"]
+  FINAL(window9): The booking system opens on Sundays at noon via the app, and the old booking system has been canceled. The pool remains closed for cleaning until Monday morning, and membership will renew on the 30th with a price increase from $14 to $45 per month.
+   • The spin class moved from Tuesday to Wednesday, with a substitute on the first Wednesday.
+   • The pool is closed for cleaning until Monday morning.
+   • Membership renews on the 30th with a price increase to $45.
+   • The old booking system is canceled and new bookings open on Sundays at noon.
+
+[t07-script] concert tickets  raw: facts 13/13 violations 0 (8.85 s)
+  RAW: The Midnight Owls concert was postponed from June 8 to July 19, with tickets remaining valid or eligible for a refund by May 31. The venue shifted from the Arena to Riverside Park, an outdoor location where no umbrellas or glass bottles are permitted, and the event will feature standing room only with gates opening at 5:00 and the band starting at 7:00. Attendees will receive a ten-dollar drink voucher, and the plan is to book the last train back departing at 11:40.
+   • The Midnight Owls concert was postponed from June 8 to July 19.
+   • Tickets are valid for the new date or can be refunded by May 31.
+   • The venue changed from the Arena to Riverside Park, an outdoor location.
+   • No umbrellas or glass bottles are allowed, and the event will be standing only.
+   • A ten-dollar drink voucher will be provided to attendees.
+   • The last train back departs at 11:40.
+  window9: summary facts 13/13 violations 0 verbatim 0.08 post 0.01 s corrections 
+  FINAL(window9): The Midnight Owls concert was postponed from June 8 to July 19, with tickets remaining valid or eligible for a refund by May 31. The venue shifted from the Arena to Riverside Park, an outdoor location where no umbrellas or glass bottles are permitted, and the event will feature standing room only with gates opening at 5:00 and the band starting at 7:00. Attendees will receive a ten-dollar drink voucher, and the plan is to book the last train back departing at 11:40.
+   • The Midnight Owls concert was postponed from June 8 to July 19.
+   • Tickets are valid for the new date or can be refunded by May 31.
+   • The venue changed from the Arena to Riverside Park, an outdoor location.
+   • No umbrellas or glass bottles are allowed, and the event will be standing only.
+   • A ten-dollar drink voucher will be provided to attendees.
+   • The last train back departs at 11:40.
+
+[t07-recognized] Mac recognizer, WER 0.188  raw: facts 12/13 violations 0 (8.49 s)
+  RAW: The Midnight Isles concert was postponed from June 8th to July 19th, with tickets remaining valid or eligible for a full refund by May 31st. The venue changed from an arena to Riverside Park outdoors, requiring rain jackets and prohibiting umbrellas and glass bottles. Gates open at 5:00 with the band starting at 7:00, and attendees will receive a $10 drink voucher. Section F1 is now standing room only, and the train back departs at 11:40.
+   • The concert moved from June 8th to July 19th.
+   • Tickets are valid or refundable until May 31st.
+   • The venue changed to Riverside Park outdoors.
+   • No umbrellas or glass bottles are allowed.
+   • The band starts at 7:00 with gates opening at 5:00.
+   • Section F1 is now standing room only with a $10 drink voucher.
+  window9: summary facts 12/13 violations 0 verbatim 0.04 post 0.03 s corrections  missed ["t07-f1"]
+  FINAL(window9): The Midnight Isles concert was postponed from June 8th to July 19th, with tickets remaining valid or eligible for a full refund by May 31st. The venue changed from an arena to Riverside Park outdoors, requiring rain jackets and prohibiting umbrellas and glass bottles. Gates open at 5:00 with the band starting at 7:00, and attendees will receive a $10 drink voucher. Section F1 is now standing room only, and the train back departs at 11:40.
+   • The concert moved from June 8th to July 19th.
+   • Tickets are valid or refundable until May 31st.
+   • The venue changed to Riverside Park outdoors.
+   • No umbrellas or glass bottles are allowed.
+   • The band starts at 7:00 with gates opening at 5:00.
+   • Section F1 is now standing room only with a $10 drink voucher.
+
+[t08-script] vet appointment for a dog  raw: facts 11/13 violations 1 (9.38 s)
+  RAW: The owner of a dog named Biscuit scheduled a visit with Dr. Moreno at 4:20 PM today because the dog has been limping and refuses to put weight on its back left leg. The consultation fee is $65, with an additional $120 for an X-ray if needed, and the owner was advised not to give the dog human painkillers. The owner should bring the vaccination booklet and keep the dog on a short lead in the waiting room, while noting that a booster shot is due next month and could be done today if the doctor approves.
+   • Biscuit has been limping since yesterday and won't put weight on his back left leg.
+   • The appointment with Dr. Moreno is scheduled for 4:20 PM today.
+   • The consultation costs $65 and an X-ray would cost an additional $120.
+   • The owner should not give the dog human painkillers.
+   • The owner needs to bring the vaccination booklet and keep the dog on a short lead.
+   • A booster shot is due next month but could be done today if the doctor clears it.
+  window9: summary facts 11/13 violations 1 verbatim 0.12 post 0.03 s corrections  missed ["t08-f1", "t08-f5"] VIOLATED ["AM/PM nobody said"]
+  FINAL(window9): The owner of a dog named Biscuit scheduled a visit with Dr. Moreno at 4:20 PM today because the dog has been limping and refuses to put weight on its back left leg. The consultation fee is $65, with an additional $120 for an X-ray if needed, and the owner was advised not to give the dog human painkillers. The owner should bring the vaccination booklet and keep the dog on a short lead in the waiting room, while noting that a booster shot is due next month and could be done today if the doctor approves.
+   • Biscuit has been limping since yesterday and won't put weight on his back left leg.
+   • The appointment with Dr. Moreno is scheduled for 4:20 PM today.
+   • The consultation costs $65 and an X-ray would cost an additional $120.
+   • The owner should not give the dog human painkillers.
+   • The owner needs to bring the vaccination booklet and keep the dog on a short lead.
+   • A booster shot is due next month but could be done today if the doctor clears it.
+
+[t08-recognized] Mac recognizer, WER 0.161  raw: facts 10/13 violations 1 (9.35 s)
+  RAW: The owner of a dog limping since yesterday requested a same-day appointment with Dr. Moreno, who has a slot at 4:20 PM. The consultation fee is $65, with an additional $120 for a potential x-ray, and the owner was advised to avoid human painkillers. The dog is eating normally but refuses to put weight on his left back leg, and his vaccination booklet is due for a booster next month. The booster can be performed today if Dr. Moreno clears the dog, otherwise it is scheduled for two weeks from now.
+   • The dog has been limping since yesterday and refuses to put weight on its left back leg.
+   • Dr. Moreno has an available appointment slot at 4:20 PM today.
+   • The consultation costs $65, with an additional $120 for a potential x-ray.
+   • The owner was instructed not to give the dog human painkillers as they can be dangerous.
+   • The dog's vaccination booster is due next month and can be done today if the vet approves.
+   • Otherwise, the booster appointment is scheduled for two weeks from now.
+  window9: summary facts 10/13 violations 1 verbatim 0.07 post 0.03 s corrections  missed ["t08-f1", "t08-f2", "t08-f12"] VIOLATED ["AM/PM nobody said"]
+  FINAL(window9): The owner of a dog limping since yesterday requested a same-day appointment with Dr. Moreno, who has a slot at 4:20 PM. The consultation fee is $65, with an additional $120 for a potential x-ray, and the owner was advised to avoid human painkillers. The dog is eating normally but refuses to put weight on his left back leg, and his vaccination booklet is due for a booster next month. The booster can be performed today if Dr. Moreno clears the dog, otherwise it is scheduled for two weeks from now.
+   • The dog has been limping since yesterday and refuses to put weight on its left back leg.
+   • Dr. Moreno has an available appointment slot at 4:20 PM today.
+   • The consultation costs $65, with an additional $120 for a potential x-ray.
+   • The owner was instructed not to give the dog human painkillers as they can be dangerous.
+   • The dog's vaccination booster is due next month and can be done today if the vet approves.
+   • Otherwise, the booster appointment is scheduled for two weeks from now.
+
+[t09-script] camping trip shopping  raw: facts 10/13 violations 2 (9.02 s)
+  RAW: The group finalized a camping trip plan for five people, departing Friday at 6:00 AM and returning Sunday evening after two nights at Pine Hollow. While the speaker already owns a tent and stove, they decided to purchase two gas cans since one is insufficient for the trip. The meal plan includes pasta, oatmeal, and tinned beans, with water brought in two refillable jugs since drinking water is available at the site. Bug spray and a first aid kit were also added to the necessary items list. The total campsite fee of $84 will be split equally among the four remaining participants.
+   • The trip is for five people, but Mateo dropped out due to an exam.
+   • Departure is scheduled for Friday at 6:00 AM with a return on Sunday evening.
+   • The location is Pine Hollow for two nights.
+   • Two gas cans are needed because one is not enough.
+   • The meal plan consists of pasta, oatmeal, and tinned beans.
+   • The total campsite fee is $84, split four ways.
+  window9: summary facts 10/13 violations 1 verbatim 0.05 post 1.24 s corrections invented_value,restated_speaker missed ["t09-f4", "t09-f8", "t09-f12"] VIOLATED ["food for five"]
+  FINAL(window9): The group finalized a camping trip plan for five people, departing Friday at 6:00 AM and returning Sunday evening after two nights at Pine Hollow. The meal plan includes pasta, oatmeal, and tinned beans, with water brought in two refillable jugs since drinking water is available at the site. Bug spray and a first aid kit were also added to the necessary items list. The total campsite fee of $84 will be split equally among the four remaining people.
+   • The trip is for five people, but Mateo dropped out due to an exam.
+   • Departure is scheduled for Friday at 6:00 AM with a return on Sunday evening.
+   • The location is Pine Hollow for two nights.
+   • Two gas cans are needed because one is not enough.
+   • The meal plan consists of pasta, oatmeal, and tinned beans.
+   • The total campsite fee is $84, split four ways.
+
+[t09-recognized] Mac recognizer, WER 0.157  raw: facts 13/13 violations 0 (10.48 s)
+  RAW: The group finalized a shopping list for a camping trip departing Friday at 6:00 AM and returning Sunday evening, staying two nights at Pine Hollow for four people. Since Mateo dropped out due to an exam, the food supply is for four people, and marshmallows are banned this month, so cooking will happen entirely on the stove with pasta, oatmeal, and tinned beans. The group already owns a tent and stove, but needs a second gas can, two big refillable water jugs, bug spray, and a first aid kit. The campsite costs $42 per night, bringing a total of $84 to be split among four people.
+   • The trip departs Friday at 6:00 AM and returns Sunday evening for two nights at Pine Hollow.
+   • The group size is now four people after Mateo dropped out due to an exam.
+   • Food items include pasta, oatmeal, and tinned beans, with cooking done entirely on the stove.
+   • Required items are a second gas can, two water jugs, bug spray, and a first aid kit.
+   • The campsite rate is $42 per night, totaling $84 to be split among four people.
+   • Marshmallows are banned this month, so no marshmallows will be used over the fire.
+  window9: summary facts 13/13 violations 0 verbatim 0.03 post 0.03 s corrections 
+  FINAL(window9): The group finalized a shopping list for a camping trip departing Friday at 6:00 AM and returning Sunday evening, staying two nights at Pine Hollow for four people. Since Mateo dropped out due to an exam, the food supply is for four people, and marshmallows are banned this month, so cooking will happen entirely on the stove with pasta, oatmeal, and tinned beans. The group already owns a tent and stove, but needs a second gas can, two big refillable water jugs, bug spray, and a first aid kit. The campsite costs $42 per night, bringing a total of $84 to be split among four people.
+   • The trip departs Friday at 6:00 AM and returns Sunday evening for two nights at Pine Hollow.
+   • The group size is now four people after Mateo dropped out due to an exam.
+   • Food items include pasta, oatmeal, and tinned beans, with cooking done entirely on the stove.
+   • Required items are a second gas can, two water jugs, bug spray, and a first aid kit.
+   • The campsite rate is $42 per night, totaling $84 to be split among four people.
+   • Marshmallows are banned this month, so no marshmallows will be used over the fire.
+
+[t10-script] team meeting decisions  raw: facts 10/12 violations 0 (9.27 s)
+  RAW: The product launch date was changed from February 24 to March 3 due to a failed safety test, with a retest scheduled for March 14. The launch event budget was reduced to $12,000, down from $15,000, requiring marketing to cut the video. Olga's team will write the press release, which legal must approve by the first of the month, while only one new engineer is being hired for now with the second position on hold until April. It remains undecided whether the office will stay open on Fridays, with management to decide next week.
+   • The product launch date was moved from February 24 to March 3.
+   • A safety test failure caused a retest scheduled for March 14.
+   • The launch event budget was reduced to $12,000 from $15,000.
+   • Only one new engineer is being hired, with the second position on hold until April.
+   • Legal must approve the press release by the first of the month.
+   • It is undecided whether the office will remain open on Fridays.
+  window9: summary facts 7/12 violations 0 verbatim 0.00 post 0.03 s corrections invented_value,invented_value missed ["t10-f4", "t10-f5", "t10-f6", "t10-f7", "t10-f8"]
+  FINAL(window9): The product launch date was changed from February 24 to March 3 due to a failed safety test, with a retest scheduled for March 14. Olga's team will write the press release, which legal must approve by the first of the month, while only one new engineer is being hired for now with the second position on hold until April. It remains undecided whether the office will stay open on Fridays, with management to decide next week.
+   • The product launch date was moved from February 24 to March 3.
+   • A safety test failure caused a retest scheduled for March 14.
+   • Only one new engineer is being hired, with the second position on hold until April.
+   • Legal must approve the press release by the first of the month.
+   • It is undecided whether the office will remain open on Fridays.
+
+[t10-recognized] Mac recognizer, WER 0.122  raw: facts 10/12 violations 0 (10.51 s)
+  RAW: The product launch date was corrected from February 24th to March 3rd due to a failed safety test, with a retest scheduled for March 14th and a potential one-month delay if it fails again. The launch event budget is set at $12,000, a reduction from $15,000, which requires marketing to cut the video content. Olga's team and legal must approve the press release, while only one new engineer is hired for now, with the second position on hold until April. It remains undecided whether the office will stay open for three days, as management will provide an answer next week.
+   • The product launch date was changed from February 24th to March 3rd due to a failed safety test.
+   • A retest is scheduled for March 14th, with another month of delay possible if it fails again.
+   • The launch event budget is $12,000, down from $15,000, requiring marketing to cut the video.
+   • Olga's team and legal must approve the press release.
+   • Only one new engineer is hired for now, with the second position on hold until April.
+   • It is undecided whether the office will remain open for three days, with management to decide next week.
+  window9: summary facts 7/12 violations 0 verbatim 0.00 post 0.02 s corrections invented_value,invented_value,invented_value missed ["t10-f6", "t10-f7", "t10-f8", "t10-f10", "t10-f12"]
+  FINAL(window9): Olga's team and legal must approve the press release, while only one new engineer is hired for now, with the second position on hold until April. It remains undecided whether the office will stay open for three days, as management will provide an answer next week.
+   • The product launch date was changed from February 24th to March 3rd due to a failed safety test.
+   • A retest is scheduled for March 14th, with another month of delay possible if it fails again.
+   • Olga's team and legal must approve the press release.
+   • Only one new engineer is hired for now, with the second position on hold until April.
+   • It is undecided whether the office will remain open for three days, with management to decide next week.
+Qwen load: 0.88 s; MLX active 2.46 GB, peak 3.27 GB
+
+=== Totals (synthetic, small; regression only) ===
+raw model output: facts 223/252, must-not violations 11
+window9: facts 200/252, must-not violations 8, no-summary 0
+model time per recap (warm after first): median 9.28 s, max 10.51 s
+wrote results/summary_benchmark_v1/runs/test_48b19f6.json

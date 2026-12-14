@@ -7,6 +7,8 @@ public struct SummarizationEngineIdentity: Hashable, Sendable, Codable {
     public enum Kind: String, Hashable, Sendable, Codable {
         case qwen
         case appleFoundationModels
+        /// A model behind an HTTP API (cloud or the user's own server): off-device, opt-in only.
+        case remoteAPI
     }
 
     public var kind: Kind
@@ -36,6 +38,7 @@ public struct SummarizationEngineIdentity: Hashable, Sendable, Codable {
         switch kind {
         case .qwen: "Qwen (\(modelID.split(separator: "/").last.map(String.init) ?? modelID))"
         case .appleFoundationModels: "Apple on-device model"
+        case .remoteAPI: "Server (\(modelID))"
         }
     }
 
@@ -161,6 +164,12 @@ public actor SummarizationCoordinator: ConversationSummarizing {
         let engine = engine(for: identity)
         guard isForeground else { throw CancellationError() }
         return try await gate.perform { try await engine.restate(statement) }
+    }
+
+    public func complete(lines: [String], targets: [Int], using identity: SummarizationEngineIdentity?) async throws -> [Int: String] {
+        let engine = engine(for: identity)
+        guard isForeground else { throw CancellationError() }
+        return try await gate.perform { try await engine.complete(lines: lines, targets: targets) }
     }
 
     public func evidence(for statements: [String], in lines: [String], using identity: SummarizationEngineIdentity?) async throws -> [StatementEvidence]? {

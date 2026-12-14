@@ -519,10 +519,11 @@ struct ConversationPrivacyView: View {
                 LabeledContent("Sound recognition", value: controller.state.isCapturing ? "On" : "Off")
                 Toggle("Transcribe nearby speech", isOn: Binding(get: { speech.isTranscriptionEnabled },
                                                                set: { speech.setTranscriptionEnabled($0) }))
+                SpeechModelNotice(speech: speech)
             } header: {
                 Text("What is running")
             } footer: {
-                Text("Recognizing sounds does not include transcribing speech: that is a separate switch, and it is off until you turn it on. Everything is processed on this iPhone. Nothing is uploaded.")
+                Text("Recognizing sounds does not include transcribing speech: that is a separate switch, and it is off until you turn it on. Everything is processed on this iPhone. Nothing is uploaded. The first time you turn transcription on, iOS downloads Apple's speech model for English.")
             }
 
             Section {

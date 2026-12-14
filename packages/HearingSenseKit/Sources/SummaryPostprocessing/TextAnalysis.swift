@@ -16,6 +16,9 @@ public struct AnalyzedText: Hashable, Sendable {
     public let vocabulary: Set<String>
     /// Content stems inside the reach of a "not", "no", "never", "without" ….
     public let negatedStems: Set<String>
+    /// Window 10: negated stems whose every negation stands in a condition ("if Oscar does not reply
+    /// by Friday, he moves"): a condition, not a denial.
+    public let conditionallyNegatedStems: Set<String>
     /// Content stems outside every negation.
     public let affirmedStems: Set<String>
     /// Content stems next to "only", "must", "need", "required", "always".
@@ -30,6 +33,9 @@ public struct AnalyzedText: Hashable, Sendable {
     public let startsWithDenial: Bool
     public let startsWithAffirmation: Bool
     public let isMissingSpeechMarker: Bool
+    /// Window 10: some value of the text reads as a clock time (before `followsClockTime` added one,
+    /// so that one reply never makes the next one a reply too).
+    let statesClockTime: Bool
 
     /// - Parameters:
     ///   - followsQuestion: the utterance before this one was a question, so a leading "no" or
@@ -37,8 +43,14 @@ public struct AnalyzedText: Hashable, Sendable {
     ///     paper copies only")…
     ///   - questionStems: …unless the word after it repeats what was asked about ("any
     ///     allergies?" — "no allergies"): then it is the answer and a negation at once.
+    ///   - isSpeech: Window 10: the text is an utterance (or a line held as evidence), not a recap
+    ///     statement: "a month", "an hour" also count as a length of one unit ("not longer than a
+    ///     month" supports "within one month"). A recap's "a month" stays no value to be checked.
+    ///   - followsClockTime: Window 10, with `isSpeech`: the utterance before this one has a clock
+    ///     time, so a short reply that opens with a bare number the recognizer wrote for a time
+    ///     ("815 is fine.") is that time as well as the number (`RecognizedClockTimeRepair.replyClockTime`).
     public init(_ text: String, normalizer: EnglishNormalizer = EnglishNormalizer(), followsQuestion: Bool = false,
-                questionStems: Set<String> = [])
+                questionStems: Set<String> = [], isSpeech: Bool = false, followsClockTime: Bool = false)
     {
         self.text = text
         let marker = SummaryText.isMissingSpeechMarker(text)
@@ -46,7 +58,19 @@ public struct AnalyzedText: Hashable, Sendable {
         let tokens: [NormalizedToken] = marker ? [] : normalizer.tokens(in: text)
         self.tokens = tokens
         let values = normalizer.values(in: tokens)
-        self.values = values
+        var allValues = values
+        if isSpeech {
+            // In token order; the words stay content words (as in a recap that writes "a month").
+            for length in normalizer.articleDurations(in: tokens) {
+                let position = allValues.firstIndex { $0.tokenRange.lowerBound > length.tokenRange.lowerBound } ?? allValues.count
+                allValues.insert(length, at: position)
+            }
+        }
+        statesClockTime = allValues.contains { value in value.readings.contains { $0.kind == .time } }
+        if isSpeech, followsClockTime, let reply = RecognizedClockTimeRepair.replyClockTime(tokens: tokens, values: allValues) {
+            allValues[reply.value].readings.append(reply.time)
+        }
+        self.values = allValues
 
         var valueToken = [Bool](repeating: false, count: tokens.count)
         // Venue nouns still participate in lexical support and negation ("no cafeteria",
@@ -136,6 +160,7 @@ public struct AnalyzedText: Hashable, Sendable {
         // at punctuation, a conjunction, a new subject ("she can't she works"), and at a word of
         // knowing ("I'm not sure someone said …": a hedge, not a denial). A question denies nothing.
         var negated = [Bool](repeating: false, count: tokens.count)
+        var plainlyNegated = [Bool](repeating: false, count: tokens.count)
         var foundNegation = false
         var epistemic = false
         let negatorIndices: [Int] = isYesNoQuestion ? [] : tokens.indices.filter {
@@ -144,6 +169,16 @@ public struct AnalyzedText: Hashable, Sendable {
         for index in negatorIndices {
             foundNegation = true
             let phrasal = tokens[index].text != "not" && tokens[index].text != "never"
+            // Window 10: an "if" or "unless" before it in the same sentence makes it a condition.
+            var conditional = false
+            var back = index - 1
+            while back >= 0, !(tokens[back].kind == .punctuation && [".", "!", "?", ";"].contains(tokens[back].text)) {
+                if tokens[back].kind == .word, tokens[back].text == "if" || tokens[back].text == "unless" {
+                    conditional = true
+                    break
+                }
+                back -= 1
+            }
             var position = index + 1
             var steps = 0
             var inHead = false
@@ -164,6 +199,7 @@ public struct AnalyzedText: Hashable, Sendable {
                     if !stems[position].isEmpty {
                         if inHead, !phrasal, !afterTo { break }
                         negated[position] = true
+                        if !conditional { plainlyNegated[position] = true }
                         inHead = true
                         afterTo = false
                     } else if inHead {
@@ -178,11 +214,13 @@ public struct AnalyzedText: Hashable, Sendable {
         }
         hasNegation = foundNegation
         hasEpistemicHedge = epistemic
-        var negatedSet: Set<String> = [], affirmedSet: Set<String> = []
+        var negatedSet: Set<String> = [], affirmedSet: Set<String> = [], plainSet: Set<String> = []
         for index in tokens.indices where !stems[index].isEmpty {
             if negated[index] { negatedSet.insert(stems[index]) } else { affirmedSet.insert(stems[index]) }
+            if plainlyNegated[index] { plainSet.insert(stems[index]) }
         }
         negatedStems = negatedSet
+        conditionallyNegatedStems = negatedSet.subtracting(plainSet)
         affirmedStems = affirmedSet
 
         var marked: Set<String> = []
@@ -247,13 +285,19 @@ public struct AnalyzedTranscript: Hashable, Sendable {
         var vocabulary: Set<String> = []
         var previousWasQuestion = false
         var previousStems: Set<String> = []
+        // Window 10: only the utterance right before; missing speech in between breaks the link.
+        var previousStatesClockTime = false
         for line in lines {
-            let text = AnalyzedText(line, normalizer: normalizer, followsQuestion: previousWasQuestion, questionStems: previousStems)
+            let text = AnalyzedText(line, normalizer: normalizer, followsQuestion: previousWasQuestion, questionStems: previousStems,
+                                    isSpeech: true, followsClockTime: previousStatesClockTime)
             analyzed.append(text)
             vocabulary.formUnion(text.vocabulary)
             if !text.isMissingSpeechMarker {
                 previousWasQuestion = text.isYesNoQuestion
                 previousStems = text.contentStemSet
+                previousStatesClockTime = text.statesClockTime
+            } else {
+                previousStatesClockTime = false
             }
         }
         self.lines = analyzed

@@ -41,16 +41,19 @@ struct SettingsView: View {
                 Toggle("Transcribe Nearby Speech", isOn: Binding(get: { speech.isTranscriptionEnabled },
                                                                set: { speech.setTranscriptionEnabled($0) }))
                     .accessibilityIdentifier("speech.transcription.switch")
+                SpeechModelNotice(speech: speech)
                 Toggle("Show Summary When Ready", isOn: binding(\.expandsForSummaries))
                     .accessibilityIdentifier("island.summaryExpansion.switch")
                 Toggle("Summary Text in Dynamic Island", isOn: binding(\.showsSpeechSummaries))
                     .accessibilityIdentifier("island.speechSummaries.switch")
+                NavigationLink("Summary Model") { SummaryModelSettingsView() }
+                    .accessibilityIdentifier("settings.summary-model")
                 NavigationLink("Speech Data & Privacy") { ConversationPrivacyView() }
             } header: {
                 Text("Conversation")
             } footer: {
                 Text("Needed for Summary. Speech is transcribed on this iPhone and kept in memory for two minutes. "
-                    + "Only summaries you ask for are saved.")
+                    + "Only summaries you ask for are saved. Summaries are written on this iPhone.")
             }
 
             Section("About") {
@@ -90,6 +93,8 @@ private struct AboutPrivacyView: View {
                 Text("Speech is transcribed only while Transcribe Nearby Speech is on. The last two minutes stay in memory "
                     + "for a summary you ask for, and only that summary is saved.")
                 Text("While listening, a Live Activity shows icons outside the app.")
+                Text("Hearing Sense uses the network only to download the summary model, when you ask for it; "
+                    + "iOS may download Apple's speech model. No account, no analytics, no tracking.")
             }
             Section {
                 Text("Hearing Sense is an awareness aid. It can miss or misunderstand sounds and speech. "

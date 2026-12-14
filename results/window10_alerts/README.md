@@ -186,7 +186,9 @@ student rather than a defect.
 
 **Defect found by the student at C5 (physical iPhone):** in the expanded island with two warnings
 waiting, the bottom of Got It and Summary was cut off by the island's edge. Reproduction and fix
-in the Simulator: see "Expanded island layout" below.
+in the Simulator: see "Expanded island layout" below. The first fix did not remove it on the
+iPhone (the student saw the buttons still cut off after commit 957c492); the second fix did, see
+"Second fix" below.
 
 ## `island_layout/` — the expanded island's controls, Simulator 2026-11-09 01:30–01:57 MST, iPhone 13:39 MST
 
@@ -223,6 +225,12 @@ the leading region too and left a 23 pt gap between the icon and the title; `fix
 and broke the row (a timer's ideal width is unbounded). Frames: `before_*` from the UI test's
 screen recording, `after_one_warning_large.png` from its screenshot.
 
+**Corrected 2026-11-09 19:05 MST: the following paragraph's conclusion was wrong.** The test of that
+time compared element frames with an estimated island edge, and frames do not show clipping. In the
+two device screenshots named below the bottom 3 pt and the outer bottom corners of Got It and
+Summary are cut off; the student then saw the same on the iPhone. The table's "after" rows are
+correct as frames and wrong as evidence that nothing is cut. See "Second fix" below.
+
 **Physical iPhone 17** (iPhone18,3, iOS 27.3; 13:39 MST, Debug build of the working tree): the same
 UI test run on the device (`-destination id=<UDID>`; the test runner needs a development profile,
 so Xcode has to hold an Apple ID) passed both cases. The frames are the Simulator's to the point
@@ -240,3 +248,45 @@ layout for the two-warning case before the test itself could pass there.
 The final test (short hold with the longer fallback) passed again on the iPhone at 13:44 MST and on
 the Simulator at the default and xxxLarge sizes (xxxLarge: controls' bottom edge 146.7–147.7 pt,
 timer 44 × 18 pt on one line).
+
+### Second fix: the system's content mask (Simulator 18:30–19:00 MST, physical iPhone 19:02 MST)
+
+Cause, measured on screenshots of the **iPhone 17 Simulator** (iOS 27.2) and of the **physical
+iPhone 17**, which agree to the pixel: the system clips the expanded island's content to a mask that
+lies 13 pt inside the island's edge on every side, with corners of about 35 pt, whatever
+`contentMargins` says. With the first fix the island was 143 pt tall (14–157 pt) and the controls
+ended at 146.7 pt, 2.7 pt below the mask's bottom edge (144 pt), and their outer corners were inside
+the mask's rounded corners. The summary layout had the same fault at the top (the capsules beside
+the camera began 5 pt above the mask) and at the bottom-left corner (the first letter of the third
+preview line).
+
+Fix (`IslandViews.swift`, `Shared/HearingSenseActions.swift`): padding below and beside the bottom
+controls (`IslandMetrics.controlBottomPadding` 10, `controlSidePadding` 7), paid for by the centre
+region's cap (64 to 52 pt); the "Summarizing…" row above the controls is gone (the Summary capsule
+says "Summarizing…", the elapsed time is on the centre's second line); the capsules beside the
+camera sit 9 pt lower; the preview text has 13 pt beside it and 12 pt below it
+(`previewSidePadding`, `previewBottomPadding`; `previewWidth` 350 to 324, which the app also uses
+to choose a preview that fits three lines); the timer ends 2 pt earlier; capsule labels keep 6 pt
+from the capsule's ends and may shrink to 75%.
+
+The UI test now reads the screenshot: it finds the island's edges, requires every control and text
+frame inside the mask, samples each capsule's top and bottom edges and its four corners for the
+capsule's own fill colour, requires text boxes to clear the mask's rounded corners, and limits the
+island to 160 pt. Run against the first fix it failed in every state, as it should.
+
+| state (default text size) | island | controls | **physical iPhone 17** |
+|---|---|---|---|
+| one warning, two warnings, listening, summarizing, notice | 14–165 pt (151 pt tall) | 33/205 × 102.7, 164 × 44 pt: 18.3 pt above the island's edge, 5.3 pt inside the mask | same frames, pixel checks pass |
+| summary ready (two preview lines) | 14–144 pt | 34/264 × 31, 104 × 44 pt: 4 pt inside the mask's top | same, pass |
+| following (three preview lines) | 14–165.7 pt (151.7 pt tall) | as above; preview 38.7 × 81.3, 324 × 64.3 pt, 7 pt above the mask's bottom | same, pass |
+
+Evidence: **Simulator**, 7 of 7 states pass at the default text size and at xLarge, the largest the
+island follows (three preview lines then make the island 159 pt tall; `sim_mask_fix_xlarge.png`).
+**Physical iPhone 17** (iPhone18,3; Debug build of the working tree installed by the test run,
+default text size): 7 of 7 pass, frames in `device_mask_fix_frames.txt`, screenshots cropped to the
+island in `device_mask_fix_bottom_controls_large.png` and `device_mask_fix_summary_layout_large.png`
+(the summary sentences are the app's synthetic samples). Not checked on the device: text sizes
+other than the default. Not checked anywhere: a real summary longer than the samples (the app
+falls back to a shorter preview when three lines of 324 pt do not hold it). Seen once in the
+Simulator and not on the device: the island did not expand on the test's touch (the run after it
+passed).

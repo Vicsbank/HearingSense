@@ -281,8 +281,12 @@ public struct ClaimGrounder: Sendable {
                 let occurrences = lines.indices.filter { lines[$0].contentStemSet.contains(stem) }
                 guard !occurrences.isEmpty else { continue }
                 // Every time it was said, it was denied ("no cafeteria"), and the utterance that
-                // denied it is about what the clause is about; the clause asserts it.
-                let alwaysNegated = occurrences.allSatisfy { lines[$0].negatedStems.contains(stem) && !lines[$0].affirmedStems.contains(stem) }
+                // denied it is about what the clause is about; the clause asserts it. A "not" in a
+                // condition denies nothing ("if Oscar does not reply by Friday, he moves").
+                let alwaysNegated = occurrences.allSatisfy {
+                    lines[$0].negatedStems.contains(stem) && !lines[$0].affirmedStems.contains(stem)
+                        && !lines[$0].conditionallyNegatedStems.contains(stem)
+                }
                 guard alwaysNegated else { continue }
                 let others = content.filter { $0 != stem }
                 let aligned = occurrences.contains { line in
@@ -304,12 +308,19 @@ public struct ClaimGrounder: Sendable {
                 guard !occurrences.isEmpty, occurrences.allSatisfy({ isDeniedQuestion($0) }) else { continue }
                 let reportsDenial = occurrences.contains { !lines[$0].contentStemSet.isDisjoint(with: statement.negatedStems) }
                 if reportsDenial { continue }
+                // Window 10: a question outside the clause's evidence says nothing about it (a
+                // "requiring" far from "do we still need twelve sources?"); and a clause that reports
+                // what the answer gave instead ("no, ten sources are enough now") agrees with the "no".
+                guard occurrences.contains(where: bestWindow.range.contains) else { continue }
+                if occurrences.contains(where: { reportsAnswer(to: $0, content: content, values: values) }) { continue }
                 return GroundingResult(verdict: .unsupported, reason: .deniedQuestion, evidenceLines: occurrences)
             }
         }
         if hasExplicitNegation {
             // The clause denies something the evidence requires or allows only ("paper copies only").
-            for stem in content where statement.negatedStems.contains(stem) {
+            // Window 10: not what a question asked and the answer denied ("Will there be a written
+            // test?" — "Not in this round."): the clause reports that "no".
+            for stem in content where statement.negatedStems.contains(stem) && !wasAskedAndDenied(stem) {
                 let nearby = max(0, bestWindow.range.lowerBound - 1) ..< min(lines.count, bestWindow.range.upperBound + 1)
                 if nearby.contains(where: { lines[$0].markedStems.contains(stem) && !lines[$0].negatedStems.contains(stem) }) {
                     return GroundingResult(verdict: .unsupported, reason: .negationFlip, evidenceLines: Array(nearby))
@@ -319,7 +330,9 @@ public struct ClaimGrounder: Sendable {
 
         // Compatibility deliberately accepts a spoken clock time without AM/PM. Claim support
         // is narrower: adding the half of the day needs a matching qualified time in the local
-        // evidence, otherwise keep the hour/minute fact explicitly unverified.
+        // evidence, otherwise keep the hour/minute fact explicitly unverified. (The postprocessor
+        // first deletes a half of the day it can tie to an unqualified spoken time,
+        // `UnsaidMeridiemRepair`; what reaches this check is what it could not.)
         for value in values {
             for reading in value.readings {
                 guard case let .time(hour, minute, meridiem?) = reading else { continue }
@@ -480,6 +493,44 @@ public struct ClaimGrounder: Sendable {
         // "Did you hear about the elevator?" — "no": the listener did not hear; nothing is denied.
         if lines[index].containsWord(in: Lexicon.perceptionVerbs) { return false }
         return lines[index + 1].startsWithDenial
+    }
+
+    /// Window 10: the clause reports the answer to the denied question at `question`: it has a value
+    /// the answer gives (not one the answer rejects: "five instead of four thirty"), or the answer
+    /// holds at least half of the clause's content words that the question does not. The answer is
+    /// the next utterance, and the one after it when the first is short ("No." — "Ten are enough.").
+    private func reportsAnswer(to question: Int, content: [String], values: [NormalizedValue]) -> Bool {
+        let lines = transcript.lines
+        guard question + 1 < lines.count else { return false }
+        var answer = [question + 1]
+        if question + 2 < lines.count, lines[question + 1].tokens.count(where: { $0.kind == .word }) < 6, !lines[question + 2].isQuestion {
+            answer.append(question + 2)
+        }
+        let rejected = corrections.compactMap { correction -> (line: Int, range: Range<Int>)? in
+            guard let line = correction.oldLine, answer.contains(line), let old = correction.oldValue else { return nil }
+            return (line, old.tokenRange)
+        }
+        for line in answer {
+            for given in lines[line].values where !rejected.contains(where: { $0.line == line && $0.range == given.tokenRange }) {
+                if values.contains(where: { $0.isCompatible(with: given) }) { return true }
+            }
+        }
+        let own = content.filter { !lines[question].contentStemSet.contains($0) }
+        guard !own.isEmpty else { return false }
+        let covered = own.count { stem in answer.contains { lines[$0].contentStemSet.contains(stem) } }
+        return covered * 2 >= own.count
+    }
+
+    /// Window 10: some yes/no question with `stem` was answered with a "no" ("no", "nope", "nah",
+    /// "not …", "never").
+    private func wasAskedAndDenied(_ stem: String) -> Bool {
+        let lines = transcript.lines
+        let denials: Set<String> = Lexicon.denialAnswers.union(["not", "never"])
+        return lines.indices.contains { index in
+            guard index + 1 < lines.count, lines[index].isYesNoQuestion, lines[index].contentStemSet.contains(stem) else { return false }
+            let first = lines[index + 1].tokens.first { $0.kind == .word && !Lexicon.leadingFillers.contains($0.text) }
+            return first.map { denials.contains($0.text) } ?? false
+        }
     }
 
     private func isAnsweredYes(_ index: Int) -> Bool {

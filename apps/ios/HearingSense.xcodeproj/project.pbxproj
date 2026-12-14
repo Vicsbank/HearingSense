@@ -18,6 +18,7 @@
 		4A5E10000000000000000040 /* IslandPresentation in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000041 /* IslandPresentation */; };
 		4A5E10000000000000000042 /* IslandViews in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000043 /* IslandViews */; };
 		4A5E10000000000000000072 /* ConversationUnderstanding in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000073 /* ConversationUnderstanding */; };
+		4A5E100000000000000000A2 /* ModelDelivery in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E100000000000000000A3 /* ModelDelivery */; };
 		4A5E10000000000000000091 /* QwenRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000092 /* QwenRuntime */; };
 		4A5E10000000000000000050 /* HearingSenseDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000051 /* HearingSenseDomain */; };
 		4A5E10000000000000000052 /* IslandPresentation in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000053 /* IslandPresentation */; };
@@ -96,6 +97,7 @@
 				4A5E10000000000000000040 /* IslandPresentation in Frameworks */,
 				4A5E10000000000000000042 /* IslandViews in Frameworks */,
 				4A5E10000000000000000072 /* ConversationUnderstanding in Frameworks */,
+				4A5E100000000000000000A2 /* ModelDelivery in Frameworks */,
 				4A5E10000000000000000091 /* QwenRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -179,6 +181,7 @@
 				4A5E10000000000000000041 /* IslandPresentation */,
 				4A5E10000000000000000043 /* IslandViews */,
 				4A5E10000000000000000073 /* ConversationUnderstanding */,
+				4A5E100000000000000000A3 /* ModelDelivery */,
 				4A5E10000000000000000092 /* QwenRuntime */,
 			);
 			productName = HearingSense;
@@ -444,9 +447,10 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/HearingSense-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Hearing Sense";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hearing Sense uses the microphone to measure sounds around you so it can make you aware of them. Audio is processed on this iPhone and is never recorded or uploaded.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "When you turn on speech transcription, Hearing Sense transcribes nearby speech on this iPhone to show short summaries. Audio and transcripts are not recorded or uploaded.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hearing Sense listens through the microphone to recognize sounds around you, such as sirens, alarms and knocking, while listening is on. Audio is analyzed on this iPhone and is never recorded or uploaded.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "When you turn on speech transcription, Hearing Sense transcribes nearby speech on this iPhone so it can write a summary you ask for. Speech is not sent to Apple or anyone else, and no audio or transcript is saved.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -456,7 +460,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.hearingsense.HearingSense;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -478,12 +482,14 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 86G57JQY76;
 				ENABLE_PREVIEWS = YES;
+				EXCLUDED_SOURCE_FILE_NAMES = ProbeTiny.mlpackage;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Config/HearingSense-Info.plist";
+				INFOPLIST_FILE = "Config/HearingSense-Info-Release.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Hearing Sense";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hearing Sense uses the microphone to measure sounds around you so it can make you aware of them. Audio is processed on this iPhone and is never recorded or uploaded.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "When you turn on speech transcription, Hearing Sense transcribes nearby speech on this iPhone to show short summaries. Audio and transcripts are not recorded or uploaded.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Hearing Sense listens through the microphone to recognize sounds around you, such as sirens, alarms and knocking, while listening is on. Audio is analyzed on this iPhone and is never recorded or uploaded.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "When you turn on speech transcription, Hearing Sense transcribes nearby speech on this iPhone so it can write a summary you ask for. Speech is not sent to Apple or anyone else, and no audio or transcript is saved.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -493,7 +499,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.hearingsense.HearingSense;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -520,7 +526,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.hearingsense.HearingSense.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -548,7 +554,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 2.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = org.hearingsense.HearingSense.Widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -651,6 +657,10 @@
 		4A5E10000000000000000073 /* ConversationUnderstanding */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = ConversationUnderstanding;
+		};
+		4A5E100000000000000000A3 /* ModelDelivery */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ModelDelivery;
 		};
 		4A5E10000000000000000051 /* HearingSenseDomain */ = {
 			isa = XCSwiftPackageProductDependency;

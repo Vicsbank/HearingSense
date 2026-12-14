@@ -34,6 +34,7 @@ struct SummaryRequestView: View {
                         if let error = conversation.storageError {
                             Label(error, systemImage: "externaldrive.badge.exclamationmark").foregroundStyle(.orange)
                         }
+                        SpeechModelNotice(speech: controller.speech)
                     }
                     if let recap = conversation.recap {
                         Section { Text(conversation.isSummaryWorking ? "Last completed summary" : "Summary") .font(.headline) }
@@ -51,6 +52,25 @@ struct SummaryRequestView: View {
         }
         .onChange(of: conversation.requestRecords[requestID], initial: true) { _, id in
             if let id { savedID = id }
+        }
+    }
+}
+
+/// Shown where the user expects transcribed speech and there is none because Apple's speech
+/// model is missing, downloading or unavailable. Nothing when transcription works or is off.
+struct SpeechModelNotice: View {
+    let speech: SpeechIntelligenceController
+
+    var body: some View {
+        if let notice = speech.speechModelNotice {
+            Label(notice, systemImage: speech.modelInstall == .installing ? "arrow.down.circle" : "exclamationmark.circle")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
+                .accessibilityIdentifier("speech.model.notice")
+            if speech.canDownloadSpeechModel {
+                Button("Download Speech Model") { speech.installSpeechModel() }
+                    .accessibilityIdentifier("speech.model.download")
+            }
         }
     }
 }

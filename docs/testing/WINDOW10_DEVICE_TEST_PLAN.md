@@ -195,7 +195,7 @@ the Live Activity ended, nothing was left waiting (`runC/c7_final_diagnostics.tx
 the expanded island with two warnings waiting, the bottom of Got It and Summary was cut off by the
 island's edge (layout, not behaviour). Reproduced on the iPhone 17 Simulator and fixed in the working
 tree with a UI test that measures the controls' frames at the default and the largest text sizes
-(`results/window10_alerts/README.md`, `island_layout/`); the same test then passed on the iPhone 17 itself at 13:39 MST with identical frames and screenshots (`island_layout/device_*`). Also seen: a 5-second
+(`results/window10_alerts/README.md`, `island_layout/`); the same test then passed on the iPhone 17 itself at 13:39 MST with identical frames (`island_layout/device_*`). **That pass was not a valid check:** frames do not show clipping, and the student still saw the buttons cut off on the iPhone. Cause: the system clips the expanded content 13 pt inside the island's edge. Second fix (controls and text padded into that mask, in every expanded state) checked on screenshot pixels, 7 of 7 states on the Simulator (default and xLarge text) and on the iPhone 17 at 19:02 MST (default text; `island_layout/device_mask_fix_*`). Also seen: a 5-second
 audio interruption at 01:21:02 ("default" reason) from which listening resumed by itself.
 
 ### D. Where the summary errors come from — Q5 (Mac first)

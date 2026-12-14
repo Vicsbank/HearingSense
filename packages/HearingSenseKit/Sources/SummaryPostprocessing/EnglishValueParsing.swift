@@ -64,7 +64,78 @@ extension EnglishNormalizer {
                 result[position].readings.append(.percent(amount))
             }
         }
+        // Window 10: "between fifty two and fifty eight thousand", "52 to 58,000": the scale of the
+        // upper end is the lower end's too. Added as a reading; the number as said stays.
+        for position in result.indices.dropLast() {
+            for reading in scaledLowerEnd(result[position], result[position + 1], tokens: tokens)
+                where !result[position].readings.contains(reading)
+            {
+                result[position].readings.append(reading)
+            }
+        }
         return result
+    }
+
+    /// Window 10: the lower end of a range with the scale of its upper end ("fifty two" in "between
+    /// fifty two and fifty eight thousand" is also 52,000); empty when the two are no such range.
+    /// Only right before "and" (after "between"), "to", "or", "through", "till" or "until"; only a
+    /// whole number below 1,000; the upper end said with "hundred", "thousand" or "million", or
+    /// written in whole thousands ("58,000"); and the scaled lower end is at most the upper end and
+    /// at least a tenth of it.
+    private func scaledLowerEnd(_ low: NormalizedValue, _ high: NormalizedValue, tokens: [NormalizedToken]) -> [ValueReading] {
+        guard low.tokenRange.upperBound + 1 == high.tokenRange.lowerBound, high.tokenRange.upperBound <= tokens.count,
+              let joint = word(tokens, low.tokenRange.upperBound), ["and", "to", "or", "through", "till", "until"].contains(joint),
+              joint != "and" || word(tokens, low.tokenRange.lowerBound - 1) == "between",
+              low.kinds.isSubset(of: [.number, .time])
+        else { return [] }
+        var lowAmount: Int?
+        for reading in low.readings {
+            if case let .number(amount) = reading { lowAmount = amount }
+        }
+        guard let amount = lowAmount, amount % 100 == 0, (1 ... 999).contains(amount / 100) else { return [] }
+        var highAmount: Int?
+        var currency: String?
+        for reading in high.readings {
+            switch reading {
+            case let .number(value) where highAmount == nil: highAmount = value
+            case let .money(value, unit):
+                highAmount = value
+                currency = unit
+            default: break
+            }
+        }
+        guard let upper = highAmount else { return [] }
+        let highWords = tokens[high.tokenRange].map(\.text)
+        var scale = 0
+        if highWords.contains("million") {
+            scale = 1_000_000
+        } else if highWords.contains("thousand") {
+            scale = 1000
+        } else if highWords.contains("hundred") {
+            scale = 100
+        } else if high.tokenRange.count == 1, tokens[high.tokenRange.lowerBound].kind == .number, upper >= 100_000, upper % 100_000 == 0 {
+            scale = 1000
+        }
+        guard scale > 0 else { return [] }
+        let scaled = amount * scale
+        guard scaled <= upper, scaled * 10 >= upper else { return [] }
+        if let currency { return [.number(scaled), .money(scaled, currency)] }
+        return [.number(scaled)]
+    }
+
+    /// Window 10: "a month", "an hour", "a week": a length of one unit as speech says it. Not in a
+    /// frequency ("twice a day", "once a week", "per hour", "every") and not after "half" or
+    /// "quarter" ("half an hour"). Only for speech (`AnalyzedText(isSpeech:)`).
+    func articleDurations(in tokens: [NormalizedToken]) -> [NormalizedValue] {
+        let units: Set<String> = ["second", "minute", "hour", "day", "week", "month", "year"]
+        let excluded: Set<String> = ["once", "twice", "thrice", "times", "per", "every", "half", "quarter"]
+        var found: [NormalizedValue] = []
+        for index in tokens.indices where tokens[index].kind == .word && (tokens[index].text == "a" || tokens[index].text == "an") {
+            guard let unit = word(tokens, index + 1), units.contains(unit), let seconds = Self.durationUnits[unit] else { continue }
+            if let previous = word(tokens, index - 1), excluded.contains(previous) { continue }
+            found.append(NormalizedValue(readings: [.duration(seconds, 100)], tokenRange: index ..< index + 2))
+        }
+        return found
     }
 
     // MARK: One value
@@ -563,6 +634,7 @@ extension EnglishNormalizer {
         var whole = 0
         var hundredths = 0
         var hasFraction = false
+        var fractionDigits = 0
         if text.range(of: #"^\d{1,3}(,\d{3})+$"#, options: .regularExpression) != nil {
             whole = Int(text.replacingOccurrences(of: ",", with: "")) ?? 0
         } else {
@@ -572,6 +644,7 @@ extension EnglishNormalizer {
             whole = integer
             if parts.count > 1, !parts[1].isEmpty {
                 hasFraction = true
+                fractionDigits = parts[1].count
                 let fraction = String(parts[1].prefix(2))
                 hundredths = (Int(fraction) ?? 0) * (fraction.count == 1 ? 10 : 1)
             }
@@ -612,6 +685,14 @@ extension EnglishNormalizer {
             let (suffixed, after) = withSuffix(value, tokens: tokens, end: end)
             value = suffixed
             end = max(end, after)
+        }
+        // Window 10: "next Monday at 8.30", "we close at 5.30": the recognizer writes a spoken
+        // clock time with a period. After a time word ("at", "by", "until", "from … to" …), a whole
+        // hour 1–12 with exactly two decimals up to 59 is also that time; the number stays a reading.
+        if hasFraction, fractionDigits == 2, suffix.isEmpty, currency == nil, (1 ... 12).contains(whole), hundredths <= 59,
+           value.readings == [.number(amount)], isTimeContext(tokens, start: index)
+        {
+            value.readings.append(.time(whole, hundredths, nil))
         }
         return ([value], end)
     }

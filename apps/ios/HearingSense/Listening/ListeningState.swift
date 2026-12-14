@@ -52,7 +52,7 @@ enum ListeningState: Equatable {
         case .listening:
             "The microphone is on. Audio is analyzed in memory only and is never recorded or uploaded."
         case .interrupted:
-            "Another audio event took priority (for example a phone call). Listening resumes automatically if iOS allows it; otherwise tap Start Listening."
+            "Another audio event took priority (for example a phone call). Listening resumes when iOS hands the microphone back, or when you open Hearing Sense after the other audio has ended."
         case .failed(let message):
             message
         }

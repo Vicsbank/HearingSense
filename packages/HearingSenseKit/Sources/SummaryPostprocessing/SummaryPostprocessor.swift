@@ -4,6 +4,12 @@ import Foundation
 ///
 /// Per statement, in order (summary sentences, then key points):
 /// 1. cleanup (`SummaryQualityEditor`): narration and stutters out; filler and fragments dropped;
+///    Window 10: what the recap added that nobody said is deleted from the statement (a last clause
+///    about the conversation itself, a channel put on a message, a month put on a day, an AM/PM put
+///    on a clock time; `Pass.withoutUnsaidDetails`), never when that would make it a copy of a
+///    spoken sentence; a statement that only says a topic came up is filler; a value that another
+///    statement of the draft says was changed is cut ("at 7:30") or takes its statement
+///    (`DraftChanges`);
 ///    Window 10, when the caller passes the participants: a statement that says which participant
 ///    said, does or owns something (`SpeakerAttributionGuard`) is restated without the person (the
 ///    engine's restatement, checked) or left out (`unverifiable_speaker`), unless the checks below
@@ -41,8 +47,10 @@ public struct SummaryPostprocessor: Sendable {
         let grounder = ClaimGrounder(lines: transcriptLines, configuration: configuration, normalizer: normalizer)
         let statements = SummaryText.statements(summary: draft.summary, keyPoints: draft.keyPoints)
         let speakers = participants.map { SpeakerAttributionGuard(participantNames: $0, transcriptLines: transcriptLines) }
+        let changes = DraftChanges(statements: (statements.summary + statements.keyPoints).map(SummaryQualityEditor.tidied), grounder: grounder)
         var pass = Pass(configuration: configuration, normalizer: normalizer, grounder: grounder, spokenLines: transcriptLines,
-                        restatements: restatements, evidenceMap: Array(transcriptLines.indices).map { Optional($0) }, speakers: speakers)
+                        restatements: restatements, evidenceMap: Array(transcriptLines.indices).map { Optional($0) }, speakers: speakers,
+                        draftChanges: changes)
         let names = draftNames(statements.summary + statements.keyPoints)
         pass.run(summary: statements.summary, keyPoints: statements.keyPoints, draftNames: names)
         var output = pass.output(summary: pass.keptSummary, keyPoints: pass.keptKeyPoints)
@@ -94,8 +102,11 @@ public struct SummaryPostprocessor: Sendable {
         }
         let spokenLines = earlierLines + newLines
         let speakers = participants.map { SpeakerAttributionGuard(participantNames: $0, transcriptLines: spokenLines) }
+        let added = SummaryText.statements(summary: addition.summary, keyPoints: addition.keyPoints)
+        // Window 10: changes the addition states hold against the addition's other statements only.
+        let changes = DraftChanges(statements: (added.summary + added.keyPoints).map(SummaryQualityEditor.tidied), grounder: grounder)
         var pass = Pass(configuration: configuration, normalizer: normalizer, grounder: grounder, spokenLines: spokenLines,
-                        restatements: restatements, evidenceMap: evidenceMap, speakers: speakers)
+                        restatements: restatements, evidenceMap: evidenceMap, speakers: speakers, draftChanges: changes)
         for (statements, isKeyPoint) in [(savedSummary, false), (savedPoints, true)] {
             for statement in statements where isCommentary(statement) {
                 pass.reports.append(StatementReport(text: statement, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
@@ -103,7 +114,6 @@ public struct SummaryPostprocessor: Sendable {
         }
         for statement in earlierSummary { pass.seed(statement, isKeyPoint: false) }
         for statement in earlierPoints { pass.seed(statement, isKeyPoint: true) }
-        let added = SummaryText.statements(summary: addition.summary, keyPoints: addition.keyPoints)
         let names = draftNames(currentEarlierStatements + added.summary + added.keyPoints)
         pass.run(summary: added.summary, keyPoints: added.keyPoints, draftNames: names)
 
@@ -312,8 +322,10 @@ public struct SummaryPostprocessor: Sendable {
     private func checkedTitle(_ title: String, grounder: ClaimGrounder, speakers: SpeakerAttributionGuard?,
                               corrections: inout [String]) -> String
     {
-        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return "" }
+        let written = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !written.isEmpty else { return "" }
+        // Window 10: an AM/PM nobody said goes from a title as from a statement.
+        let trimmed = UnsaidMeridiemRepair.repaired(written, transcript: grounder.transcript, normalizer: normalizer)
         let tooLong = trimmed.split(separator: " ").count > configuration.titleMaximumWords
         let invented = normalizer.values(in: trimmed).contains { !grounder.transcript.contains($0) }
         let saysWho = speakers?.reference(in: trimmed, afterAttribution: true) != nil
@@ -321,6 +333,7 @@ public struct SummaryPostprocessor: Sendable {
             corrections.append(ReasonCode.titleReplaced.rawValue)
             return ""
         }
+        if trimmed != written { corrections.append(ReasonCode.removedUnsaidMeridiem.rawValue) }
         return trimmed
     }
 
@@ -349,6 +362,8 @@ struct Pass {
     let evidenceMap: [Int?]
     /// Window 10: who said, does or owns what (nil: not checked).
     let speakers: SpeakerAttributionGuard?
+    /// Window 10: the changes the draft itself states (`DraftChanges`).
+    let draftChanges: DraftChanges
 
     /// Window 10, per list: whether the person the statements last referred to was a participant
     /// (true), a person talked about by name (false), or nobody yet (nil). A "he"/"she" with no
@@ -376,11 +391,13 @@ struct Pass {
     var verbatimCounts: [String: VerbatimCount] = [:]
 
     init(configuration: PostprocessingConfiguration, normalizer: EnglishNormalizer, grounder: ClaimGrounder, spokenLines: [String],
-         restatements: [String: String], evidenceMap: [Int?], speakers: SpeakerAttributionGuard? = nil)
+         restatements: [String: String], evidenceMap: [Int?], speakers: SpeakerAttributionGuard? = nil,
+         draftChanges: DraftChanges = DraftChanges())
     {
         self.configuration = configuration
         self.normalizer = normalizer
         self.grounder = grounder
+        self.draftChanges = draftChanges
         filter = PrivacyCopyFilter(configuration: configuration)
         spoken = PrivacyCopyFilter.spokenSentences(lines: spokenLines)
         runs = PrivacyCopyFilter.spokenRuns(lines: spokenLines, run: max(configuration.verbatimRun, 2))
@@ -461,19 +478,70 @@ struct Pass {
         return result.sorted()
     }
 
+    /// Window 10: `text` without what the recap added that nobody said, in this order: a last clause
+    /// that only comments on the conversation (`SummaryQualityEditor.withoutTrailingCommentary`), a
+    /// channel put on a message (`UnsaidChannelRepair`), a month put on a day (`UnsaidMonthRepair`),
+    /// an AM/PM put on a clock time (`UnsaidMeridiemRepair`). Deletions only. An edit that would
+    /// make the statement a spoken sentence word for word, or give it a run of source words over the
+    /// limit, is not made: no fact may be lost to the copy limits for it (the statement then stays as
+    /// before, and the grounder judges it as before). Returns the codes of the edits made.
+    func withoutUnsaidDetails(_ text: String) -> (text: String, codes: [ReasonCode]) {
+        var current = text
+        var codes: [ReasonCode] = []
+        for code in [ReasonCode.removedCommentaryClause, .removedUnsaidChannel, .removedUnsaidMonth, .removedUnsaidMeridiem] {
+            let edited: String
+            switch code {
+            case .removedCommentaryClause: edited = SummaryQualityEditor.withoutTrailingCommentary(current, normalizer: normalizer)
+            case .removedUnsaidChannel: edited = UnsaidChannelRepair.repaired(current, transcript: grounder.transcript)
+            case .removedUnsaidMonth: edited = UnsaidMonthRepair.repaired(current, transcript: grounder.transcript, normalizer: normalizer)
+            default: edited = UnsaidMeridiemRepair.repaired(current, transcript: grounder.transcript, normalizer: normalizer)
+            }
+            guard edited != current, !edited.isEmpty else { continue }
+            if !repeatsSpeech(current), repeatsSpeech(edited) { continue }
+            current = edited
+            codes.append(code)
+        }
+        return (current, codes)
+    }
+
+    /// The text is a spoken sentence word for word, or holds a run of source words over the limit.
+    private func repeatsSpeech(_ text: String) -> Bool {
+        filter.isCopy(text, spoken: spoken) || filter.hasOverlongSourceRun(in: text, runs: longRuns)
+    }
+
     private mutating func handle(_ raw: String, isKeyPoint: Bool, draftNames: Set<String>) {
         statementCount += 1
-        let text = SummaryQualityEditor.tidied(raw)
-        if text.isEmpty || SummaryQualityEditor.isIncompleteFragment(text) {
+        let tidy = SummaryQualityEditor.tidied(raw)
+        if tidy.isEmpty || SummaryQualityEditor.isIncompleteFragment(tidy) {
             fillers += 1
-            reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .filler, reason: .incompleteFragment))
+            reports.append(StatementReport(text: tidy, isKeyPoint: isKeyPoint, verdict: .filler, reason: .incompleteFragment))
             return
         }
-        let analyzed = AnalyzedText(text, normalizer: normalizer)
-        if SummaryQualityEditor.isFiller(analyzed) {
+        // Window 10: what nobody said goes before any check, so that what is checked is what is kept.
+        let edit = withoutUnsaidDetails(tidy)
+        var text = edit.text
+        var analyzed = AnalyzedText(text, normalizer: normalizer)
+        // Filler as written stays filler: an edit never turns a statement that said nothing into a
+        // kept one ("The plan remains unchanged, and no other details were mentioned.").
+        if SummaryQualityEditor.isFiller(analyzed)
+            || (text != tidy && SummaryQualityEditor.isFiller(AnalyzedText(tidy, normalizer: normalizer)))
+        {
             fillers += 1
-            reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
+            reports.append(StatementReport(text: tidy, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
             return
+        }
+        corrections += edit.codes.map(\.rawValue)
+        // Window 10: a value that another statement of the draft says was changed, given as current:
+        // cut when it is a clean "at 7:30", otherwise the statement goes.
+        for _ in 0 ..< 3 {
+            guard let outdated = draftChanges.outdatedValue(in: analyzed) else { break }
+            guard let cut = DraftChanges.withoutValue(outdated, in: analyzed, normalizer: normalizer) else {
+                remove(text, isKeyPoint: isKeyPoint, reason: .supersededValue, evidence: [])
+                return
+            }
+            text = cut
+            analyzed = AnalyzedText(cut, normalizer: normalizer)
+            corrections.append(ReasonCode.removedOutdatedValue.rawValue)
         }
         // Window 10: who said, does or owns what cannot be checked (no speaker labels).
         if let speakers, notedSpeaker(in: text, isKeyPoint: isKeyPoint, speakers: speakers) != nil {
@@ -509,7 +577,10 @@ struct Pass {
                 remove(text, isKeyPoint: isKeyPoint, reason: grounding.reason, evidence: evidence)
                 return
             }
-            for (candidate, reason) in restatementCandidates(for: text) {
+            for (proposed, reason) in restatementCandidates(for: text) {
+                // A restatement is model text too: what nobody said goes from it as from the draft.
+                let restatement = withoutUnsaidDetails(proposed)
+                let candidate = restatement.text
                 guard !candidate.isEmpty, speakers?.reference(in: candidate) == nil,
                       filter.restatementProblem(candidate, of: text, normalizer: normalizer) == nil,
                       !filter.isCopy(candidate, spoken: spoken), !filter.hasOverlongSourceRun(in: candidate, runs: longRuns)
@@ -520,6 +591,7 @@ struct Pass {
                     if reason == .restatedCopy, !copied.contains(text) { copied.append(text) }
                     restated += 1
                     corrections.append(reason.rawValue)
+                    corrections += restatement.codes.map(\.rawValue)
                     keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: SummaryQualityEditor.signature(of: restatedText),
                          isStrong: check.verdict == .supported)
                     if check.verdict == .uncertain { appendUncertain(candidate) }
@@ -575,8 +647,10 @@ struct Pass {
             return
         }
         if let answer = restatements[text] {
-            // Narration around the answer ("Someone said that …") is taken out like in a draft.
-            let candidate = SummaryQualityEditor.tidied(answer)
+            // Narration around the answer ("Someone said that …") is taken out like in a draft, and
+            // so is what nobody said (Window 10).
+            let restatement = withoutUnsaidDetails(SummaryQualityEditor.tidied(answer))
+            let candidate = restatement.text
             if !candidate.isEmpty, speakers.restatementProblem(candidate, of: text, filter: filter, normalizer: normalizer) == nil,
                !filter.isCopy(candidate, spoken: spoken), !filter.hasOverlongSourceRun(in: candidate, runs: longRuns)
             {
@@ -593,6 +667,7 @@ struct Pass {
                     }
                     restated += 1
                     corrections.append(ReasonCode.restatedSpeaker.rawValue)
+                    corrections += restatement.codes.map(\.rawValue)
                     keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: check.verdict == .supported)
                     if check.verdict == .uncertain { appendUncertain(candidate) }
                     reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated, reason: .restatedSpeaker,

@@ -112,7 +112,7 @@ struct IslandLockScreenPreview: View {
     var body: some View {
         IslandLockScreenView(content, sessionStart: sessionStart)
             .foregroundStyle(.white)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 22))
+            .background(IslandStyle.lockScreenBackground, in: RoundedRectangle(cornerRadius: 22))
             .environment(\.colorScheme, .dark)
     }
 }

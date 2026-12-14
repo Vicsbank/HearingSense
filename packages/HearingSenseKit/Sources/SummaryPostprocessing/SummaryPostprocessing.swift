@@ -122,7 +122,8 @@ public enum ReasonCode: String, Hashable, Sendable, CaseIterable {
     case valueNotLocal = "value_not_local"
     case hedgeDropped = "hedge_dropped"
     case certaintyUnclear = "certainty_unclear"
-    /// The clock time is compatible, but its AM/PM half was not established by local evidence.
+    /// The clock time is compatible, but its AM/PM half was not established by local evidence
+    /// (and `UnsaidMeridiemRepair` could not take it out).
     case timeQualifierAdded = "time_qualifier_added"
     case nameNotLocal = "name_not_local"
     case attributionUnclear = "attribution_unclear"
@@ -161,6 +162,25 @@ public enum ReasonCode: String, Hashable, Sendable, CaseIterable {
     /// Window 10: a restatement gives the action a participant was the subject of to a person
     /// talked about, or to the subject of the clause before it.
     case restatementChangedAgent = "restatement_changed_agent"
+    /// Window 10: an AM/PM the recap put on a clock time said without one was taken out of a
+    /// statement or the title (`UnsaidMeridiemRepair`); the statement stays. A correction, never a report.
+    case removedUnsaidMeridiem = "removed_unsaid_meridiem"
+    /// Window 10: a last clause that only commented on the conversation itself ("…, and the
+    /// conversation ended without further changes") was cut
+    /// (`SummaryQualityEditor.withoutTrailingCommentary`); the rest stays. A correction, never a report.
+    case removedCommentaryClause = "removed_commentary_clause"
+    /// Window 10: a channel the recap put on a message said without one ("a reminder email") was
+    /// taken out (`UnsaidChannelRepair`); the statement stays. A correction, never a report.
+    case removedUnsaidChannel = "removed_unsaid_channel"
+    /// Window 10: a month name the recap put on a day said without one ("Tuesday, October 4th" for
+    /// "Tuesday the fourth") was taken out (`UnsaidMonthRepair`); the statement stays. A correction,
+    /// never a report.
+    case removedUnsaidMonth = "removed_unsaid_month"
+    /// Window 10: a value that another statement of the same recap says was changed ("changed from
+    /// 7:30 to 8:15") was cut from a statement that still gave it as current ("… at 7:30")
+    /// (`DraftChanges`); the rest stays. A correction, never a report. When it cannot be cut cleanly
+    /// the statement is removed as `superseded_value`.
+    case removedOutdatedValue = "removed_outdated_value"
 }
 
 /// What happened to one statement. `text` is the statement (speech-derived): in memory only,

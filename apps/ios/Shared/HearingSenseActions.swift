@@ -116,7 +116,7 @@ struct IslandAcknowledgeButton: View {
 
     var body: some View {
         Button(intent: AcknowledgeAlertsIntent()) {
-            IslandControlPill(title: "Got It", systemImage: "checkmark", tint: IslandStyle.tint(for: content))
+            IslandControlPill(title: "Got It", tint: IslandStyle.tint(for: content), isProminent: true)
         }
         .buttonStyle(.plain)
         .accessibilityHint("Clears the warning from the Dynamic Island.")
@@ -128,7 +128,7 @@ struct IslandAcknowledgeButton: View {
 /// | state | left | right |
 /// |---|---|---|
 /// | listening, summary ready | Summary | Continue |
-/// | summary being written | Summary (a progress bar above) | Continue |
+/// | summary being written | Summarizing… | Continue |
 /// | following a conversation | Summary | Stop |
 /// | paused, not updating | none | none |
 /// | a warning waits for acknowledgement | Got It | Summary |
@@ -148,45 +148,40 @@ struct IslandControls: View {
         if isStale || content.mode == .paused {
             EmptyView()
         } else {
-            VStack(spacing: 4) {
-                if let conversation = content.conversation, conversation.phase == .summarizing {
-                    HStack {
-                        Text(conversation.title).lineLimit(1)
-                        Spacer(minLength: 4)
-                        Text(conversation.since, style: .timer).monospacedDigit()
-                    }
-                    .font(.caption)
-                    .accessibilityLabel("Writing the summary")
+            // One row and nothing above it: the island has no height for more
+            // (`IslandMetrics.centerMaxHeight`). While a summary is written the button says so
+            // itself, also when a warning has the text above it; the elapsed time is in the centre
+            // region (`IslandExpandedCenter`).
+            let isSummarizing = content.conversation?.phase == .summarizing
+            HStack(spacing: IslandMetrics.margin) {
+                if content.needsAcknowledgement, content.conversation == nil {
+                    IslandAcknowledgeButton(content: content)
                 }
-                HStack(spacing: IslandMetrics.margin) {
-                    if content.needsAcknowledgement, content.conversation == nil {
-                        IslandAcknowledgeButton(content: content)
-                    }
-                    Button(intent: SummarizeConversationIntent()) {
-                        pill("Summary", systemImage: "text.bubble.fill", tint: IslandStyle.conversationTint)
-                    }
-                    .accessibilityHint("Summarizes what was transcribed in the last two minutes.")
-                    if content.conversation?.phase == .following {
-                        Button(intent: StopConversationIntent()) {
-                            pill("Stop", systemImage: "stop.fill", tint: .orange)
-                        }
-                        .accessibilityHint("Stops following the conversation. Hearing Sense keeps listening for sounds.")
-                    } else if content.needsAcknowledgement, content.conversation == nil {
-                        // Two buttons only: Got It takes Continue's place while a warning waits.
-                    } else {
-                        Button(intent: ContinueConversationIntent()) {
-                            pill("Continue", systemImage: "captions.bubble.fill", tint: IslandStyle.conversationTint)
-                        }
-                        .accessibilityHint("Keeps following the conversation: captions and a growing summary.")
-                    }
+                Button(intent: SummarizeConversationIntent()) {
+                    pill(isSummarizing ? "Summarizing…" : "Summary", tint: IslandStyle.conversationTint)
                 }
-                .buttonStyle(.plain)
+                .accessibilityHint(isSummarizing ? "The summary is being written."
+                    : "Summarizes what was transcribed in the last two minutes.")
+                if content.conversation?.phase == .following {
+                    Button(intent: StopConversationIntent()) {
+                        pill("Stop", tint: IslandStyle.stopTint)
+                    }
+                    .accessibilityHint("Stops following the conversation. Hearing Sense keeps listening for sounds.")
+                } else if content.needsAcknowledgement, content.conversation == nil {
+                    // Two buttons only: Got It takes Continue's place while a warning waits.
+                } else {
+                    Button(intent: ContinueConversationIntent()) {
+                        pill("Continue", tint: IslandStyle.conversationTint)
+                    }
+                    .accessibilityHint("Keeps following the conversation: captions and a growing summary.")
+                }
             }
+            .buttonStyle(.plain)
         }
     }
 
-    private func pill(_ title: String, systemImage: String, tint: Color) -> some View {
-        IslandControlPill(title: title, systemImage: systemImage, tint: tint)
+    private func pill(_ title: String, tint: Color) -> some View {
+        IslandControlPill(title: title, tint: tint)
     }
 }
 
@@ -200,36 +195,49 @@ struct IslandSummaryHeaderControl: View {
         Group {
             if isLeading {
                 Button(intent: SummarizeConversationIntent()) {
-                    IslandControlPill(title: "Summary", systemImage: "text.bubble.fill", tint: IslandStyle.conversationTint)
+                    IslandControlPill(title: "Summary", tint: IslandStyle.conversationTint)
                 }
             } else if content.conversation?.phase == .following {
                 Button(intent: StopConversationIntent()) {
-                    IslandControlPill(title: "Stop", systemImage: "stop.fill", tint: .orange)
+                    IslandControlPill(title: "Stop", tint: IslandStyle.stopTint)
                 }
             } else {
                 Button(intent: ContinueConversationIntent()) {
-                    IslandControlPill(title: "Continue", systemImage: "captions.bubble.fill", tint: IslandStyle.conversationTint)
+                    IslandControlPill(title: "Continue", tint: IslandStyle.conversationTint)
                 }
             }
         }
         .frame(width: 104)
         .padding(isLeading ? .leading : .trailing, 8)
+        // Down from the top margin: the system's mask cut the capsules' top edge and outer corners.
+        .padding(.top, IslandMetrics.headerControlTopPadding)
         .buttonStyle(.plain)
     }
 }
 
+/// A control of the expanded island: its word in a capsule, and nothing else. Prominent (the one
+/// thing asked of the user, "Got It"): black on the full tint. Otherwise the tint on a faint fill.
 private struct IslandControlPill: View {
     let title: String
-    let systemImage: String
     let tint: Color
+    var isProminent = false
     var body: some View {
-        Label(title, systemImage: systemImage)
-            .labelStyle(IslandControlLabelStyle())
+        Text(title)
+            .font(.callout.weight(.semibold))
+            .fontDesign(.rounded)
+            .lineLimit(1)
+            // Far enough for "Summary" in the 104 pt header capsule at the largest text size the
+            // island follows; at 0.85 it was cut to "Summ…".
+            .minimumScaleFactor(0.75)
+            .contentTransition(.interpolate)
             .dynamicTypeSize(...IslandMetrics.largestTextSize)
+            // The label shrinks before it reaches the capsule's ends: at the largest text size
+            // "Summary" filled the 104 pt header capsule from edge to edge.
+            .padding(.horizontal, 6)
             .frame(maxWidth: .infinity)
             .frame(height: IslandMetrics.controlHeight)
-            .foregroundStyle(tint)
-            .background(tint.opacity(0.24), in: Capsule())
+            .foregroundStyle(isProminent ? Color.black : tint)
+            .background(tint.opacity(isProminent ? 1 : 0.24), in: Capsule())
     }
 }
 
@@ -243,7 +251,8 @@ struct IslandTrailingControl: View {
     var body: some View {
         if !isStale, content.summaryConversation != nil {
             Text(sessionStart, style: .timer)
-                .font(.footnote.weight(.medium).monospacedDigit())
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .fontDesign(.rounded)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
                 .dynamicTypeSize(...IslandMetrics.largestTextSize)
@@ -254,17 +263,5 @@ struct IslandTrailingControl: View {
         } else {
             IslandExpandedTrailing(content, sessionStart: sessionStart)
         }
-    }
-}
-
-/// Icon and title of a control, with one spacing and one weight for all of them.
-private struct IslandControlLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
-            configuration.icon.font(.footnote.weight(.semibold))
-            configuration.title.font(.subheadline.weight(.semibold))
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.85)
     }
 }

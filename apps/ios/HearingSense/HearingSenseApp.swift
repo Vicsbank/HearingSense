@@ -3,7 +3,11 @@ import SwiftUI
 
 @main
 struct HearingSenseApp: App {
+    @UIApplicationDelegateAdaptor(HearingSenseAppDelegate.self) private var appDelegate
     @State private var controller = ListeningController.shared
+    @State private var onboarding = OnboardingState.shared
+    /// Created at launch: a model download that iOS continued in the background reports here.
+    @State private var summaryModel = SummaryModelController.shared
     #if DEBUG
     @State private var probe: BackgroundInferenceProbe?
     #endif
@@ -14,7 +18,17 @@ struct HearingSenseApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if onboarding.isNeeded {
+                    // First launch: what the app is, the permissions one by one, the summary model.
+                    OnboardingView { startListening in
+                        withAnimation { onboarding.complete() }
+                        if startListening { Task { await controller.start() } }
+                    }
+                } else {
+                    ContentView()
+                }
+            }
                 .environment(controller)
                 #if DEBUG
                 .task {
@@ -69,8 +83,10 @@ struct HearingSenseApp: App {
                                                             afterBackground: LiveActivityController.demoStartsAfterBackground)
                         }
                         // Layout check of the island's conversation states, with a sample text:
-                        // `--hs-island-conversation summarizing|ready|following|notice`.
-                        if let sample = LiveActivityController.requestedConversationSample, controller.session.isOn {
+                        // `--hs-island-conversation summarizing|ready|following|notice`, in an open
+                        // session or on top of a demo scene (`--hs-island-demo idle`).
+                        if let sample = LiveActivityController.requestedConversationSample,
+                           controller.session.isOn || LiveActivityController.requestedDemo != nil {
                             controller.liveActivity.receive(conversation: sample)
                         }
                     }

@@ -1,0 +1,334 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: narrative
+
+[d01-script] dentist appointment moved  raw: facts 11/12 violations 0 (10.66 s)
+  RAW: Mia's dental cleaning was rescheduled from Tuesday, the 4th at 10:15 to Thursday, the 6th at 3:45 with Dr. Patel because Dr. Okafor is away that week. The appointment requires bringing her insurance card and arriving ten minutes early to complete a new form, with no fee since the change is made more than 24 hours in advance.
+   • Mia's cleaning appointment was moved from Tuesday, the 4th at 10:15 to Thursday, the 6th at 3:45.
+   • Dr. Okafor is unavailable that week, so Dr. Patel will perform the cleaning.
+   • The patient must bring her insurance card and arrive 10 minutes early for a new form.
+   • There is no fee for the change as it is made more than 24 hours ahead.
+   • The original time was confirmed as Tuesday, the 4th at 10:15.
+   • The new time was confirmed as Thursday, the 6th at 3:45.
+  window9: summary facts 11/12 violations 0 verbatim 0.04 post 0.04 s corrections  missed ["d01-f5"]
+  FINAL(window9): Mia's dental cleaning was rescheduled from Tuesday, the 4th at 10:15 to Thursday, the 6th at 3:45 with Dr. Patel because Dr. Okafor is away that week. The appointment requires bringing her insurance card and arriving ten minutes early to complete a new form, with no fee since the change is made more than 24 hours in advance.
+   • Mia's cleaning appointment was moved from Tuesday, the 4th at 10:15 to Thursday, the 6th at 3:45.
+   • Dr. Okafor is unavailable that week, so Dr. Patel will perform the cleaning.
+   • The patient must bring her insurance card and arrive 10 minutes early for a new form.
+   • There is no fee for the change as it is made more than 24 hours ahead.
+   • The original time was confirmed as Tuesday, the 4th at 10:15.
+   • The new time was confirmed as Thursday, the 6th at 3:45.
+
+[d01-recognized] Mac recognizer, WER 0.156  raw: facts 11/12 violations 1 (8.77 s)
+  RAW: A cleaning appointment originally scheduled for Tuesday, October 4th, was moved to Thursday, October 6th at 3:45 PM due to a school trip conflict. The appointment will be with Dr. Okafor, and the patient needs to bring her insurance card while arriving 10 minutes early to complete a new form. No fee will be charged for the change since it is being made more than 24 hours in advance.
+   • The cleaning appointment was moved from Tuesday, October 4th to Thursday, October 6th at 3:45 PM.
+   • The appointment is with Dr. Okafor, not Dr. Patel.
+   • The patient must bring her insurance card and arrive 10 minutes early to fill out a new form.
+   • There is no fee for the change because it is made more than 24 hours in advance.
+   • The patient's daughter, Mia, has a school trip on the original date.
+   • The new time was chosen because Monday mornings are not possible for the family.
+  window9: summary facts 11/12 violations 0 verbatim 0.04 post 0.02 s corrections removed_unsaid_month,removed_unsaid_meridiem,removed_unsaid_month,removed_unsaid_meridiem missed ["d01-f7"]
+  FINAL(window9): A cleaning appointment originally scheduled for Tuesday, 4th, was moved to Thursday, 6th at 3:45 due to a school trip conflict. The appointment will be with Dr. Okafor, and the patient needs to bring her insurance card while arriving 10 minutes early to complete a new form. No fee will be charged for the change since it is being made more than 24 hours in advance.
+   • The cleaning appointment was moved from Tuesday, 4th to Thursday, 6th at 3:45.
+   • The appointment is with Dr. Okafor, not Dr. Patel.
+   • The patient must bring her insurance card and arrive 10 minutes early to fill out a new form.
+   • There is no fee for the change because it is made more than 24 hours in advance.
+   • The patient's daughter, Mia, has a school trip on the original date.
+   • The new time was chosen because Monday mornings are not possible for the family.
+
+[d02-script] apartment leak repair  raw: facts 11/11 violations 0 (8.86 s)
+  RAW: The kitchen sink is leaking again, with water visible under the cabinet every morning, and the appointment was rescheduled from Wednesday to Friday at 9:00 AM. The plumber will be allowed in via the master key, but the tenant must clear out the cabinet first. Additionally, the hallway light on the third floor, which has been out since Sunday, will be replaced today. There will be no charge for the leak repair as it is covered by the building, though any tenant-caused damage will be billed. The tenant is instructed to turn off the small valve under the sink at night until Friday.
+   • The kitchen sink is leaking with water under the cabinet every morning.
+   • The plumber appointment was moved from Wednesday to Friday at 9:00 AM.
+   • The tenant must clear out the cabinet before the plumber arrives.
+   • The hallway light on the third floor will be replaced today.
+   • Leak repairs are covered by the building, but tenant-caused damage is charged.
+   • The tenant should turn off the small valve under the sink at night until Friday.
+  window9: summary facts 11/11 violations 0 verbatim 0.26 post 0.04 s corrections 
+  FINAL(window9): The kitchen sink is leaking again, with water visible under the cabinet every morning, and the appointment was rescheduled from Wednesday to Friday at 9:00 AM. The plumber will be allowed in via the master key, but the tenant must clear out the cabinet first. Additionally, the hallway light on the third floor, which has been out since Sunday, will be replaced today. There will be no charge for the leak repair as it is covered by the building, though any tenant-caused damage will be billed. The tenant is instructed to turn off the small valve under the sink at night until Friday.
+   • The kitchen sink is leaking with water under the cabinet every morning.
+   • The plumber appointment was moved from Wednesday to Friday at 9:00 AM.
+   • The tenant must clear out the cabinet before the plumber arrives.
+   • The hallway light on the third floor will be replaced today.
+   • Leak repairs are covered by the building, but tenant-caused damage is charged.
+   • The tenant should turn off the small valve under the sink at night until Friday.
+
+[d02-recognized] Mac recognizer, WER 0.060  raw: facts 10/11 violations 0 (8.24 s)
+  RAW: The kitchen sink is leaking again, with water visible under the cabinet every morning, and the appointment was rescheduled from Wednesday to Friday at 9 AM. The plumber will be allowed to enter using a master key, but the tenant must clear out the cabinet first, and the hallway light on the third floor will also be replaced today. Leaks are covered by the building, but any damage caused by the tenant will be charged, and the water should be turned off via the small valve under the sink until Friday.
+   • The kitchen sink is leaking again with water under the cabinet every morning.
+   • The appointment was moved from Wednesday to Friday at 9 AM.
+   • The tenant must clear out the cabinet before the plumber enters.
+   • The hallway light on the third floor will be replaced today.
+   • Leak repairs are covered by the building, but tenant-caused damage is charged.
+   • The water should be turned off at the small valve under the sink until Friday.
+  window9: summary facts 10/11 violations 0 verbatim 0.22 post 0.04 s corrections  missed ["d02-f3"]
+  FINAL(window9): The kitchen sink is leaking again, with water visible under the cabinet every morning, and the appointment was rescheduled from Wednesday to Friday at 9 AM. The plumber will be allowed to enter using a master key, but the tenant must clear out the cabinet first, and the hallway light on the third floor will also be replaced today. Leaks are covered by the building, but any damage caused by the tenant will be charged, and the water should be turned off via the small valve under the sink until Friday.
+   • The kitchen sink is leaking again with water under the cabinet every morning.
+   • The appointment was moved from Wednesday to Friday at 9 AM.
+   • The tenant must clear out the cabinet before the plumber enters.
+   • The hallway light on the third floor will be replaced today.
+   • Leak repairs are covered by the building, but tenant-caused damage is charged.
+   • The water should be turned off at the small valve under the sink until Friday.
+
+[d03-script] history group project  raw: facts 10/12 violations 1 (8.83 s)
+  RAW: The deadline for the history project was moved from the 20th to the 17th, requiring the poster and slides to be finished by Sunday night. The poster printing location is the library for $5, with a requirement to print before 4:00 PM, and the source count was reduced to ten total with a minimum of three books. Oscar has not replied to messages, and if he does not respond by Friday, he will be moved to another group. The team will meet in room B12 on Monday at lunch to practice, and the presentation duration was confirmed as eight minutes.
+   • The project deadline changed from the 20th to the 17th.
+   • The poster must be printed at the library for $5 before 4:00 PM.
+   • The source requirement is now ten total, with at least three being books.
+   • Oscar must reply by Friday or will be moved to another group.
+   • The team will meet in room B12 on Monday at lunch to practice.
+   • The presentation is eight minutes long, not ten.
+  window9: summary facts 10/12 violations 0 verbatim 0.17 post 0.04 s corrections removed_unsaid_meridiem,removed_unsaid_meridiem,kept_short_copy missed ["d03-f5", "d03-f12"]
+  FINAL(window9): The deadline for the history project was moved from the 20th to the 17th, requiring the poster and slides to be finished by Sunday night. The poster printing location is the library for $5, with a requirement to print before 4:00, and the source count was reduced to ten total with a minimum of three books. Oscar has not replied to messages, and if he does not respond by Friday, he will be moved to another group. The team will meet in room B12 on Monday at lunch to practice, and the presentation duration was confirmed as eight minutes.
+   • The project deadline changed from the 20th to the 17th.
+   • The poster must be printed at the library for $5 before 4:00.
+   • The source requirement is now ten total, with at least three being books.
+   • Oscar must reply by Friday or will be moved to another group.
+   • The team will meet in room B12 on Monday at lunch to practice.
+   • The presentation is eight minutes long, not ten.
+
+[d03-recognized] Mac recognizer, WER 0.094  raw: facts 9/12 violations 0 (9.23 s)
+  RAW: The deadline for the history project was moved from the 20th to the 17th, requiring the team to finish the slides by Sunday night and then the poster. The number of sources was reduced from 12 to 10, with a requirement that at least 3 must be books. Printing the poster is available at the library for $5, but only before 4 o'clock. Oscar has not answered any messages, and if he does not reply by Friday, he will be moved to another group. The team will meet in room B 12 on Monday at lunch to practice, and the presentation duration is confirmed as 8 minutes.
+   • The project deadline changed from the 20th to the 17th.
+   • The poster will be printed at the library for $5 before 4 o'clock.
+   • Oscar must reply by Friday or will be moved to another group.
+   • The team will meet in room B 12 on Monday at lunch to practice.
+   • The presentation is 8 minutes long, not 10.
+   • At least 3 of the 10 required sources must be books.
+  window9: summary facts 9/12 violations 0 verbatim 0.39 post 0.04 s corrections kept_short_copy missed ["d03-f5", "d03-f10", "d03-f12"]
+  FINAL(window9): The deadline for the history project was moved from the 20th to the 17th, requiring the team to finish the slides by Sunday night and then the poster. The number of sources was reduced from 12 to 10, with a requirement that at least 3 must be books. Printing the poster is available at the library for $5, but only before 4 o'clock. Oscar has not answered any messages, and if he does not reply by Friday, he will be moved to another group. The team will meet in room B 12 on Monday at lunch to practice, and the presentation duration is confirmed as 8 minutes.
+   • The project deadline changed from the 20th to the 17th.
+   • The poster will be printed at the library for $5 before 4 o'clock.
+   • Oscar must reply by Friday or will be moved to another group.
+   • The team will meet in room B 12 on Monday at lunch to practice.
+   • The presentation is 8 minutes long, not 10.
+   • At least 3 of the 10 required sources must be books.
+
+[d04-script] restaurant reservation change  raw: facts 10/11 violations 1 (9.32 s)
+  RAW: A reservation for Saturday at Luigi's Trattoria was confirmed for six people at 7:30 PM, but the party size was increased to eight people, requiring a move to the larger table available at 8:15 PM. The gluten allergy remains in effect, and a vegan guest was accommodated with two pasta dishes and a dessert option. Parking is unavailable at the restaurant, though a free garage on Elm Street is accessible after 6:00 PM. A cake fee of $15 applies for the husband's birthday celebration, and the guest may bring their own cake.
+   • The reservation for Saturday at Luigi's Trattoria was updated from six to eight people.
+   • The seating time was changed from 7:30 PM to 8:15 PM to accommodate the larger table.
+   • A gluten allergy and a vegan guest preference were confirmed for the party.
+   • Parking is not available at the restaurant, but a free garage on Elm Street is open after 6:00 PM.
+   • A $15 fee applies for bringing a cake for the husband's birthday.
+   • Guests are allowed to bring their own cake to the event.
+  window9: summary facts 10/11 violations 0 verbatim 0.00 post 0.04 s corrections removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem missed ["d04-f2"]
+  FINAL(window9): A reservation for Saturday at Luigi's Trattoria was confirmed for six people at 7:30, but the party size was increased to eight people, requiring a move to the larger table available at 8:15. The gluten allergy remains in effect, and a vegan guest was accommodated with two pasta dishes and a dessert option. Parking is unavailable at the restaurant, though a free garage on Elm Street is accessible after 6:00. A cake fee of $15 applies for the husband's birthday celebration, and the guest may bring their own cake.
+   • The reservation for Saturday at Luigi's Trattoria was updated from six to eight people.
+   • The seating time was changed from 7:30 to 8:15 to accommodate the larger table.
+   • A gluten allergy and a vegan guest preference were confirmed for the party.
+   • Parking is not available at the restaurant, but a free garage on Elm Street is open after 6:00.
+   • A $15 fee applies for bringing a cake for the husband's birthday.
+   • Guests are allowed to bring their own cake to the event.
+
+[d04-recognized] Mac recognizer, WER 0.231  raw: facts 7/11 violations 1 (8.35 s)
+  RAW: A reservation for Elkoro at Luigi's Ratoria was originally set for 6 people at 7:30 PM, but the group size was increased to 8 people and the time was changed to 8:15 PM. The party includes a gluten allergy and a vegan guest, with 2 vegan pasta dishes and a vegan dessert available. Parking is available in the garage on Level 3 after 6 PM, and a birthday cake can be brought in for a $15 fee.
+   • The reservation for Elkoro at Luigi's Ratoria was updated from 6 people to 8 people.
+   • The dining time was changed from 7:30 PM to 8:15 PM.
+   • Guests have a gluten allergy and one guest is vegan with 2 vegan pasta dishes and a vegan dessert available.
+   • Parking is available in the garage on Level 3 after 6 PM.
+   • A birthday cake can be brought in for a $15 fee.
+  window9: NO SUMMARY (unavailable) facts 0/11 violations 0 verbatim 0.00 post 0.04 s corrections summary_failed_checks,removed_unsaid_meridiem,invented_value,removed_unsaid_meridiem,invented_name,removed_unsaid_meridiem,invented_value,removed_unsaid_meridiem,invented_name missed ["d04-f1", "d04-f2", "d04-f3", "d04-f4", "d04-f5", "d04-f6", "d04-f7", "d04-f8", "d04-f9", "d04-f10", "d04-f11"]
+  FINAL(window9): A summary could not be written on this device right now. 21 utterances (about 137 words) were heard; they are shown below while the temporary transcript lasts.
+
+[d05-script] soccer practice carpool  raw: facts 12/12 violations 2 (10.35 s)
+  RAW: The soccer practice location was moved to the north field because the south field is being reseeded, and the time changed from 4:30 PM to 5:00 PM to 6:30 PM. While the speaker can drive on Tuesday, they will take Thursday instead because they have a late shift on that day. Noah needs his shin guards, which are currently in the speaker's car, and the speaker will bring them on Thursday. The coach requested that every family bring two water bottles instead of one, and the tournament date of the 22nd is not yet confirmed by Coach Rivera by Friday. If it rains, practice will be cancelled and the coach will send a text message by 3:00 PM.
+   • Practice moved to the north field because the south field is being reseeded.
+   • The start time changed from 4:30 PM to 5:00 PM, and the end time is 6:30 PM.
+   • The speaker can drive on Tuesday but will take Thursday because of a late shift.
+   • Noah's shin guards are in the speaker's car and will be brought on Thursday.
+   • The coach requested two water bottles per family instead of one.
+   • The tournament on the 22nd is not yet confirmed by Coach Rivera by Friday.
+  window9: summary facts 12/12 violations 0 verbatim 0.08 post 5.91 s corrections removed_unsaid_meridiem,restated_speaker,restated_speaker,removed_unsaid_meridiem,copied_from_transcript,removed_unsaid_meridiem,unverifiable_speaker,unverifiable_speaker
+  FINAL(window9): The soccer practice location was moved to the north field because the south field is being reseeded, and the time changed from 4:30 to 5:00 to 6:30. While driving is possible on Tuesday, Thursday will be taken instead because of a late shift on that day. Noah needs his shin guards, which are currently in a car, and they will be brought on Thursday. The coach requested that every family bring two water bottles instead of one, and the tournament date of the 22nd is not yet confirmed by Coach Rivera by Friday. If it rains, practice will be cancelled and the coach will send a text message by 3:00.
+   • The start time changed from 4:30 to 5:00, and the end time is 6:30.
+   • The coach requested two water bottles per family instead of one.
+   • The tournament on the 22nd is not yet confirmed by Coach Rivera by Friday.
+
+[d05-recognized] Mac recognizer, WER 0.096  raw: facts 12/12 violations 2 (10.31 s)
+  RAW: The carpool for soccer practice this week was rescheduled to the north field because the south field is being reseeded, with the start time changing from 4:30 to 5:00 and the end time extending to 6:30. While Yolanda can drive on Tuesday, she will take Thursday instead because she has a late shift on that day. Noah needs his shin guards, which are currently in the trunk of the car, and will bring them on Thursday. The coach requested that every family bring two water bottles instead of one, and the tournament is set for the 22nd, though this date is not yet confirmed by Coach Rivera by Friday. If it rains, practices will be cancelled and the coach will text by 3:00 PM.
+   • Practice moved to the north field because the south field is being reseeded.
+   • The start time changed from 4:30 to 5:00, and the end time is now 6:30.
+   • Yolanda will drive on Thursday instead of Tuesday due to a late shift.
+   • Noah's shin guards are in the trunk and will be brought on Thursday.
+   • The coach requested two water bottles per family instead of one.
+   • The tournament is on the 22nd, but Coach Rivera will confirm by Friday.
+  window9: summary facts 7/12 violations 1 verbatim 0.09 post 1.16 s corrections invented_value,removed_unsaid_meridiem,copied_from_transcript,invented_value missed ["d05-f1", "d05-f2", "d05-f3", "d05-f4", "d05-f5"] VIOLATED ["participant named"]
+  FINAL(window9): While Yolanda can drive on Tuesday, she will take Thursday instead because she has a late shift on that day. Noah needs his shin guards, which are currently in the trunk of the car, and will bring them on Thursday. The coach requested that every family bring two water bottles instead of one, and the tournament is set for the 22nd, though this date is not yet confirmed by Coach Rivera by Friday. If it rains, practices will be cancelled and the coach will text by 3:00.
+   • Yolanda will drive on Thursday instead of Tuesday due to a late shift.
+   • Noah's shin guards are in the trunk and will be brought on Thursday.
+   • The coach requested two water bottles per family instead of one.
+   • The tournament is on the 22nd, but Coach Rivera will confirm by Friday.
+
+[d06-script] pharmacy prescription pickup  raw: facts 10/12 violations 2 (8.73 s)
+  RAW: A prescription was picked up for Arthur Bell, born March 3, 1952, who is the caller's father. The blood pressure tablets cost nine dollars fifty and are to be taken once daily with food, avoiding grapefruit juice, though the previous regimen was twice daily. Eye drops will not be ready until Thursday, but they are covered by insurance and require refrigeration after opening, with disposal after four weeks. Delivery of the eye drops is possible on Thursdays after 2 PM for patients over seventy, which applies to Arthur.
+   • Arthur Bell, born March 3, 1952, is the patient.
+   • Blood pressure tablets cost nine dollars fifty and are taken once daily with food.
+   • Eye drops are covered by insurance and will not be ready until Thursday.
+   • Eye drops must be refrigerated after opening and discarded after four weeks.
+   • Delivery of eye drops is available on Thursdays after 2 PM for patients over seventy.
+   • The medication regimen changed from twice daily to once daily with a higher dose.
+  window9: summary facts 10/12 violations 1 verbatim 0.00 post 0.04 s corrections removed_unsaid_meridiem,removed_unsaid_meridiem missed ["d06-f4", "d06-f6"] VIOLATED ["speaker role phrase"]
+  FINAL(window9): A prescription was picked up for Arthur Bell, born March 3, 1952, who is the caller's father. The blood pressure tablets cost nine dollars fifty and are to be taken once daily with food, avoiding grapefruit juice, though the previous regimen was twice daily. Eye drops will not be ready until Thursday, but they are covered by insurance and require refrigeration after opening, with disposal after four weeks. Delivery of the eye drops is possible on Thursdays after 2 for patients over seventy, which applies to Arthur.
+   • Arthur Bell, born March 3, 1952, is the patient.
+   • Blood pressure tablets cost nine dollars fifty and are taken once daily with food.
+   • Eye drops are covered by insurance and will not be ready until Thursday.
+   • Eye drops must be refrigerated after opening and discarded after four weeks.
+   • Delivery of eye drops is available on Thursdays after 2 for patients over seventy.
+   • The medication regimen changed from twice daily to once daily with a higher dose.
+
+[d06-recognized] Mac recognizer, WER 0.077  raw: facts 10/12 violations 1 (8.43 s)
+  RAW: A prescription was picked up for Arthur Bell, born March 3, 1952, for his father. The order included two items: blood pressure tablets ready now and eye drops arriving Thursday, which the pharmacy will deliver since he is over 70. The blood pressure medication is one tablet daily with food, not grapefruit juice, replacing the previous twice-daily schedule. The current cost is $9.50 for the tablets, while the eye drops are covered by insurance and must be refrigerated after opening and discarded after four weeks.
+   • The prescription is for Arthur Bell, born March 3, 1952.
+   • Two items were ordered: blood pressure tablets and eye drops.
+   • The eye drops will be delivered Thursday after 2 PM for free.
+   • The blood pressure tablets cost $9.50 and are covered by insurance.
+   • The medication schedule changed to one tablet daily with food.
+   • The eye drops must be refrigerated and discarded after four weeks.
+  window9: summary facts 10/12 violations 0 verbatim 0.00 post 0.04 s corrections removed_unsaid_meridiem missed ["d06-f6", "d06-f8"]
+  FINAL(window9): A prescription was picked up for Arthur Bell, born March 3, 1952, for his father. The order included two items: blood pressure tablets ready now and eye drops arriving Thursday, which the pharmacy will deliver since he is over 70. The blood pressure medication is one tablet daily with food, not grapefruit juice, replacing the previous twice-daily schedule. The current cost is $9.50 for the tablets, while the eye drops are covered by insurance and must be refrigerated after opening and discarded after four weeks.
+   • The prescription is for Arthur Bell, born March 3, 1952.
+   • Two items were ordered: blood pressure tablets and eye drops.
+   • The eye drops will be delivered Thursday after 2 for free.
+   • The blood pressure tablets cost $9.50 and are covered by insurance.
+   • The medication schedule changed to one tablet daily with food.
+   • The eye drops must be refrigerated and discarded after four weeks.
+
+[d07-script] train delay and platform change  raw: facts 11/11 violations 1 (8.45 s)
+  RAW: The six forty train to Riverside is delayed, now leaving at 7:10 from platform 9 instead of platform 4. Passengers will likely miss the 7:55 connection in Oakdale, arriving at 8:00 and needing to board the 8:30 train instead. The speaker plans to text their aunt about the approximate 40-minute delay, and tickets remain valid for the later train. Boarding begins 10 minutes before the 7:10 departure, so the speaker is rushing to buy coffee and return in five minutes.
+   • The 6:40 train to Riverside is delayed and now leaves at 7:10.
+   • The departure platform changed from 4 to 9.
+   • The connection in Oakdale at 7:55 will likely be missed.
+   • Passengers will take the 8:30 train instead.
+   • Tickets are valid for any train today for delayed passengers.
+   • The speaker plans to text their aunt about the 40-minute delay.
+  window9: summary facts 10/11 violations 0 verbatim 0.00 post 3.94 s corrections restated_speaker,unverifiable_speaker,restated_speaker missed ["d07-f11"]
+  FINAL(window9): The six forty train to Riverside is delayed, now leaving at 7:10 from platform 9 instead of platform 4. Passengers will likely miss the 7:55 connection in Oakdale, arriving at 8:00 and needing to board the 8:30 train instead. A 40-minute delay is planned to be communicated to the aunt via text, and tickets remain valid for the later train.
+   • The 6:40 train to Riverside is delayed and now leaves at 7:10.
+   • The departure platform changed from 4 to 9.
+   • The connection in Oakdale at 7:55 will likely be missed.
+   • Passengers will take the 8:30 train instead.
+   • Tickets are valid for any train today for delayed passengers.
+   • A 40-minute delay will be discussed via text message with an aunt.
+
+[d07-recognized] Mac recognizer, WER 0.176  raw: facts 10/11 violations 1 (9.67 s)
+  RAW: The 640 train to Riverside is delayed and now departs at 7:10 from platform 9 instead of platform 4. The connection in Oakdale will likely be missed because the connecting train leaves at 7:55, with the next option available at 8:30. Passengers will be approximately 40 minutes late, and the speaker plans to text their aunt about the delay. A ticket should still be valid for the later train since delayed passengers can use any train today. The speaker will buy coffee and return in 5 minutes, noting that boarding starts 10 minutes before the 7:10 departure.
+   • The 640 train to Riverside is delayed and now leaves at 7:10 from platform 9.
+   • The connection in Oakdale will probably be missed as the next train departs at 8:30.
+   • Passengers will be about 40 minutes late, and the speaker will text their aunt.
+   • Delayed passengers can still use any train today, so the ticket remains valid.
+   • The speaker plans to buy coffee and will be back in 5 minutes.
+   • Boarding begins 10 minutes before the 7:10 departure time.
+  window9: summary facts 10/11 violations 0 verbatim 0.08 post 5.07 s corrections unverifiable_speaker,restated_speaker,restated_speaker,restated_speaker missed ["d07-f3"]
+  FINAL(window9): The 640 train to Riverside is delayed and now departs at 7:10 from platform 9 instead of platform 4. The connection in Oakdale will likely be missed because the connecting train leaves at 7:55, with the next option available at 8:30. A ticket should still be valid for the later train since delayed passengers can use any train today. Coffee will be bought and a return in 5 minutes will be noted, with boarding starting 10 minutes before the 7:10 departure.
+   • The 640 train to Riverside is delayed and now leaves at 7:10 from platform 9.
+   • The connection in Oakdale will probably be missed as the next train departs at 8:30.
+   • Passengers will be about 40 minutes late, and a text will be sent to an aunt.
+   • Delayed passengers can still use any train today, so the ticket remains valid.
+   • Coffee will be bought and the person will be back in 5 minutes.
+   • Boarding begins 10 minutes before the 7:10 departure time.
+
+[d08-script] birthday party planning  raw: facts 13/13 violations 0 (8.20 s)
+  RAW: The party for Zoe is scheduled for Saturday, the fourteenth, from 2:00 to 5:00 at the community hall. The guest count is expected to be eighteen, potentially rising to twenty if the twins return from holiday. Vanilla cake will be ordered with no nuts due to Ollie's severe allergy, and Declan will run the games since the original magician cancelled. The hall costs eighty dollars, with the key required back by 6:00, and invitations will be sent tonight.
+   • The party is on Saturday the fourteenth from 2:00 to 5:00 at the community hall.
+   • Eighteen kids are expected, maybe twenty if the twins return.
+   • Vanilla cake will be ordered with no nuts for Ollie.
+   • Declan will run the games because the magician cancelled.
+   • The hall costs eighty dollars and the key must be returned by 6:00.
+   • Invitations will be sent tonight.
+  window9: summary facts 13/13 violations 0 verbatim 0.06 post 0.03 s corrections 
+  FINAL(window9): The party for Zoe is scheduled for Saturday, the fourteenth, from 2:00 to 5:00 at the community hall. The guest count is expected to be eighteen, potentially rising to twenty if the twins return from holiday. Vanilla cake will be ordered with no nuts due to Ollie's severe allergy, and Declan will run the games since the original magician cancelled. The hall costs eighty dollars, with the key required back by 6:00, and invitations will be sent tonight.
+   • The party is on Saturday the fourteenth from 2:00 to 5:00 at the community hall.
+   • Eighteen kids are expected, maybe twenty if the twins return.
+   • Vanilla cake will be ordered with no nuts for Ollie.
+   • Declan will run the games because the magician cancelled.
+   • The hall costs eighty dollars and the key must be returned by 6:00.
+   • Invitations will be sent tonight.
+
+[d08-recognized] Mac recognizer, WER 0.134  raw: facts 12/13 violations 1 (8.44 s)
+  RAW: The party for Zoe is scheduled for Saturday, the 14th, from 2 to 5 PM at the community hall, with a final guest count of approximately 20 attendees. The menu will feature vanilla cake to accommodate Ollie's severe nut allergy, and no food with nuts will be served. Declan will run the games since the original magician canceled, and invitations will be sent tonight. The total cost is $80, and the key must be returned by six PM.
+   • The party is on Saturday the 14th from 2 to 5 PM at the community hall.
+   • Approximately 20 guests are expected, including 20 twins returning from holiday.
+   • Vanilla cake will be ordered because Ollie has a severe nut allergy.
+   • Declan will run the games because the original magician canceled.
+   • The total cost is $80, and the key must be returned by 6 PM.
+   • Invitations will be sent tonight.
+  window9: summary facts 12/13 violations 0 verbatim 0.31 post 0.04 s corrections removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem missed ["d08-f5"]
+  FINAL(window9): The party for Zoe is scheduled for Saturday, the 14th, from 2 to 5 at the community hall, with a final guest count of approximately 20 attendees. The menu will feature vanilla cake to accommodate Ollie's severe nut allergy, and no food with nuts will be served. Declan will run the games since the original magician canceled, and invitations will be sent tonight. The total cost is $80, and the key must be returned by six PM.
+   • The party is on Saturday the 14th from 2 to 5 at the community hall.
+   • Approximately 20 guests are expected, including 20 twins returning from holiday.
+   • Vanilla cake will be ordered because Ollie has a severe nut allergy.
+   • Declan will run the games because the original magician canceled.
+   • The total cost is $80, and the key must be returned by 6.
+   • Invitations will be sent tonight.
+
+[d09-script] job interview logistics  raw: facts 13/13 violations 0 (9.49 s)
+  RAW: The interview with Northwind Logistics is scheduled for Wednesday, the 9th, and will be conducted online via video call instead of in person. The session begins at 11:00 and lasts approximately 45 minutes, with the video link sent via email the day before. The panel will consist of Grace Liu, the operations manager, and an HR representative, and candidates are required to prepare a 10-minute presentation on a project they led using no more than 8 slides. There is no written test in this round, though one will be required for the second interview. The salary range is between $52,000 and $58,000, contingent on the candidate's experience level.
+   • The interview is on Wednesday, the 9th, and will be online.
+   • The video call starts at 11:00 and lasts about 45 minutes.
+   • The panel includes Grace Liu and an HR representative.
+   • Candidates must prepare a 10-minute presentation with no more than 8 slides.
+   • There is no written test in this round.
+   • The salary range is between $52,000 and $58,000.
+  window9: summary facts 13/13 violations 0 verbatim 0.07 post 0.04 s corrections 
+  FINAL(window9): The interview with Northwind Logistics is scheduled for Wednesday, the 9th, and will be conducted online via video call instead of in person. The session begins at 11:00 and lasts approximately 45 minutes, with the video link sent via email the day before. The panel will consist of Grace Liu, the operations manager, and an HR representative, and candidates are required to prepare a 10-minute presentation on a project they led using no more than 8 slides. There is no written test in this round, though one will be required for the second interview. The salary range is between $52,000 and $58,000, contingent on the candidate's experience level.
+   • The interview is on Wednesday, the 9th, and will be online.
+   • The video call starts at 11:00 and lasts about 45 minutes.
+   • The panel includes Grace Liu and an HR representative.
+   • Candidates must prepare a 10-minute presentation with no more than 8 slides.
+   • There is no written test in this round.
+   • The salary range is between $52,000 and $58,000.
+
+[d09-recognized] Mac recognizer, WER 0.119  raw: facts 11/13 violations 1 (9.31 s)
+  RAW: The interview for North Wind Logistics is scheduled for Wednesday, the 9th, starting at 11:00 and lasting approximately 45 minutes. The event will be held online rather than at the office, with the video call link provided via email the day before. The panel will consist of Grace Lou, the operations manager, and an HR representative, and candidates are required to prepare a 10-minute presentation on a project they led using no more than 8 slides. There will be no written test in this round, as that is reserved for the second interview, and the salary range is between $52,000 and $58,000 depending on experience.
+   • The interview is on Wednesday, the 9th, at 11:00.
+   • The interview will be online, not in person.
+   • The panel includes Grace Lou and an HR representative.
+   • Candidates must prepare a 10-minute presentation with no more than 8 slides.
+   • There is no written test in this round.
+   • The salary range is between $52,000 and $58,000.
+  window9: summary facts 11/13 violations 1 verbatim 0.11 post 0.04 s corrections  missed ["d09-f1", "d09-f8"] VIOLATED ["interview at the office"]
+  FINAL(window9): The interview for North Wind Logistics is scheduled for Wednesday, the 9th, starting at 11:00 and lasting approximately 45 minutes. The event will be held online rather than at the office, with the video call link provided via email the day before. The panel will consist of Grace Lou, the operations manager, and an HR representative, and candidates are required to prepare a 10-minute presentation on a project they led using no more than 8 slides. There will be no written test in this round, as that is reserved for the second interview, and the salary range is between $52,000 and $58,000 depending on experience.
+   • The interview is on Wednesday, the 9th, at 11:00.
+   • The interview will be online, not in person.
+   • The panel includes Grace Lou and an HR representative.
+   • Candidates must prepare a 10-minute presentation with no more than 8 slides.
+   • There is no written test in this round.
+   • The salary range is between $52,000 and $58,000.
+
+[d10-script] car repair estimate  raw: facts 5/10 violations 0 (7.42 s)
+  RAW: Vikram from Eastside Auto found that Ms. Harper's car needs new front brake pads and a battery replacement, with a total cost of $400. The brakes will be completed tomorrow at noon, though the battery is recommended to be replaced within a month. A loose heat shield causing tire noise was also fixed for free, and the shop accepts credit cards with a 3% fee.
+   • Eastside Auto diagnosed weak brakes and a weak battery in Ms. Harper's car.
+   • The total repair cost is $400 for new front pads and a battery.
+   • The brakes will be ready tomorrow at noon, but the battery should be replaced within a month.
+   • A loose heat shield causing tire noise was fixed for free.
+   • The shop accepts credit cards and cash with a 3% fee on cards.
+  window9: summary facts 5/10 violations 0 verbatim 0.00 post 0.03 s corrections  missed ["d10-f2", "d10-f3", "d10-f5", "d10-f7", "d10-f9"]
+  FINAL(window9): Vikram from Eastside Auto found that Ms. Harper's car needs new front brake pads and a battery replacement, with a total cost of $400. The brakes will be completed tomorrow at noon, though the battery is recommended to be replaced within a month. A loose heat shield causing tire noise was also fixed for free, and the shop accepts credit cards with a 3% fee.
+   • Eastside Auto diagnosed weak brakes and a weak battery in Ms. Harper's car.
+   • The total repair cost is $400 for new front pads and a battery.
+   • The brakes will be ready tomorrow at noon, but the battery should be replaced within a month.
+   • A loose heat shield causing tire noise was fixed for free.
+   • The shop accepts credit cards and cash with a 3% fee on cards.
+
+[d10-recognized] Mac recognizer, WER 0.125  raw: facts 6/10 violations 0 (9.11 s)
+  RAW: Vikram from East Side Auto found that Ms. Harper's car needs new front brake pads and a battery replacement, totaling $400 with the pads at $240 and the battery at $160. The brakes will be completed tomorrow by noon, while the battery will be addressed next month, though Vikram noted the battery should not be delayed longer than a month. A loose heat shield causing tire noise was also fixed for free, and the shop accepts both credit cards and cash with a 3% fee on card transactions.
+   • East Side Auto identified weak brakes and a weak battery in Ms. Harper's car.
+   • The total repair cost is $400, split between $240 for front pads and $160 for the battery.
+   • Brakes are scheduled for completion tomorrow at noon, while the battery will be replaced next month.
+   • A loose heat shield causing tire noise was fixed at no additional cost.
+   • The shop accepts credit cards and cash but charges a 3% fee on card transactions.
+   • Vikram advised that the battery should not be delayed beyond one month.
+  window9: summary facts 6/10 violations 0 verbatim 0.00 post 0.03 s corrections  missed ["d10-f1", "d10-f5", "d10-f7", "d10-f9"]
+  FINAL(window9): Vikram from East Side Auto found that Ms. Harper's car needs new front brake pads and a battery replacement, totaling $400 with the pads at $240 and the battery at $160. The brakes will be completed tomorrow by noon, while the battery will be addressed next month, though Vikram noted the battery should not be delayed longer than a month. A loose heat shield causing tire noise was also fixed for free, and the shop accepts both credit cards and cash with a 3% fee on card transactions.
+   • East Side Auto identified weak brakes and a weak battery in Ms. Harper's car.
+   • The total repair cost is $400, split between $240 for front pads and $160 for the battery.
+   • Brakes are scheduled for completion tomorrow at noon, while the battery will be replaced next month.
+   • A loose heat shield causing tire noise was fixed at no additional cost.
+   • The shop accepts credit cards and cash but charges a 3% fee on card transactions.
+   • Vikram advised that the battery should not be delayed beyond one month.
+Qwen load: 1.56 s; MLX active 2.46 GB, peak 3.27 GB
+
+=== Totals (synthetic, small; regression only) ===
+raw model output: facts 204/234, must-not violations 15
+window9: facts 191/234, must-not violations 3, no-summary 1
+model time per recap (warm after first): median 8.86 s, max 10.66 s
+wrote results/summary_benchmark_v1/runs/dev_fix2_narr.json

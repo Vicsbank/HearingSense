@@ -22,11 +22,33 @@ public enum IslandMetrics {
     public static let spacing: CGFloat = 8
     /// Height of a control in the bottom region.
     public static let controlHeight: CGFloat = 44
+    /// The system draws the expanded island's content through a mask that lies inside the island's
+    /// edge: 13 pt on every side with corners of about 35 pt (measured on the iPhone 17, iOS 27). It
+    /// does not follow the content margins, so what lies in the outer 13 pt is cut off, and a capsule
+    /// that touches the mask's straight edges still loses its outer corners. The paddings below
+    /// keep the controls and the text inside it (pixel checks: UI test IslandWarningLayoutTests).
+    ///
+    /// Below the controls of the bottom region, on top of the 8 pt bottom margin: their bottom
+    /// edge is then 18 pt above the island's edge, 5 pt inside the mask.
+    public static let controlBottomPadding: CGFloat = 10
+    /// Beside the controls of the bottom region, on top of the 12 pt side margin: 19 pt from the
+    /// island's edge. With `controlBottomPadding` a 44 pt capsule's corner clears the mask's corner.
+    public static let controlSidePadding: CGFloat = 7
+    /// Below and beside the preview text of the summary layout, on top of the margins: the text's
+    /// box is then 7 pt above the mask's bottom edge and 12 pt inside its sides. Less, and the
+    /// mask's bottom corners cut the first and the last letter of the third line ("graphs" read
+    /// "raphs"). More at the bottom, and three lines at the largest text size the island follows
+    /// pass its 160 pt limit.
+    public static let previewBottomPadding: CGFloat = 12
+    public static let previewSidePadding: CGFloat = 13
+    /// Above the controls beside the camera in the summary layout, on top of the 8 pt top margin:
+    /// their top edge is then 17 pt below the island's edge and their outer corners clear the mask's.
+    public static let headerControlTopPadding: CGFloat = 9
     /// The most the centre region may grow. The expanded island is at most 160 pt tall; the centre
-    /// region begins below the 37 pt sensor housing, and the controls (44 pt), their padding and
-    /// the bottom margin need 54 pt. Text in the centre scales down rather than push the controls
-    /// past the island's edge (seen on the iPhone 17 at large text sizes: Got It and Summary cut off).
-    public static let centerMaxHeight: CGFloat = 64
+    /// region begins below the 37 pt sensor housing, and the gap to the controls (8 pt), the
+    /// controls (44 pt), `controlBottomPadding` and the bottom margin need 70 pt. Text in the centre
+    /// scales down or is shortened rather than push the controls out of the mask.
+    public static let centerMaxHeight: CGFloat = 52
     /// Width of the session timer beside the camera: "59:59" at the largest size the island follows;
     /// a longer session's "1:00:00" scales down into it.
     public static let timerWidth: CGFloat = 44
@@ -35,8 +57,10 @@ public enum IslandMetrics {
     public static let headerHeight: CGFloat = 20
     /// Lines of preview text under the summary's title.
     public static let previewLines = 3
-    /// Shared width for preview selection and expanded-island rendering.
-    public static let previewWidth: CGFloat = 350
+    /// Shared width for preview selection and expanded-island rendering: the text has 325 pt on
+    /// the iPhone 17 (the island's 373 pt less the side margins and `previewSidePadding` on either
+    /// side). A preview measured for a wider line can need a fourth line here.
+    public static let previewWidth: CGFloat = 324
     /// The summary layout follows the user's text size up to here. Beyond it the island's fixed
     /// height would cut the text; the full summary in the app follows every size.
     public static let largestTextSize = DynamicTypeSize.xLarge
@@ -61,21 +85,66 @@ public enum IslandStyle {
     public static func tint(for content: IslandContent) -> Color {
         switch content.mode {
         case .listening, .paused: .white.opacity(0.75)
-        case .ambient: .mint
+        case .ambient: ambientTint
         case .attention: tint(for: content.priority ?? .normal)
         }
     }
 
+    // The island's own colours, on its black: two cool ones for what is merely heard or said, three
+    // warm ones for what needs attention. Each is bright enough to carry black text when it fills a
+    // control or the icon's disc.
+    /// Ordinary sounds.
+    public static let ambientTint = Color(red: 0.17, green: 0.96, blue: 0.75)
     /// A requested summary and a followed conversation.
-    public static let conversationTint = Color.cyan
+    public static let conversationTint = Color(red: 0.36, green: 0.78, blue: 1.0)
 
     public static func tint(for priority: AttentionPriority) -> Color {
         switch priority {
-        case .urgent: .red
-        case .high: .orange
-        case .normal: .yellow
-        case .low, .ambient: .mint
+        case .urgent: Color(red: 1.0, green: 0.27, blue: 0.33)
+        case .high: Color(red: 1.0, green: 0.58, blue: 0.16)
+        case .normal: Color(red: 1.0, green: 0.82, blue: 0.25)
+        case .low, .ambient: ambientTint
         }
+    }
+
+    /// Whether the expanded icon is drawn in black on a disc of the full tint: high and urgent
+    /// episodes. The others get the tinted icon on a faint disc.
+    public static func fillsIconDisc(for content: IslandContent) -> Bool {
+        content.mode == .attention && (content.priority ?? .normal) >= .high
+    }
+
+    /// "Stop" (following a conversation).
+    public static let stopTint = tint(for: .high)
+
+    /// Behind the Lock Screen presentation.
+    public static let lockScreenBackground = Color(red: 0.03, green: 0.04, blue: 0.09).opacity(0.72)
+}
+
+/// The app's own glyph, shown while it listens and nothing is recognized: the six bars of the app
+/// icon (`tools/make_app_icon.swift`). It takes its size from the font and its colour from the
+/// foreground style, like a symbol image.
+public struct IslandBrandMark: View {
+    /// Bar heights as fractions of the glyph's side.
+    private static let heights: [CGFloat] = [0.27, 0.59, 1.0, 0.45, 0.75, 0.34]
+
+    public init() {}
+
+    public var body: some View {
+        // An invisible symbol of the same font gives the drawing the size a symbol would have.
+        Image(systemName: "circle")
+            .hidden()
+            .overlay {
+                GeometryReader { proxy in
+                    let side = min(proxy.size.width, proxy.size.height)
+                    let width = side * 0.11
+                    HStack(spacing: (side - width * CGFloat(Self.heights.count)) / CGFloat(Self.heights.count - 1)) {
+                        ForEach(Self.heights.indices, id: \.self) { index in
+                            Capsule().frame(width: width, height: side * Self.heights[index])
+                        }
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                }
+            }
     }
 }
 
@@ -83,23 +152,36 @@ public enum IslandStyle {
 public struct IslandIcon: View {
     let content: IslandContent
     var isStale: Bool
+    /// Drawn in black, for a disc of the full tint behind it.
+    var isOnTint: Bool
 
-    public init(_ content: IslandContent, isStale: Bool = false) {
+    public init(_ content: IslandContent, isStale: Bool = false, isOnTint: Bool = false) {
         self.content = content
         self.isStale = isStale
+        self.isOnTint = isOnTint
     }
 
     public var body: some View {
-        SoundSymbolImage(isStale ? IslandSymbol.stale : content.symbolName)
-            .symbolRenderingMode(.hierarchical)
-            .foregroundStyle(isStale ? Color.white.opacity(0.5) : IslandStyle.tint(for: content))
-            .fontWeight(content.mode == .attention ? .bold : .medium)
-            .contentTransition(.symbolEffect(.replace))
-            .accessibilityLabel(isStale ? "Hearing Sense is not updating" : content.spokenLabel)
+        Group {
+            if !isStale, content.symbolName == IslandSymbol.listening {
+                IslandBrandMark()
+            } else {
+                SoundSymbolImage(isStale ? IslandSymbol.stale : content.symbolName)
+                    .symbolRenderingMode(.hierarchical)
+                    .fontWeight(content.mode == .attention ? .bold : .medium)
+                    .contentTransition(.symbolEffect(.replace))
+                    // A new episode's icon arrives with one bounce. (A Live Activity animates when its
+                    // content changes and at no other time.)
+                    .symbolEffect(.bounce, value: content.mode == .attention ? content.since : nil)
+            }
+        }
+        .foregroundStyle(isStale ? Color.white.opacity(0.5) : isOnTint ? Color.black : IslandStyle.tint(for: content))
+        .accessibilityLabel(isStale ? "Hearing Sense is not updating" : content.spokenLabel)
     }
 }
 
-/// Priority as a mark, so that it does not depend on colour.
+/// Priority as a level, so that it does not depend on colour: three rising bars, of which one
+/// (normal), two (high) or all three (urgent) are lit.
 public struct IslandPriorityMark: View {
     let priority: AttentionPriority
 
@@ -108,10 +190,18 @@ public struct IslandPriorityMark: View {
     }
 
     public var body: some View {
-        Image(systemName: priority == .urgent ? "exclamationmark.2" : priority == .high ? "exclamationmark" : "circle.fill")
-            .font(priority >= .high ? .caption.weight(.heavy) : .system(size: 6))
-            .foregroundStyle(IslandStyle.tint(for: priority))
-            .accessibilityLabel("\(priority.displayName) priority")
+        let level = priority == .urgent ? 3 : priority == .high ? 2 : 1
+        // 12 pt wide and no wider: in the expanded island it stands beside the timer, and every point
+        // of the trailing region is a point of gap between the icon and the title on the other side.
+        HStack(alignment: .bottom, spacing: 1.5) {
+            ForEach(0..<3, id: \.self) { index in
+                Capsule()
+                    .fill(IslandStyle.tint(for: priority).opacity(index < level ? 1 : 0.28))
+                    .frame(width: 3, height: 6 + 4 * CGFloat(index))
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("\(priority.displayName) priority")
     }
 }
 
@@ -138,7 +228,7 @@ public struct IslandCompactLeading: View {
                     .foregroundStyle(IslandStyle.conversationTint)
                     .accessibilityLabel(conversation.title)
             } else if content.mode == .ambient, !isStale {
-                Image(systemName: IslandSymbol.listening)
+                IslandBrandMark()
                     .foregroundStyle(.white.opacity(0.6))
                     .accessibilityLabel("Hearing Sense is listening")
             } else {
@@ -202,24 +292,22 @@ public struct IslandExpandedLeading: View {
 
     public var body: some View {
         if !isStale, let conversation = content.summaryConversation {
-            // Summary layout: the sound's icon steps back to a small mark beside the label.
-            HStack(spacing: 6) {
-                IslandIcon(content)
-                    .font(.footnote)
-                Text(conversation.phase == .following ? "Following" : "Summary")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(IslandStyle.conversationTint)
-            }
+            // Summary layout (the app's own picture of the island; the widget puts a control here).
+            Text(conversation.phase == .following ? "Following" : "Summary")
+                .font(.subheadline.weight(.semibold))
+                .fontDesign(.rounded)
+                .foregroundStyle(IslandStyle.conversationTint)
             .lineLimit(1)
             .fixedSize()
             .dynamicTypeSize(...IslandMetrics.largestTextSize)
             .frame(height: IslandMetrics.headerHeight)
             .padding(.leading, IslandMetrics.margin)
         } else {
-            IslandIcon(content, isStale: isStale)
+            let fills = !isStale && IslandStyle.fillsIconDisc(for: content)
+            IslandIcon(content, isStale: isStale, isOnTint: fills)
                 .font(.system(size: IslandMetrics.iconSize))
                 .frame(width: IslandMetrics.rowHeight, height: IslandMetrics.rowHeight)
-                .background(IslandStyle.tint(for: content).opacity(0.18), in: Circle())
+                .background(IslandStyle.tint(for: content).opacity(fills ? 1 : 0.2), in: Circle())
                 .padding(.leading, IslandMetrics.margin / 2)
         }
     }
@@ -235,7 +323,7 @@ public struct IslandExpandedTrailing: View {
     }
 
     public var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 3.5) {
             if content.mode == .attention, let priority = content.priority {
                 IslandPriorityMark(priority)
             }
@@ -243,8 +331,8 @@ public struct IslandExpandedTrailing: View {
             // A fixed width and one line: with a flexible width the system squeezed the trailing
             // region and the timer wrapped ("0:1" / "0"); `fixedSize` is no answer, a timer's ideal
             // width is unbounded and it broke the whole row.
-            Text(content.mode == .attention ? content.since : sessionStart, style: .timer)
-                .font(.footnote.weight(.medium).monospacedDigit())
+            Text(timerStart, style: .timer)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -252,10 +340,24 @@ public struct IslandExpandedTrailing: View {
                 .accessibilityHidden(true)
                 .accessibilityIdentifier("island.session-timer") // Layout test (IslandWarningLayoutTests).
         }
+        .fontDesign(.rounded)
         .dynamicTypeSize(...IslandMetrics.largestTextSize)
         .frame(height: IslandMetrics.rowHeight, alignment: .center)
-        // No padding of its own: the system gives the leading region the trailing region's width,
-        // and every point here is a gap between the icon and the title on the other side.
+        // 2 pt and no more: the region ends 12 pt from the island's edge and the system's mask 13 pt
+        // from it, so a timer that fills its width would lose a point of its last digit. The system
+        // gives the leading region the trailing region's width, and every further point here is a
+        // gap between the icon and the title on the other side.
+        .padding(.trailing, 2)
+    }
+
+    /// What the timer counts from: a warning's first appearance, the request for a summary that is
+    /// being written, otherwise the session's start.
+    private var timerStart: Date {
+        if content.mode == .attention { return content.since }
+        if content.mode != .paused, let conversation = content.conversation, conversation.phase == .summarizing {
+            return conversation.since
+        }
+        return sessionStart
     }
 }
 
@@ -289,11 +391,16 @@ public struct IslandExpandedCenter: View {
                     .font(.headline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    // A new warning's words come in; the old ones go out.
+                    .id(headline)
+                    .transition(.blurReplace)
                 attentionDetail
             } else if content.mode != .paused, let conversation = content.conversation {
                 switch conversation.phase {
                 case .summarizing:
                     Text("Summarizing…").font(.headline).lineLimit(1)
+                    // How long it has taken counts up in the trailing region
+                    // (`IslandExpandedTrailing`), without an update from the app.
                     secondary("The last two minutes")
                 case .summaryReady, .following:
                     // Only while an attention episode has the island (see `summaryConversation`),
@@ -318,40 +425,42 @@ public struct IslandExpandedCenter: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                secondary(statusLine)
+                // The acoustic scene, when there is one, and nothing else.
+                if content.mode != .paused, let scene = content.sceneTitle { secondary(scene) }
             }
         }
+        .fontDesign(.rounded)
         .frame(maxWidth: .infinity, minHeight: IslandMetrics.rowHeight, maxHeight: IslandMetrics.centerMaxHeight,
                alignment: .leading)
         .dynamicTypeSize(...IslandMetrics.largestTextSize)
     }
 
-    /// The warning's second line: its caption, that it is uncertain, how many further episodes
-    /// wait behind it, and the ordinary sound heard at the same time (as an icon on the right).
-    /// One line inside the centre region, so the controls below keep their place in the island.
+    /// The warning's second line: its caption and that it is uncertain, in words; on the right, how
+    /// many further episodes wait behind it. One line inside the centre region, so the controls
+    /// below keep their place in the island.
     @ViewBuilder
     private var attentionDetail: some View {
-        if content.caption != nil || content.isUncertain || content.additionalCount > 0 || content.ambientSymbolName != nil {
+        let note: String? = switch (content.caption, content.isUncertain) {
+        case let (caption?, true): "\(caption), not certain"
+        case let (caption?, false): caption
+        case (nil, true): "Not certain"
+        case (nil, false): nil
+        }
+        if note != nil || content.additionalCount > 0 {
             HStack(spacing: 6) {
-                if let caption = content.caption {
-                    Text(caption).minimumScaleFactor(0.9)
-                }
-                if content.isUncertain {
-                    Label("Uncertain", systemImage: "questionmark.circle")
-                }
-                if content.additionalCount > 0 {
-                    Text("+\(content.additionalCount) more")
-                        .accessibilityLabel("\(content.additionalCount) more events")
+                if let note {
+                    Text(note).foregroundStyle(.secondary).minimumScaleFactor(0.9)
                 }
                 Spacer(minLength: 0)
-                if let ambient = content.ambientSymbolName {
-                    SoundSymbolImage(ambient)
-                        .foregroundStyle(.mint)
-                        .accessibilityLabel("Another sound in the background")
+                if content.additionalCount > 0 {
+                    Text("+\(content.additionalCount) more")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(IslandStyle.tint(for: content))
+                        .contentTransition(.numericText())
+                        .accessibilityLabel("\(content.additionalCount) more events")
                 }
             }
             .font(.footnote.weight(.medium))
-            .foregroundStyle(.secondary)
             .lineLimit(1)
         }
     }
@@ -365,19 +474,12 @@ public struct IslandExpandedCenter: View {
             .minimumScaleFactor(0.9)
     }
 
-    /// "Listening · Traffic nearby": the status and, when there is one, the acoustic scene.
-    private var statusLine: String {
-        if content.mode == .paused { return "Hearing Sense" }
-        let status = content.mode == .ambient ? "Listening" : "Hearing Sense"
-        return content.sceneTitle.map { "\(status) · \($0)" } ?? status
-    }
-
-    /// "Nearby speech · 40 sec ago": the age counts up without an update from the app.
+    /// "Nearby speech, 40 sec ago": the age counts up without an update from the app.
     @ViewBuilder
     private var recentCaption: some View {
         Group {
             if let date = content.recentSummaryDate {
-                Text("Nearby speech · \(Text(date, style: .relative)) ago")
+                Text("Nearby speech, \(Text(date, style: .relative)) ago")
             } else {
                 Text("Nearby speech, a moment ago")
             }
@@ -415,7 +517,10 @@ public struct IslandExpandedBottom<Controls: View>: View {
     public var body: some View {
         // A warning's details ("+1 more", uncertain, the background sound) are on the centre
         // region's second line, not here: a row above the controls pushed them past the island's
-        // 160 pt limit, and the bottom of Got It and Summary was cut off on the iPhone 17.
+        // 160 pt limit. The paddings keep controls and text inside the system's mask
+        // (`IslandMetrics.controlBottomPadding`): at 2 pt the bottom edge and the outer corners of
+        // Got It and Summary were cut off on the iPhone 17.
+        let hasPreview = content.summaryConversation != nil
         VStack(spacing: 4) {
             if let conversation = content.summaryConversation {
                 // The preview: whole sentences chosen and measured in the app
@@ -442,10 +547,11 @@ public struct IslandExpandedBottom<Controls: View>: View {
                 .frame(maxWidth: IslandMetrics.previewWidth, alignment: .leading)
                 .dynamicTypeSize(...IslandMetrics.largestTextSize)
             }
-            controls.padding(.horizontal, content.summaryConversation == nil ? 0 : 8)
+            // (Controls below a preview: only in the app's own picture of the island.)
+            controls.padding(.horizontal, hasPreview ? 8 : 0)
         }
-        .padding(.horizontal, 4)
-        .padding(.bottom, 2)
+        .padding(.horizontal, hasPreview ? IslandMetrics.previewSidePadding : IslandMetrics.controlSidePadding)
+        .padding(.bottom, hasPreview ? IslandMetrics.previewBottomPadding : IslandMetrics.controlBottomPadding)
     }
 }
 
@@ -478,20 +584,22 @@ public struct IslandLockScreenView: View {
                 .font(.system(size: 28))
                 .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Hearing Sense").font(.subheadline.weight(.semibold))
                 // Generic words only: a requested summary is named by its state, never by its text.
                 Text(isStale ? "Not updating" : content.mode == .paused ? "Paused"
                     : content.conversation.flatMap { $0.isActive ? $0.title : nil } ?? "Listening")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.headline)
+                    .contentTransition(.interpolate)
+                Text("Hearing Sense").font(.subheadline).foregroundStyle(.secondary)
             }
+            .fontDesign(.rounded)
             Spacer(minLength: 8)
             if !isStale, content.mode == .attention, let priority = content.priority {
                 IslandPriorityMark(priority)
             }
             if !isStale, content.mode != .paused {
                 Text(sessionStart, style: .timer)
-                    .font(.footnote.monospacedDigit())
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .fontDesign(.rounded)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)
                     .frame(maxWidth: 64, alignment: .trailing)

@@ -25,8 +25,17 @@ public final class AppleSpeechTranscriber: SpeechTranscribing {
     public let locale: Locale
     private let keeper = ModelKeeper()
 
-    public init(locale: Locale = Locale(identifier: "en-US")) {
+    /// Window 10: when true, final results also carry the recognizer's alternative readings
+    /// (`TranscriptionUpdate.alternatives`). Off in the app until measured.
+    public let reportsAlternatives: Bool
+    /// Window 10 experiment: words the recognizer should expect (e.g. names), given to the
+    /// analyzer as contextual strings. Empty in the app.
+    public let contextualStrings: [String]
+
+    public init(locale: Locale = Locale(identifier: "en-US"), reportsAlternatives: Bool = false, contextualStrings: [String] = []) {
         self.locale = locale
+        self.reportsAlternatives = reportsAlternatives
+        self.contextualStrings = contextualStrings
     }
 
     public var languageIdentifier: String { locale.identifier(.bcp47) }
@@ -94,7 +103,8 @@ public final class AppleSpeechTranscriber: SpeechTranscribing {
         guard let supported = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else {
             throw TranscriptionError.unavailable(.unsupportedLocale(languageIdentifier))
         }
-        let utterance = AppleUtteranceTranscription(locale: supported, offset: audioTime, onEvent: onEvent)
+        let utterance = AppleUtteranceTranscription(locale: supported, offset: audioTime, alternatives: reportsAlternatives,
+                                                    contextualStrings: contextualStrings, onEvent: onEvent)
         try await utterance.start()
         return utterance
     }
@@ -102,9 +112,10 @@ public final class AppleSpeechTranscriber: SpeechTranscribing {
     /// Volatile results give the UI text while the speaker is still talking; `fastResults`
     /// lowers their latency (≈ 1 s steps instead of ≈ 4 s, measured). Time ranges and confidence
     /// are attached to the result text.
-    static func makeModule(locale: Locale) -> SpeechTranscriber {
+    static func makeModule(locale: Locale, alternatives: Bool = false) -> SpeechTranscriber {
         SpeechTranscriber(locale: locale, transcriptionOptions: [],
-                          reportingOptions: [.volatileResults, .fastResults],
+                          reportingOptions: alternatives ? [.volatileResults, .fastResults, .alternativeTranscriptions]
+                              : [.volatileResults, .fastResults],
                           attributeOptions: [.audioTimeRange, .transcriptionConfidence])
     }
 
@@ -139,6 +150,8 @@ actor AppleUtteranceTranscription: UtteranceTranscription {
 
     private let locale: Locale
     private let offset: TimeInterval
+    private let alternatives: Bool
+    private let contextualStrings: [String]
     private let onEvent: TranscriptionEventHandler
     private var phase = Phase.idle
     private var analyzer: SpeechAnalyzer?
@@ -149,19 +162,27 @@ actor AppleUtteranceTranscription: UtteranceTranscription {
     private var framesFed: Int64 = 0
     private var resultsTask: Task<Void, Never>?
 
-    init(locale: Locale, offset: TimeInterval, onEvent: @escaping TranscriptionEventHandler) {
+    init(locale: Locale, offset: TimeInterval, alternatives: Bool = false, contextualStrings: [String] = [],
+         onEvent: @escaping TranscriptionEventHandler) {
         self.locale = locale
         self.offset = offset
+        self.alternatives = alternatives
+        self.contextualStrings = contextualStrings
         self.onEvent = onEvent
     }
 
     func start() async throws {
-        let module = AppleSpeechTranscriber.makeModule(locale: locale)
+        let module = AppleSpeechTranscriber.makeModule(locale: locale, alternatives: alternatives)
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else {
             throw TranscriptionError.unsupportedAudioFormat("no compatible analyzer format")
         }
         let analyzer = SpeechAnalyzer(modules: [module], options: AppleSpeechTranscriber.analyzerOptions)
         try await analyzer.prepareToAnalyze(in: format)
+        if !contextualStrings.isEmpty {
+            let context = AnalysisContext()
+            context.contextualStrings[.general] = contextualStrings
+            try await analyzer.setContext(context)
+        }
         let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
         try await analyzer.start(inputSequence: stream)
 
@@ -183,7 +204,8 @@ actor AppleUtteranceTranscription: UtteranceTranscription {
                         audioTime: AudioTimeRange(start: offset + result.range.start.seconds,
                                                   duration: result.range.duration.seconds),
                         isFinal: result.isFinal, meanConfidence: mean, minimumConfidence: confidences.min(),
-                        producedAt: .now)))
+                        producedAt: .now,
+                        alternatives: result.isFinal ? result.alternatives.map { String($0.characters) } : [])))
                 }
                 if !Task.isCancelled { await onEvent(.finished) }
             } catch {
