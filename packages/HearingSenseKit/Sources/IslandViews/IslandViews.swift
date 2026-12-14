@@ -596,13 +596,17 @@ public struct IslandLockScreenView: View {
             if !isStale, content.mode == .attention, let priority = content.priority {
                 IslandPriorityMark(priority)
             }
+            // On the Always-On display the system replaces a running timer with coarse words
+            // ("<1 minute", "12 minutes"): room for those, and the text shrinks before it is cut.
             if !isStale, content.mode != .paused {
                 Text(sessionStart, style: .timer)
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .fontDesign(.rounded)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 64, alignment: .trailing)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: 88, alignment: .trailing)
                     .accessibilityHidden(true)
             }
         }

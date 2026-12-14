@@ -36,8 +36,34 @@ Added 2026-12-13, evening (**Simulator**, Debug, iOS 27.2): after the island red
 new icon, the compact and expanded island of the same demo scene were captured again in both
 Simulators as `06-…-new-design.png` and `07-…-new-design.png`. The island layout UI tests pass
 7 of 7 in the iPhone 17 Simulator with the new design; package tests 857 pass (**Mac**). The new
-design and icon were built and installed on the physical iPhone 17 (Debug) but **not seen
-there**: the iPhone was locked, so the app could not be launched from the Mac.
+design and icon were built and installed on the physical iPhone 17 (Debug); the iPhone was
+locked at that point, and the check followed once the student had unlocked it:
+
+**Physical iPhone 17, 2026-12-13 19:43–19:57 MST** (iOS 27.3, on USB, driven from the Mac;
+screenshots looked at and not kept, except the one named below, because they show the student's
+home screen and notifications):
+
+- Debug build, demo scene `--hs-island-demo alarms` (synthetic events, microphone off). Expanded
+  island: "Alarm" and then "Breaking glass" with "+1 more", solid Got It, Summary, two of three
+  priority bars and the timer, all inside the island. Compact island: the six bars while
+  listening, the warning's icon while a warning waits; its trailing side (priority bars) was
+  covered by the screen-sharing mark of the remote control and was not seen. Lock Screen and
+  Notification Center: icon, "Listening", "Hearing Sense", priority bars, timer, Got It.
+- Defect found and fixed: on the dimmed Lock Screen the system replaces the timer with words, and
+  "<1 minute" was cut to "<1 min…" by a 64 pt frame. The frame is 88 pt now and the text may
+  shrink; seen in full on the iPhone after the fix.
+- The system's question "Allow Live Activities from Hearing Sense?" is shown under the activity
+  on the Lock Screen (the app was reinstalled on 2026-12-12). It was left unanswered for the
+  student.
+- Microphone, Debug build in device test mode (transcription and model inference prohibited,
+  60 s session), started by a tap from the Mac in a quiet room, nothing played: **−120 dBFS**
+  again, "iPhone Microphone (Built-in microphone)", 48 kHz, one channel. The check by hand with
+  the cable unplugged is still open, and so is everything that needs sound.
+- Release build 2.0.0 (1) with the new icon and island: started, "Listening" shown, stopped.
+  `home-listening-release-with-capture-mark.png` (1206 × 2622) is that screen; it carries the
+  screen-sharing mark and an alpha channel, so it is evidence and not a store picture.
+
+Left on the iPhone: this Release build, listening off, the iPhone locked.
 
 ## What could not be verified
 

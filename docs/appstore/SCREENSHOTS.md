@@ -39,6 +39,11 @@ improvement, not a requirement.
 
 ## What exists from the iPhone
 
+Added 2026-12-13, evening: `results/release_2_0_device/home-listening-release-with-capture-mark.png`
+is the "Listening" home screen of the Release build on the **physical iPhone 17**. A capture from
+the Mac always carries the screen-sharing mark in the Dynamic Island, so the store picture of this
+screen has to be taken on the iPhone itself with the side button and volume-up.
+
 Sixteen captures of the Release build on the **physical iPhone 17**, 1206 × 2622 px, PNG, in
 `results/release_2_0_device/onboarding/`. They document the first-launch guide. They are evidence
 and are **not ready for the store**:
