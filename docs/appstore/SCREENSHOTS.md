@@ -22,6 +22,14 @@ without alpha, in `results/release_2_0_device/store_screenshots_simulator/`:
 | `06-island-compact-siren` | Siren icon in the Dynamic Island | The app's real Live Activity, driven by the Debug demo scene (`--hs-island-demo siren`), no microphone. Simulator home screen behind it |
 | `07-island-expanded-siren` | Expanded island: "Siren", Got It, Summary | Same. This is the picture that shows what the app is for |
 
+**The island was redesigned later on 2026-12-13** (text-only controls, a solid Got It, level bars
+for the priority) and the app icon was replaced, so `06-island-compact-siren.png` and
+`07-island-expanded-siren.png` show a design the app no longer has. Upload
+`06-island-compact-siren-new-design.png` and `07-island-expanded-siren-new-design.png` instead
+(both folders; **Simulator**, the same Debug demo scene, status bar 9:41, taken by a UI test with
+`XCUIScreen` so the island is drawn; the home screen behind it shows the new icon and also the
+UI-test runner's placeholder icon). The old pair is kept as a record.
+
 The `simctl` captures (01–05) do not draw the Dynamic Island's black pill; 06 and 07 were taken
 through the Simulator window and do. A "Listening" home screen was not captured: without a
 microphone the Debug build labels the session "Test mode, microphone off", which is honest and
@@ -45,18 +53,22 @@ and are **not ready for the store**:
 
 ## What the store needs
 
-Apple's screenshot specification page was read on 2026-12-13, partly through an automatic
-summary, so **check the sizes in App Store Connect when uploading**. As read:
+Apple's screenshot specification page
+(`developer.apple.com/help/app-store-connect/reference/screenshot-specifications`) was read again
+on 2026-12-13 in a browser, word for word this time. Its names for the classes are used below.
 
-| Display class | Accepted portrait sizes | Have? |
-|---|---|---|
-| iPhone with Dynamic Island, large (6.9"/6.7") | 1320 × 2868, 1290 × 2796, 1260 × 2736 | **Yes** (Simulator set above, 1320 × 2868) |
-| iPhone with Face ID, large (6.5") | 1284 × 2778, 1242 × 2688 | No. Not required once the large Dynamic Island class is provided |
-| iPhone with Dynamic Island, medium (iPhone 17: 6.3") | 1206 × 2622, 1179 × 2556 | **Yes** (Simulator set above) |
-| Smaller iPhones | — | Not needed: scaled from the larger classes |
-| iPad | — | Not needed: the app is iPhone only |
+| Display class (Apple's name) | Accepted portrait sizes | Required? | Have? |
+|---|---|---|---|
+| iPhone with Dynamic Island (medium display), which lists iPhone 17 | 1179 × 2556, 1206 × 2622 | **Yes**: "At least one screenshot for iPhone with Dynamic Island (medium display)" is the one iPhone requirement | **Yes** (Simulator set, 1206 × 2622; the student's iPhone 17 produces this size too) |
+| iPhone with Dynamic Island (large display), which lists iPhone 18 Pro Max | 1260 × 2736, 1290 × 2796, 1320 × 2868 | Either this or the next row | **Yes** (Simulator set, 1320 × 2868) |
+| iPhone with Face ID (large display) | 1284 × 2778, 1242 × 2688 | "Required if app runs on iPhone and screenshots for iPhone with Dynamic Island (large display) aren't provided" | No, and not needed while the row above is filled |
+| iPhone Duo | 1398 × 2034 (outer), 2007 × 2853 (inner) | Not yet: "Starting in April 2027, screenshots will be required for any app using the iOS 27.1 SDK or later" | No. This project builds with the iOS 27.2 SDK, so an update submitted from April 2027 needs them |
+| Smaller iPhones | — | No: scaled from the larger classes | — |
+| iPad | — | No: the app is iPhone only | — |
 
-One to ten screenshots per class, PNG or JPEG, no alpha channel.
+One to ten screenshots per device size, `.jpeg`, `.jpg` or `.png`; "Images can't include alpha
+channels or transparencies." The page can change: look at the sizes App Store Connect offers when
+uploading.
 
 The large class cannot come from the student's iPhone; it comes from the Simulator set above.
 

@@ -32,6 +32,13 @@ iPhone 18 Pro Max Simulator (expanded-island layout 7, summary navigation 4), an
 `store_screenshots_simulator/` holds seven screenshots in each of the two sizes. The island
 pictures come from the Debug demo scene and the summary pictures from invented sample data.
 
+Added 2026-12-13, evening (**Simulator**, Debug, iOS 27.2): after the island redesign and the
+new icon, the compact and expanded island of the same demo scene were captured again in both
+Simulators as `06-…-new-design.png` and `07-…-new-design.png`. The island layout UI tests pass
+7 of 7 in the iPhone 17 Simulator with the new design; package tests 857 pass (**Mac**). The new
+design and icon were built and installed on the physical iPhone 17 (Debug) but **not seen
+there**: the iPhone was locked, so the app could not be launched from the Mac.
+
 ## What could not be verified
 
 **The microphone delivered digital silence in every session of this run.** The app was capturing
