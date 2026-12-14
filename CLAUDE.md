@@ -8,8 +8,10 @@ the top of `docs/PROJECT_HANDOFF.md`.
 
 - `main` is the only branch and holds Windows 1–9 and the Window 10 work in progress. Older work is in the `archive/*` tags. Documents
   written before 2026-11-08 name branches and `.claude/worktrees/...` folders that no longer exist.
-- Remote: `origin` = `github.com/Vicsbank/HearingSense` (private). Commit and push only when the
-  student asks.
+- Remote: `origin` = `github.com/Vicsbank/HearingSense` (**public** since 2026-11-22). Commit and push only when the
+  student asks. Everything pushed is published: commit with the GitHub noreply author address used in
+  the existing history (not the address in the local Git config), and keep absolute paths of this Mac
+  out of committed files (`docs/COMMIT_HASH_MAP.md`).
 - Not in Git: `data/`, the Qwen checkpoint, `packages/RuntimeDependencies/` (patched MLX sources,
   from `tools/prepare_qwen_runtime.py`), build folders and `.venv/`.
 

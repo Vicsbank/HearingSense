@@ -73,3 +73,19 @@ hash to the new one. Short hashes in documents match the start of the old hash.
 | `a54eb52269` | `9445159e41` | Update README and CLAUDE.md for Window 9 and the single main branch |
 | `33f6ce0a1b` | `70a56173f1` | Send alerts for active warnings that arrive while an ended episode lingers |
 | `b2fd00ff33` | `098f6df4a7` | Keep acoustic warnings on the island until acknowledged; add Window 10 device check |
+
+## Second rewrite (2026-12-13)
+
+The four commits made after `b2fd00ff33` were never pushed under their first hashes. On
+2026-12-13 they were moved onto the public history (rebased onto `373f48472e`), given the
+noreply author address, and the absolute paths of the development Mac in 44 result files
+were replaced with paths relative to the repository (38 files), with `<scratchpad>/` for the
+temporary folder of an earlier session (6 files). No measurement changed. Documents written
+from 2026-11-08 to 2026-12-13 cite the old hashes.
+
+| Old hash | New hash | Subject |
+|---|---|---|
+| `f013d0cc20` | `d980ce63a7` | Window 10: test plan, alert-test tooling and offline ESC-50 ceiling |
+| `b6b535feab` | `8c9dc920e7` | Window 10 group D: repair recognized clock times before the summarizer |
+| `48b19f6679` | `54d6e8fe5e` | Window 10 group D: keep "who did what" out of recaps |
+| `957c492ace` | `a4f9bb4d01` | Window 10 groups B–C on the iPhone 17; expanded-island layout fix |

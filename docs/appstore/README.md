@@ -35,10 +35,11 @@ Decisions behind all of this: [`../decisions.md`](../decisions.md). Device evide
 4. **Store screenshots**: covered from the Simulator in both needed sizes (`SCREENSHOTS.md`);
    the summary and history pictures show invented sample data, and a "Listening" home screen from
    the iPhone is still missing. No longer a blocker.
-5. **Public URLs**: privacy policy and support. The repository is private, so its pages cannot
-   serve them as they are.
+5. **Public URLs**: privacy policy and support. The repository has been public since 2026-11-22
+   (this line first said it was private), so a page in it or GitHub Pages could serve them; none
+   has been set up.
 6. **Account-holder details**: copyright line, review contact, policy contact.
-7. **Nothing is committed.** The working tree holds all of this work on top of `957c492`.
+7. ~~Nothing is committed.~~ Committed and pushed on 2026-12-13 (`5da6167`).
 
 ## Upload, once the account exists
 
