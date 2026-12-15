@@ -60,6 +60,7 @@ Do not delegate Qwen runtime integration, Swift wiring or UI, builds, test runs,
 coordination. Each brief names the goal, the exact files the subagent may edit, the call sites to
 read and the invariants to keep.
 
-Only one edit-capable subagent runs at a time. While it works, the main agent edits no file in its
-list. Before delegating, check `git status --short` for uncommitted changes in those files. After it
-returns, review the `git diff`, then build and test before accepting.
+Several edit-capable subagents may run at the same time (the student's decision, 2026-12-15) as long
+as no two of them, and not the main agent, edit the same file. Before delegating, check
+`git status --short` for uncommitted changes in the files a subagent may edit. After it returns,
+review the `git diff`, then build and test before accepting.
