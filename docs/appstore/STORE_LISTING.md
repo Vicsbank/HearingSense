@@ -18,9 +18,9 @@ record yet (see `README.md` in this folder).
 | Price | Free, no in-app purchases |
 | Languages | English (U.S.) only |
 | Devices | iPhone only, iOS 26.0 or later |
-| Copyright | `2026 <legal name of the account holder>` (to be filled in by the account holder) |
-| Privacy policy URL | **missing**: the text is in `PRIVACY.md`; it needs a public address |
-| Support URL | **missing**: a public page or a contact page is required |
+| Copyright | `© 2026 Sipeng Wei` (also `NSHumanReadableCopyright` of the app and the widget) |
+| Privacy policy URL | `https://vicsbank.github.io/HearingSense/privacy/` — page in `site/privacy/`, published by `.github/workflows/pages.yml` once GitHub Pages is switched on (not live yet; see `README.md`) |
+| Support URL | `https://vicsbank.github.io/HearingSense/support/` — page in `site/support/`, contact through GitHub issues (not live yet) |
 | Marketing URL | optional, none |
 | Encryption | `ITSAppUsesNonExemptEncryption = NO` is in the Info.plist (HTTPS through iOS only) |
 | Content rights | No third-party content is shown. The downloadable model is Apache-2.0 |

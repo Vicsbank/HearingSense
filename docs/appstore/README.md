@@ -26,20 +26,31 @@ Decisions behind all of this: [`../decisions.md`](../decisions.md). Device evide
    record, no upload, and the current provisioning profile expires on 2026-12-20. Enrollment needs
    an adult account holder, a payment and Apple's agreements, and can take days. Until it exists
    nothing can be submitted, whatever the state of the app.
-2. **The app has not been heard working in its release form.** In the device session of
-   2026-12-13 the microphone delivered silence, so no sound alert and no summary was produced by
-   the build that would be submitted. First step: the one-minute check by hand described in
-   `results/release_2_0_device/README.md`.
-3. **`processing` background mode** (review risk, `REVIEW_NOTES.md` part 2): keep or remove,
-   decided by a device comparison that could not run.
+2. ~~The app has not been heard working in its release form.~~ The student's check by hand on
+   2026-12-15 produced a summary of spoken words on the iPhone (`results/release_2_0_device/README.md`).
+   Alert reliability on the release candidate is still not measured.
+3. ~~`processing` background mode~~ **decided 2026-12-15: kept** (decisions D10,
+   `results/background_mode_2026-12-15/`); identifier renamed; the review notes explain it.
 4. **Store screenshots**: covered from the Simulator in both needed sizes (`SCREENSHOTS.md`);
    the summary and history pictures show invented sample data, and a "Listening" home screen from
    the iPhone is still missing. No longer a blocker.
-5. **Public URLs**: privacy policy and support. The repository has been public since 2026-11-22
-   (this line first said it was private), so a page in it or GitHub Pages could serve them; none
-   has been set up.
-6. **Account-holder details**: copyright line, review contact, policy contact.
+5. **Public URLs**: pages written in `site/` (privacy policy, support, index) with a Pages
+   workflow (`.github/workflows/pages.yml`); the app links them from Settings > About. Not live:
+   they need a push and Settings > Pages > Source = "GitHub Actions" on the repository (the
+   student's step). Addresses: `https://vicsbank.github.io/HearingSense/privacy/` and `/support/`.
+   Contact on both pages is the repository's issue tracker; an e-mail address can be added.
+6. **Account-holder details**: review contact (phone, e-mail). Copyright line done (2026-12-15); policy contact is the issue tracker.
 7. ~~Nothing is committed.~~ Committed and pushed on 2026-12-13 (`5da6167`).
+
+## Added on 2026-12-15
+
+- Settings > About: Privacy Policy and Support links, Acknowledgements (licences of MLX, metal-cpp,
+  fmt, JSON for Modern C++, swift-transformers and its dependencies; `Resources/Acknowledgements.txt`,
+  regenerated with `tools/generate_acknowledgements.py`). Guideline 5.1.1 asks for the policy inside
+  the app as well.
+- Copyright line `© 2026 Sipeng Wei` in both targets and in the listing.
+- Still for the account holder: review contact (phone, e-mail), EU trader status (Digital Services Act) in App Store
+  Connect, the age-rating questionnaire as Apple words it at the time.
 
 ## Upload, once the account exists
 

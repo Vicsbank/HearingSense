@@ -81,7 +81,7 @@ evidence in this round: builds, 11 UI tests and the store screenshots. Details: 
 | 0.2 | Done: download in the guide and in Settings | **physical iPhone**: 3.06 GB downloaded, verified, installed, in use; pause, continue, background. **Mac**: 22 tests |
 | 0.3 | Done: eight-screen guide | **physical iPhone**: fresh install walked and captured |
 | 0.4 | Done: compiled out of Release (D3) | built Release app inspected |
-| 0.5 | **Open** (D10): the device comparison could not run | — |
+| 0.5 | Decided 2026-12-15: `processing` kept, identifier renamed (D10) | **physical iPhone**: `audio` alone 4 windows in 164 s in the background; with `processing` ~1.33/s, 0 failures (`results/background_mode_2026-12-15/`) |
 | 0.6 | Done: 2.0.0 (1), privacy manifest, encryption declaration. Copyright line waits for the account holder | built Release app inspected |
 | 0.7 | Icon kept: it is a finished icon (D16) | looked at |
 | 0.8 | Done: probe model excluded, no debug screens in Release (D16) | built Release app inspected |

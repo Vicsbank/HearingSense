@@ -31,10 +31,12 @@ BACKGROUND MODES
 session running in the background and reports through a Live Activity. iOS shows the orange
 microphone indicator for the whole time. Tapping the Live Activity opens the app, where Stop
 Listening switches the microphone off; the Action Button can be set to do the same.
-"processing": <see part 2 before submitting: keep this paragraph only if the mode stays>
-Apple's sound classifier stopped delivering results in the background with "audio" alone in our
-test on iOS 27.2; with "processing" declared it kept running. The app registers no
-BGProcessingTask and does no work when listening is off.
+"processing": Apple's sound classifier (SoundAnalysis) stops delivering results when the app is
+in the background with "audio" alone, although the microphone keeps capturing. In our test on an
+iPhone 17 with iOS 27.3 it produced 4 results in 164 seconds in the background without this mode
+and about 1.3 per second with it. The mode is declared only so that sound recognition keeps
+working while listening is on. The app registers no BGProcessingTask, schedules no background
+work and does nothing in the background when listening is off.
 
 NETWORK
 The app makes no network request until the user taps Download for the optional summary model.
@@ -63,7 +65,7 @@ CONTACT
 
 | Risk | Guideline | State |
 |---|---|---|
-| `processing` background mode without a registered `BGProcessingTask`, and an identifier named `…experiment.processing` | 2.5.4 (background services only for their intended purpose) | **Open.** The comparison on iOS 27.3 (decisions D10) could not run because the microphone gave no signal in this session. Before submitting: run it by hand (plist for the comparison: `apps/ios/Config/Experiments/HearingSense-Info-audio-only.plist`). If `audio` alone keeps the classifier alive, remove `processing` and the identifier and delete the paragraph above. If not, rename the identifier to something that is not "experiment" and keep the paragraph |
+| `processing` background mode without a registered `BGProcessingTask` | 2.5.4 (background services only for their intended purpose) | **Decided: kept** (decisions D10). Device comparison on 2026-12-15 (`results/background_mode_2026-12-15/`): without it the classifier stops in the background. Identifier renamed to `org.hearingsense.HearingSense.listening`. The paragraph in part 1 explains the mode; if a reviewer still objects, the fallback is a statement that recognition only works with the app open |
 | Model weights from a third-party host | 2.5.2, 4.2.3 | Weights are data, the size is disclosed and the user is asked. Apple-hosted Background Assets would remove the question (decisions D2); it needs the paid account |
 | Summaries unavailable on an iPhone without Apple Intelligence when the download is skipped or huggingface.co cannot be reached | 2.1 (completeness) | The app says so in the guide and on the Summary page. A reviewer's device on a network that blocks huggingface.co would see no summaries |
 | Recording other people's speech | 2.5.14, 5.1.1 | Nothing is recorded; the orange indicator and the Live Activity are always visible; the guide tells the user to inform others |

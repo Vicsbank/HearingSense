@@ -5,12 +5,15 @@ or any analytics are ever added to a release build, every section below changes.
 
 ## 1. Privacy policy (text to publish)
 
+Published form: `site/privacy/index.html` → `https://vicsbank.github.io/HearingSense/privacy/`,
+also linked in the app (Settings > About > Privacy Policy). Keep the two texts in step.
+
 The policy needs a public URL (App Store Connect field "Privacy Policy URL") and a contact. Both
 are the account holder's to supply; the placeholders are in angle brackets.
 
 ```
 Hearing Sense — Privacy Policy
-Effective <date>
+Effective 15 December 2026
 
 Hearing Sense is an iPhone app that recognizes sounds around you and, if you turn it on, writes
 short summaries of nearby speech. It works on your iPhone. We, the developer, receive no data
@@ -59,13 +62,13 @@ Transcription captures the words of people near you. Tell the people you talk wi
 the rules that apply where you are.
 
 Children
-The app is not directed at children under 13 and collects no data from anyone.
+The app collects no personal data from anyone, including children.
 
 Changes
 If this policy changes, the new version is published at this address with a new date.
 
 Contact
-<name of the developer>, <contact e-mail address>
+Questions about this policy: open an issue at github.com/Vicsbank/HearingSense/issues.
 ```
 
 ## 2. App Store privacy label ("App Privacy" questionnaire)
@@ -106,6 +109,6 @@ transcript excerpt to a server the user configures).
 | Live Activities | `NSSupportsLiveActivities = YES`; no usage description exists for them | iOS asks on the Lock Screen by itself |
 
 Other declarations a reviewer sees: `UIBackgroundModes` = `audio`, `processing`;
-`BGTaskSchedulerPermittedIdentifiers` = `org.hearingsense.HearingSense.experiment.processing`
-(decisions D10, still open); entitlement `com.apple.developer.kernel.increased-memory-limit` (for
+`BGTaskSchedulerPermittedIdentifiers` = `org.hearingsense.HearingSense.listening`
+(decisions D10); entitlement `com.apple.developer.kernel.increased-memory-limit` (for
 the on-device language model). Release has no local-network keys and no ATS exception.

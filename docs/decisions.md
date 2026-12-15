@@ -151,15 +151,17 @@ end). Device evidence of 2026-12-13 is in `results/release_2_0_device/README.md`
   measurement, also inside the statically linked MLX runtime).
 - Usage descriptions reworded to say what is recognized and when.
 
-## D10 — `processing` background mode: kept for now (**open**)
+## D10 — `processing` background mode: kept (decided 2026-12-15)
 
 - Declared since Window 4 from one run on iOS 27.2 in which Apple's sound classifier stopped in
-  the background with `audio` alone. No `BGProcessingTask` is registered, which a reviewer may ask
-  about.
-- **Planned experiment (physical iPhone, iOS 27.3).** The same clip sequence with the phone
-  locked, once with each Info.plist (`Config/Experiments/HearingSense-Info-audio-only.plist`):
-  classifier windows and failures per minute. If `audio` alone works, `processing` and the
-  permitted identifier are removed; if not, the review notes explain why it is declared.
+  the background with `audio` alone. No `BGProcessingTask` is registered.
+- **Experiment, physical iPhone 17, iOS 27.3, 2026-12-15** (`results/background_mode_2026-12-15/`):
+  the same Debug bundle with and without `processing`, started by a tap, then background and
+  locked. `audio` alone: 4 windows in 164 s, 37 analyzer failures; with `processing`: about 1.33
+  windows/s for 139 s, one analyzer segment, 0 failures. One run each.
+- `processing` stays; the review notes explain it with these numbers. The permitted identifier was
+  renamed from `…experiment.processing` to `org.hearingsense.HearingSense.listening` (no runtime
+  effect: nothing is registered under it).
 
 ## D11 — Left as they are
 

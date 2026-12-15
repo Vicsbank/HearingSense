@@ -8,8 +8,11 @@
      (docs/testing/BACKGROUND_DEVICE_TESTS.md §7). On the iPhone 18 Pro (iOS 27.2) Apple's built-in
      sound classifier failed in the background with `audio` alone and kept running with this mode
      added: 342 of ~342 windows in 256.5 s in the background and locked, one run, on USB power.
-     Not replicated yet and no long run: see the open items in that document. The two keys are
-     exactly the configuration that was tested; no BGProcessingTask is registered or scheduled.
+     Replicated on the iPhone 17 (iOS 27.3) on 2026-12-15 (docs/decisions.md D10,
+     results/background_mode_2026-12-15/): `audio` alone 4 windows in 164 s in the background and
+     locked, 37 analyzer failures; with `processing` ~1.33 windows/s, 0 failures. No BGProcessingTask
+     is registered or scheduled; the permitted identifier stays as in the tested configuration (renamed
+     from …experiment.processing on 2026-12-15; the name has no runtime effect).
      For an A1 comparison run build with
      INFOPLIST_FILE=Config/Experiments/HearingSense-Info-audio-only.plist. -->
 <plist version="1.0">
@@ -25,7 +28,7 @@
 	<string>$(HS_SOURCE_REVISION)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>org.hearingsense.HearingSense.experiment.processing</string>
+		<string>org.hearingsense.HearingSense.listening</string>
 	</array>
 </dict>
 </plist>

@@ -59,6 +59,12 @@ struct SettingsView: View {
             Section("About") {
                 LabeledContent("Version", value: Self.version)
                 NavigationLink("Privacy") { AboutPrivacyView() }
+                Link("Privacy Policy", destination: AppLinks.privacyPolicy)
+                    .accessibilityIdentifier("settings.privacy-policy")
+                Link("Support", destination: AppLinks.support)
+                    .accessibilityIdentifier("settings.support")
+                NavigationLink("Acknowledgements") { AcknowledgementsView() }
+                    .accessibilityIdentifier("settings.acknowledgements")
             }
 
             #if DEBUG
