@@ -65,6 +65,23 @@ home screen and notifications):
 
 Left on the iPhone: this Release build, listening off, the iPhone locked.
 
+**Physical iPhone 17, by hand, reported by the student on 2026-12-15** (cable unplugged, no remote
+control; Start and Summary tapped by the student; the build left on the iPhone above, unless it
+was replaced since; the student's screenshot was looked at and is not kept): the microphone
+delivered sound and a summary with key points was produced and saved. The speech was a real
+person reading an essay over FaceTime, so none of its words and no summary text are recorded
+here, and the screenshot is not a store picture.
+
+- This settles the cause of the silence of 2026-12-12/13: sessions started under the Mac's
+  remote control (screen-sharing mark) get digital silence; the same iPhone hears normally
+  without it. Tests that need sound cannot be driven from the Mac through this route.
+- First summary of spoken words on the release form of the app (item 2 of
+  `docs/appstore/README.md`): **works**. Not measured: alert reliability, latency, locked or
+  background inference, heat, battery.
+- Defect seen in that summary: its last sentence commented on the transcript itself (a missing
+  beginning, an unclear last line) instead of on what was said. Postprocessing is meant to drop
+  such sentences.
+
 ## What could not be verified
 
 **The microphone delivered digital silence in every session of this run.** The app was capturing

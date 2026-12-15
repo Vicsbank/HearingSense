@@ -93,21 +93,22 @@ struct ConversationButtons: View {
                     conversation.summarize()
                     onSummarize()
                 } label: {
-                    Label("Summary", systemImage: "text.bubble").frame(maxWidth: .infinity)
+                    title("Summary")
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!conversation.isSessionActive)
                 .accessibilityIdentifier("conversation.summarize")
                 .accessibilityHint("Writes a summary of what was transcribed in the last two minutes and saves it.")
             case .preparing, .summarizing:
-                Label("Writing the summary…", systemImage: "ellipsis.bubble")
+                Text("Writing the summary…")
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .foregroundStyle(.secondary)
             case .summaryAvailable:
                 Button {
                     conversation.continueUnderstanding()
                 } label: {
-                    Label("Continue Understanding", systemImage: "captions.bubble").frame(maxWidth: .infinity)
+                    title("Continue Understanding")
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("conversation.continue")
@@ -115,14 +116,14 @@ struct ConversationButtons: View {
                 Button {
                     conversation.summarize()
                 } label: {
-                    Label("Summarize Again", systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+                    title("Summarize Again")
                 }
                 .buttonStyle(.bordered)
             case .continuing:
                 Button(role: .destructive) {
                     conversation.stopUnderstanding()
                 } label: {
-                    Label("Stop Understanding", systemImage: "stop.circle").frame(maxWidth: .infinity)
+                    title("Stop Understanding")
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("conversation.stop")
@@ -130,6 +131,16 @@ struct ConversationButtons: View {
             }
         }
         .controlSize(.large)
+    }
+
+    /// Text only, on purpose: inside a Form the list row tints a Label's icon with the accent
+    /// colour, which is also the prominent button's fill, so the icon was invisible and pushed
+    /// the title off centre.
+    private func title(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.headline)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
     }
 }
 
