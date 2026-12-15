@@ -63,13 +63,15 @@ struct LiveActivityCard: View {
 struct IslandCompactPreview: View {
     let content: IslandContent
     var isStale = false
+    /// Match strength as dots under an ordinary sound's icon; the island's own default unless set.
+    var showsMatch = IslandMetrics.compactShowsMatch
 
     var body: some View {
         HStack(spacing: 0) {
             IslandCompactLeading(content, isStale: isStale)
                 .frame(width: 44, alignment: .leading)
             Spacer(minLength: 96)
-            IslandCompactTrailing(content, isStale: isStale)
+            IslandCompactTrailing(content, isStale: isStale, showsMatch: showsMatch)
                 .frame(width: 44, alignment: .trailing)
         }
         .padding(.horizontal, 10)
@@ -131,7 +133,9 @@ struct LiveActivitySettingsView: View {
             } footer: {
                 Text("While you listen, Hearing Sense stays in the Dynamic Island and on the Lock Screen. iOS ends a "
                     + "Live Activity after about eight hours. Listening continues; turn Hearing Sense off and on to "
-                    + "show it again.")
+                    + "show it again.\n\n"
+                    + "The ring around a sound's icon shows match strength in three levels: how strongly the sound "
+                    + "matched the on-device classifier. It is not a probability that the label is correct.")
             }
 
             Section {
@@ -216,6 +220,13 @@ struct LiveActivityDebugView: View {
         List {
             Section("Compact") {
                 IslandCompactPreview(content: content).frame(maxWidth: .infinity)
+                // The compact match dots are off in the island until they have been judged on an
+                // iPhone (`IslandMetrics.compactShowsMatch`); shown here either way.
+                VStack(spacing: 6) {
+                    IslandCompactPreview(content: content, showsMatch: true)
+                    Text("With match dots (ordinary sounds)").font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
             }
             Section("Expanded") {
                 IslandExpandedPreview(content: content, sessionStart: start)
@@ -226,6 +237,7 @@ struct LiveActivityDebugView: View {
             Section("State") {
                 LabeledContent("Activity", value: live.status.title)
                 LabeledContent("Lock estimate", value: live.lockEstimate.rawValue)
+                LabeledContent("Match strength", value: content.matchStrength?.displayName ?? "None")
                 LabeledContent("Updates", value: "\(live.statistics.updates) · keep-alive \(live.statistics.keepAlives) · "
                     + "coalesced \(live.statistics.coalesced)")
                 LabeledContent("Ambient icons", value: "\(live.ambientStatistics.changes) changes · "

@@ -64,6 +64,21 @@ public enum IslandMetrics {
     /// The summary layout follows the user's text size up to here. Beyond it the island's fixed
     /// height would cut the text; the full summary in the app follows every size.
     public static let largestTextSize = DynamicTypeSize.xLarge
+
+    // Match strength (`IslandMatchRing`). The ring takes the outer 2.5 pt of the icon's 44 pt frame,
+    // so its outline is that of the disc without a ring and nothing moves towards the system's mask.
+    public static let ringLitWidth: CGFloat = 2.5
+    public static let ringUnlitWidth: CGFloat = 1.5
+    /// Between the ring and the disc inside it.
+    public static let ringGap: CGFloat = 1.5
+    /// `rowHeight` less the ring and the gap on either side.
+    public static let ringedDiscDiameter: CGFloat = 36
+    /// The expanded icon inside the smaller disc: wide and custom glyphs stay within it.
+    public static let ringedIconSize: CGFloat = 22
+    public static let lockScreenRingedIconSize: CGFloat = 24
+    /// Whether the compact island shows the level as dots under an ordinary sound's icon. Off until
+    /// the dots have been judged on a physical iPhone: under a 15 pt icon they may not be countable.
+    public static let compactShowsMatch = false
 }
 
 extension IslandContent {
@@ -115,6 +130,9 @@ public enum IslandStyle {
 
     /// "Stop" (following a conversation).
     public static let stopTint = tint(for: .high)
+
+    /// Unlit segments of the match ring: about 3.4:1 on the island's black (calculated, not measured).
+    public static let matchTrack = Color.white.opacity(0.38)
 
     /// Behind the Lock Screen presentation.
     public static let lockScreenBackground = Color(red: 0.03, green: 0.04, blue: 0.09).opacity(0.72)
@@ -244,10 +262,13 @@ public struct IslandCompactLeading: View {
 public struct IslandCompactTrailing: View {
     let content: IslandContent
     var isStale: Bool
+    /// Match strength as dots under an ordinary sound's icon (`IslandMetrics.compactShowsMatch`).
+    var showsMatch: Bool
 
-    public init(_ content: IslandContent, isStale: Bool = false) {
+    public init(_ content: IslandContent, isStale: Bool = false, showsMatch: Bool = IslandMetrics.compactShowsMatch) {
         self.content = content
         self.isStale = isStale
+        self.showsMatch = showsMatch
     }
 
     public var body: some View {
@@ -255,7 +276,16 @@ public struct IslandCompactTrailing: View {
             if isStale {
                 EmptyView()
             } else if content.mode == .ambient {
+                let strength = showsMatch ? content.shownMatchStrength() : nil
                 IslandIcon(content).font(.system(size: 15))
+                    .accessibilityValue(strength?.displayName ?? "")
+                    // An overlay 2 pt below the icon: the icon keeps its vertical centre and the
+                    // side gets no wider.
+                    .overlay(alignment: .bottom) {
+                        if let strength {
+                            IslandMatchDots(strength, tint: IslandStyle.tint(for: content)).fixedSize().offset(y: 6)
+                        }
+                    }
             } else if content.mode == .attention, let priority = content.priority {
                 IslandPriorityMark(priority)
             }
@@ -304,11 +334,25 @@ public struct IslandExpandedLeading: View {
             .padding(.leading, IslandMetrics.margin)
         } else {
             let fills = !isStale && IslandStyle.fillsIconDisc(for: content)
-            IslandIcon(content, isStale: isStale, isOnTint: fills)
-                .font(.system(size: IslandMetrics.iconSize))
-                .frame(width: IslandMetrics.rowHeight, height: IslandMetrics.rowHeight)
-                .background(IslandStyle.tint(for: content).opacity(fills ? 1 : 0.2), in: Circle())
-                .padding(.leading, IslandMetrics.margin / 2)
+            if let strength = content.shownMatchStrength(isStale: isStale) {
+                // Match strength: a smaller disc with the ring around it, in the same 44 pt frame.
+                // The ring lies on black outside the disc, so a disc of the full tint needs no
+                // special case.
+                IslandIcon(content, isOnTint: fills)
+                    .font(.system(size: IslandMetrics.ringedIconSize))
+                    .accessibilityValue(strength.displayName)
+                    .frame(width: IslandMetrics.ringedDiscDiameter, height: IslandMetrics.ringedDiscDiameter)
+                    .background(IslandStyle.tint(for: content).opacity(fills ? 1 : 0.2), in: Circle())
+                    .frame(width: IslandMetrics.rowHeight, height: IslandMetrics.rowHeight)
+                    .overlay { IslandMatchRing(strength, tint: IslandStyle.tint(for: content)) }
+                    .padding(.leading, IslandMetrics.margin / 2)
+            } else {
+                IslandIcon(content, isStale: isStale, isOnTint: fills)
+                    .font(.system(size: IslandMetrics.iconSize))
+                    .frame(width: IslandMetrics.rowHeight, height: IslandMetrics.rowHeight)
+                    .background(IslandStyle.tint(for: content).opacity(fills ? 1 : 0.2), in: Circle())
+                    .padding(.leading, IslandMetrics.margin / 2)
+            }
         }
     }
 }
@@ -387,14 +431,21 @@ public struct IslandExpandedCenter: View {
                 Text("Not Updating").font(.headline)
                 secondary("Open Hearing Sense")
             } else if content.mode == .attention, let headline = content.headline {
-                headlineText(headline)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    // A new warning's words come in; the old ones go out.
-                    .id(headline)
-                    .transition(.blurReplace)
-                attentionDetail
+                if addsMatchLine {
+                    // The match word is the one case that adds a line where there was none: a
+                    // headline of two lines keeps its second line and the word is left out. (The
+                    // ring and the icon's accessibility value still carry the level.)
+                    ViewThatFits(in: .vertical) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            attentionHeadline(headline)
+                            attentionDetail
+                        }
+                        attentionHeadline(headline)
+                    }
+                } else {
+                    attentionHeadline(headline)
+                    attentionDetail
+                }
             } else if content.mode != .paused, let conversation = content.conversation {
                 switch conversation.phase {
                 case .summarizing:
@@ -425,14 +476,50 @@ public struct IslandExpandedCenter: View {
                     .font(.headline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                // The acoustic scene, when there is one, and nothing else.
-                if content.mode != .paused, let scene = content.sceneTitle { secondary(scene) }
+                // Match strength of an ordinary sound and the acoustic scene, as far as there are any.
+                if content.mode != .paused { ambientDetail }
             }
         }
         .fontDesign(.rounded)
         .frame(maxWidth: .infinity, minHeight: IslandMetrics.rowHeight, maxHeight: IslandMetrics.centerMaxHeight,
                alignment: .leading)
         .dynamicTypeSize(...IslandMetrics.largestTextSize)
+    }
+
+    private func attentionHeadline(_ headline: String) -> some View {
+        headlineText(headline)
+            .font(.headline)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            // A new warning's words come in; the old ones go out.
+            .id(headline)
+            .transition(.blurReplace)
+    }
+
+    /// Whether the warning's second line exists only for the match word.
+    private var addsMatchLine: Bool {
+        content.caption == nil && !content.isUncertain && content.additionalCount == 0
+            && content.shownMatchStrength() != nil
+    }
+
+    /// Below an ordinary sound's name: "Strong match · Traffic nearby". The word alone when both
+    /// do not fit on the line or there is no scene; the scene alone when there is no level.
+    @ViewBuilder
+    private var ambientDetail: some View {
+        switch (content.shownMatchStrength()?.displayName, content.sceneTitle) {
+        case let (word?, scene?):
+            ViewThatFits(in: .horizontal) {
+                // Not scaled down: a line that does not fit gives way to the word alone.
+                Text("\(word) · \(scene)")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                secondary(word)
+            }
+        case let (word?, nil): secondary(word)
+        case let (nil, scene?): secondary(scene)
+        case (nil, nil): EmptyView()
+        }
     }
 
     /// The warning's second line: its caption and that it is uncertain, in words; on the right, how
@@ -443,8 +530,10 @@ public struct IslandExpandedCenter: View {
         let note: String? = switch (content.caption, content.isUncertain) {
         case let (caption?, true): "\(caption), not certain"
         case let (caption?, false): caption
-        case (nil, true): "Not certain"
-        case (nil, false): nil
+        // Without a caption the line names the match strength. Never "Strong match, not certain":
+        // an uncertain episode says so, and names the level only when that is faint too.
+        case (nil, true): content.shownMatchStrength() == .faint ? "Faint match, not certain" : "Not certain"
+        case (nil, false): content.shownMatchStrength()?.displayName
         }
         if note != nil || content.additionalCount > 0 {
             HStack(spacing: 6) {
@@ -580,9 +669,16 @@ public struct IslandLockScreenView: View {
 
     public var body: some View {
         HStack(spacing: 12) {
+            // Match strength: the ring only, never a word. The icon is smaller only while the ring
+            // is drawn, so that it stays inside it.
+            let strength = content.shownMatchStrength(isStale: isStale)
             IslandIcon(content, isStale: isStale)
-                .font(.system(size: 28))
+                .font(.system(size: strength == nil ? 28 : IslandMetrics.lockScreenRingedIconSize))
+                .accessibilityValue(strength?.displayName ?? "")
                 .frame(width: 44, height: 44)
+                .overlay {
+                    if let strength { IslandMatchRing(strength, tint: IslandStyle.tint(for: content)) }
+                }
             VStack(alignment: .leading, spacing: 1) {
                 // Generic words only: a requested summary is named by its state, never by its text.
                 Text(isStale ? "Not updating" : content.mode == .paused ? "Paused"

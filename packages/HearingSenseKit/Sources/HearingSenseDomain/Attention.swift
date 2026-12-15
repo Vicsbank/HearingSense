@@ -293,6 +293,10 @@ public struct AttentionEvent: Identifiable, Hashable, Sendable, Codable {
     public var occurrences: Int
     /// Speech-derived text. Not encoded.
     public var privateContent: AttentionPrivateContent? = nil
+    /// Sound-led episodes only: the strongest classifier match among the leading sound's events
+    /// so far. It never falls during an episode.
+    /// Ordinal, not a probability. Not encoded, so exported decisions keep their format.
+    public var matchStrength: MatchStrength? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, revision, category, kindID, title, subtitle, symbolName, priority, lifecycle, createdAt, updatedAt
@@ -303,7 +307,8 @@ public struct AttentionEvent: Identifiable, Hashable, Sendable, Codable {
                 subtitle: String? = nil, symbolName: String, priority: AttentionPriority,
                 lifecycle: AttentionLifecycle = .active, createdAt: Date, updatedAt: Date, expiresAt: Date? = nil,
                 isPresented: Bool = false, isUncertain: Bool = false, sources: [AttentionSourceRecord] = [],
-                reasons: [AttentionReason] = [], occurrences: Int = 1, privateContent: AttentionPrivateContent? = nil)
+                reasons: [AttentionReason] = [], occurrences: Int = 1, privateContent: AttentionPrivateContent? = nil,
+                matchStrength: MatchStrength? = nil)
     {
         self.id = id
         self.revision = revision
@@ -323,6 +328,7 @@ public struct AttentionEvent: Identifiable, Hashable, Sendable, Codable {
         self.reasons = reasons
         self.occurrences = occurrences
         self.privateContent = privateContent
+        self.matchStrength = matchStrength
     }
 
     /// The episode groups a sound and speech that were close in time.
@@ -376,6 +382,8 @@ public struct AttentionPresentationIntent: Identifiable, Hashable, Sendable, Cod
     /// Speech-derived text for display inside the app (or elsewhere only with the user's opt-in).
     /// Not encoded.
     public var privateDetail: String? = nil
+    /// See `AttentionEvent.matchStrength`. Not encoded.
+    public var matchStrength: MatchStrength? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, revision, action, interruption, priority, category, title, subtitle, symbolName, timestamp
@@ -400,5 +408,6 @@ public struct AttentionPresentationIntent: Identifiable, Hashable, Sendable, Cod
         self.reasons = reasons
         hasPrivateDetail = event.privateContent != nil
         privateDetail = event.privateContent?.text
+        matchStrength = event.matchStrength
     }
 }

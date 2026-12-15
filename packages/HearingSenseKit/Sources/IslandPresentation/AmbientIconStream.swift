@@ -210,6 +210,15 @@ public struct AmbientIconStream: Sendable {
     public let policy: AmbientIconPolicy
     /// The icon currently shown.
     public private(set) var current: AmbientIcon?
+    /// Match level of `current`: the strongest match among the sounds that stood behind the icon
+    /// since it was put on display. Nil when no icon is shown, and for the classifier's speech
+    /// kind (`MatchStrength.speechKindID`). Kept out of `AmbientIcon`, whose equality decides icon
+    /// changes, the change budget and the cooldowns: a rising level must not count as a new icon.
+    ///
+    /// It never falls while one icon stays: a weaker sound of the same kind can take the icon
+    /// over without a `Change` (a second bark), and a fall would then reach nobody — the
+    /// pipeline does not send a level on its own, so the island would keep the higher one.
+    public private(set) var currentStrength: MatchStrength?
     /// When the host should send `.tick` next; nil when nothing is pending.
     public private(set) var nextDeadline: Date?
     public private(set) var statistics = AmbientIconStatistics()
@@ -224,6 +233,7 @@ public struct AmbientIconStream: Sendable {
         /// When the event became eligible for an icon (confirmed, or its evidence improved).
         var eligibleSince: Date?
         var peak: Double = 0
+        var strength: MatchStrength = .faint
     }
 
     private var tracked: [AcousticEventID: Tracked] = [:]
@@ -252,6 +262,7 @@ public struct AmbientIconStream: Sendable {
         case .sessionStarted, .sessionEnded:
             tracked.removeAll()
             currentID = nil
+            currentStrength = nil
             idleSince = nil
             lastShown.removeAll()
             nextDeadline = nil
@@ -284,6 +295,7 @@ public struct AmbientIconStream: Sendable {
         entry.icon = icon
         entry.lastObserved = max(entry.lastObserved, event.lastObservedDate)
         entry.peak = max(entry.peak, event.evidence.peakScore.rawValue)
+        entry.strength = max(entry.strength, MatchStrength.assess(event.evidence))
         if !entry.isEligible, event.quality >= policy.minimumQuality {
             entry.isEligible = true
             entry.eligibleSince = AmbientIconInput.sound(update).date
@@ -395,6 +407,13 @@ public struct AmbientIconStream: Sendable {
                 ?? entry.lastObserved.addingTimeInterval(policy.staleAfter))
         }
         nextDeadline = deadlines.min()
+        // A new icon starts from its own sound's level. While the icon stays, the level only
+        // rises, also when another event of the same kind takes it over; it lingers with the icon
+        // after its event is gone (like `currentRank`).
+        if change != nil || current == nil { currentStrength = nil }
+        if let current, current.kindID != MatchStrength.speechKindID, let currentID, let entry = tracked[currentID] {
+            currentStrength = max(currentStrength ?? entry.strength, entry.strength)
+        }
         return change
     }
 

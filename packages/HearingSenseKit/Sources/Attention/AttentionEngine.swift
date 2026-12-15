@@ -46,6 +46,9 @@ public struct AttentionEngine: Sendable {
         var kind: SoundEventKind
         var quality: EventQuality
         var supportingWindows: Int
+        /// Highest match level seen for this event. Equivalent to keeping the peak score:
+        /// `MatchStrength.assess` is monotonic in peak and windows.
+        var strength: MatchStrength
         var started: Date
         var lastObserved: Date
         var ended: Date?
@@ -118,6 +121,8 @@ public struct AttentionEngine: Sendable {
         var symbolName: String?
         /// Warning signals are held back neither by a cooldown nor by the presentation budget.
         var bypassesCooldown = false
+        /// Sound-led episodes only; nil for speech and goal matches (no classifier match to report).
+        var matchStrength: MatchStrength?
     }
 
     private enum ContentChange {
@@ -315,6 +320,7 @@ public struct AttentionEngine: Sendable {
             var state = episode.sounds[event.id] ?? soundState(event)
             state.quality = max(state.quality, event.quality)
             state.supportingWindows = max(state.supportingWindows, event.evidence.supportingWindows)
+            state.strength = max(state.strength, MatchStrength.assess(event.evidence))
             state.lastObserved = max(state.lastObserved, event.lastObservedDate)
             if isEnd { state.ended = now }
             episode.sounds[event.id] = state
@@ -404,7 +410,7 @@ public struct AttentionEngine: Sendable {
 
     private func soundState(_ event: ConfirmedAcousticEvent) -> SoundState {
         SoundState(kind: event.kind, quality: event.quality, supportingWindows: event.evidence.supportingWindows,
-                   started: event.startDate, lastObserved: event.lastObservedDate, ended: nil)
+                   strength: MatchStrength.assess(event.evidence), started: event.startDate, lastObserved: event.lastObservedDate, ended: nil)
     }
 
     private mutating func attach(_ event: ConfirmedAcousticEvent, to episode: inout Episode) {
@@ -724,6 +730,7 @@ public struct AttentionEngine: Sendable {
         let states = episode.sounds.values.filter { $0.kind.id == kind.id }
         let quality = states.map(\.quality).max() ?? .weak
         let windows = states.reduce(0) { $0 + $1.supportingWindows }
+        result.matchStrength = states.map(\.strength).max()
         result.category = assignment.category
         result.kindID = kind.id
         result.title = kind.displayName
@@ -866,6 +873,11 @@ public struct AttentionEngine: Sendable {
         episode.event.subtitle = assessment.subtitle
         episode.event.priority = assessment.priority
         episode.event.isUncertain = assessment.isUncertain
+        // Not part of `visible` below: a change of the level alone never creates an intent. It
+        // travels with the next one, so what is shown can understate a match but not overstate it.
+        // For that it must not fall: the episode keeps its strongest level, also when the sound
+        // that had it is trimmed from `sounds` (`trimSources`). The leading kind never changes.
+        episode.event.matchStrength = assessment.matchStrength.map { max($0, previous.matchStrength ?? $0) }
 
         // Presented: update, hold back, or take down.
         if episode.event.isPresented {

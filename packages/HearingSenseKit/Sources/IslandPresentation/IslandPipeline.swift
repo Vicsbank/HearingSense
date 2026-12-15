@@ -661,7 +661,8 @@ public struct IslandPipeline: Sendable {
                 || ((intent.priority >= policy.protectedPriority || summary != nil) && isRecent)
             if !isProtected, let ambientIcon, let ambientSince, ambientSince > item.lastChanged {
                 return quiet(IslandContent(mode: .ambient, symbolName: ambientIcon.symbolName,
-                                           spokenLabel: ambientIcon.spokenName, since: ambientSince))
+                                           spokenLabel: ambientIcon.spokenName, since: ambientSince,
+                                           matchStrength: ambient.currentStrength))
             }
             let caption: String? = summary == nil ? intent.subtitle
                 : [intent.title, intent.subtitle].compactMap { $0 }.joined(separator: " · ")
@@ -670,11 +671,13 @@ public struct IslandPipeline: Sendable {
                 headline: clip(summary ?? intent.title), caption: caption.map(clip), headlineIsSpeech: summary != nil,
                 priority: intent.priority, isUncertain: intent.isUncertain, since: item.firstShown,
                 ambientSymbolName: ambientIcon.flatMap { $0.symbolName == intent.symbolName ? nil : $0.symbolName },
-                additionalCount: items.count - 1, needsAcknowledgement: items.values.contains(where: \.needsAcknowledgement))
+                additionalCount: items.count - 1, needsAcknowledgement: items.values.contains(where: \.needsAcknowledgement),
+                // A speech summary beside the icon is not a classifier match: no level.
+                matchStrength: summary == nil ? intent.matchStrength : nil)
         }
         if let ambientIcon {
             return quiet(IslandContent(mode: .ambient, symbolName: ambientIcon.symbolName, spokenLabel: ambientIcon.spokenName,
-                                       since: ambientSince ?? now))
+                                       since: ambientSince ?? now, matchStrength: ambient.currentStrength))
         }
         return quiet(.listening(since: sessionStart ?? now))
     }
@@ -684,15 +687,20 @@ public struct IslandPipeline: Sendable {
     }
 
     /// The content without its secondary details: the small ambient icon and the "+N more" count
-    /// of an attention episode. They are drawn in the expanded presentation only, so a change of
-    /// nothing else is not worth an update of its own; the current values travel with the next
-    /// update that is sent anyway. (In the replay of the Window 4 scenes these changes were 26–34 %
-    /// of all updates.)
+    /// of an attention episode, and the match level. The first two are drawn in the expanded
+    /// presentation only, so a change of nothing else is not worth an update of its own; the
+    /// current values travel with the next update that is sent anyway. (In the replay of the
+    /// Window 4 scenes these changes were 26–34 % of all updates.)
+    ///
+    /// The level is the strongest match of the icon on display or of the episode, and both
+    /// sources only raise it (`AmbientIconStream.currentStrength`, `AttentionEvent.matchStrength`).
+    /// A level that was not sent can therefore be lower than the current one, never higher.
     private static func primary(_ content: IslandContent) -> IslandContent {
         var copy = content
         copy.ambientSymbolName = nil
         copy.additionalCount = 0
         copy.sceneTitle = nil
+        copy.matchStrength = nil
         return copy
     }
 
@@ -764,6 +772,15 @@ extension IslandContent {
         if recentSummary != nil { parts.append("(recent <speech summary>)") }
         if let conversation { parts.append("[\(conversation.phase.rawValue)\(conversation.detail == nil ? "" : " <summary>")]") }
         if let sceneTitle { parts.append("{\(sceneTitle)}") }
+        // Classifier metadata, not speech-derived.
+        if let matchStrength {
+            let word = switch matchStrength {
+            case .faint: "faint"
+            case .moderate: "moderate"
+            case .strong: "strong"
+            }
+            parts.append("match:\(word)")
+        }
         return parts.joined(separator: " ")
     }
 }

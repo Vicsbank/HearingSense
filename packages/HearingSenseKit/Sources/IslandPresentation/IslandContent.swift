@@ -64,14 +64,18 @@ public struct IslandContent: Hashable, Sendable, Codable {
     /// (`IslandPolicy.alertsStayUntilAcknowledged`); the expanded and Lock Screen presentations
     /// offer "Got It".
     public var needsAcknowledgement: Bool
+    /// `ambient` and sound-led `attention` content only; nil = nothing to say. Ordinal, not a
+    /// probability. Optional so that content of an older build decodes and nil is not encoded.
+    public var matchStrength: MatchStrength?
 
     public init(mode: Mode, symbolName: String, spokenLabel: String, headline: String? = nil, caption: String? = nil,
                 headlineIsSpeech: Bool = false, priority: AttentionPriority? = nil, isUncertain: Bool = false,
                 since: Date, ambientSymbolName: String? = nil, additionalCount: Int = 0, recentSummary: String? = nil,
                 recentSummaryDate: Date? = nil, conversation: IslandConversation? = nil, sceneTitle: String? = nil,
-                needsAcknowledgement: Bool = false)
+                needsAcknowledgement: Bool = false, matchStrength: MatchStrength? = nil)
     {
         self.needsAcknowledgement = needsAcknowledgement
+        self.matchStrength = matchStrength
         self.mode = mode
         self.symbolName = symbolName
         self.spokenLabel = spokenLabel

@@ -663,7 +663,7 @@ extension LiveActivityController {
     }
 
     enum DemoScene: String, CaseIterable {
-        case idle, ambient, knock, siren, speech, alarms
+        case idle, ambient, knock, siren, speech, alarms, strengths
 
         var title: String {
             switch self {
@@ -673,6 +673,7 @@ extension LiveActivityController {
             case .siren: "Music, then a siren"
             case .speech: "Rain, then a spoken reminder"
             case .alarms: "Alarm, then breaking glass"
+            case .strengths: "Match strengths (rain, a dog, a faint knock)"
             }
         }
 
@@ -699,6 +700,15 @@ extension LiveActivityController {
                 // newer one with "+1 more", Got It and Summary (layout check of the bottom region).
                 scene.sound("alarm", at: keyAt, duration: 3, label: .important, confirmDelay: 0, endAfter: 2)
                 scene.sound("glass_breaking", at: keyAt + 6, duration: 1, label: .important, confirmDelay: 0, endAfter: 2)
+            case .strengths:
+                // The three match levels in one scene; every other scene uses the builder's default
+                // quality and would show "Strong match" throughout. The synthetic peaks are 0.9, 0.6
+                // and 0.45. A weak sound gets no ambient icon, so the faint one is an attention sound.
+                scene.sound("rain", at: lead, duration: keyAt + 31, label: .ambient, confirmDelay: 0, endAfter: 3)
+                scene.sound("dog", at: keyAt, duration: 5, quality: .moderate, label: .optional, confirmDelay: 0,
+                            endAfter: 2)
+                scene.sound("door", at: keyAt + 12, duration: 1, quality: .weak, label: .important, confirmDelay: 0,
+                            endAfter: 2)
             case .speech:
                 scene.sound("rain", at: lead, duration: keyAt + 31, label: .ambient, confirmDelay: 0, endAfter: 3)
                 scene.speech(at: max(keyAt - 5, lead), label: .optional, name: "Reminder") { speech in
