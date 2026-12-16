@@ -1,5 +1,28 @@
 # Screenshots — what exists and what is missing
 
+## Current set: warm palette (2026-12-15) — upload these
+
+Six pictures per size in `results/release_2_0_device/store_screenshots_warm_palette/`, taken after
+the app-wide warm palette (`5444836`). **Simulator**, Debug build of that commit, dark appearance,
+status bar 9:41 (`simctl status_bar … override`), PNG without alpha (checked with `sips`).
+
+| Folder | Device | Size |
+|---|---|---|
+| `iphone18promax_6.9/` | iPhone 18 Pro Max Simulator, iOS 27.2 | 1320 × 2868 |
+| `iphone17_6.3/` | iPhone 17 Simulator, iOS 27.2 | 1206 × 2622 |
+
+| File | Screen | How it was taken |
+|---|---|---|
+| `01-welcome` | Guide: what the app does | `simctl launch … --hs-onboarding welcome`, `simctl io screenshot` |
+| `02-limits` | Guide: "An awareness aid, not a safety system" | `--hs-onboarding limits` |
+| `03-summary` | A saved summary | `--hs-screen summary --hs-sample-history`: **invented sample summary**, not model output |
+| `04-history` | History list | `--hs-screen history --hs-sample-history` (same sample data) |
+| `05-privacy` | Speech data and privacy | `--hs-screen privacy` |
+| `06-island-expanded-warning` | Expanded Dynamic Island: "Door or knock", Got It, Summary | Attachment of the UI test `IslandWarningLayoutTests/testOneWaitingWarningControlsFit` (`xcresulttool export attachments`); Debug demo scene, microphone off. The Simulator home screen behind it shows the UI-test runner's placeholder icon |
+
+The older sets below show the cool palette and are kept as a record; do not upload them.
+
+
 Written 2026-12-13.
 
 ## Simulator set (added 2026-12-13, afternoon)
