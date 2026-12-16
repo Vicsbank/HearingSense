@@ -207,10 +207,13 @@ public struct SpeechUtterance: Hashable, Sendable, Codable {
     public var quality: TranscriptQuality.Rating
     /// Probably sung or part of music rather than spoken nearby.
     public var isPossiblyMusic: Bool
+    /// When each word was spoken (wall clock), where the recognizer reported it. Times only.
+    public var wordSpans: [DateInterval]?
 
     public init(index: Int, text: String, startDate: Date, endDate: Date, quality: TranscriptQuality.Rating,
-                isPossiblyMusic: Bool = false)
+                isPossiblyMusic: Bool = false, wordSpans: [DateInterval]? = nil)
     {
+        self.wordSpans = wordSpans
         self.index = index
         self.text = text
         self.startDate = startDate

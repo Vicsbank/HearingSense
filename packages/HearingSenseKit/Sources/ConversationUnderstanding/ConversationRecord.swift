@@ -154,6 +154,20 @@ public enum SpeakerStatementText {
             .map { (label($0), grouped[$0] ?? []) }
     }
 
+    /// Shown above the key points whose speaker the audio did not clearly show.
+    public static let unclearLabel = "Someone (voice not clear)"
+
+    /// The key points no speaker is named for: said by somebody, the audio does not clearly show
+    /// by whom (people talking at once, a change of voice inside the lines it rests on, or more
+    /// voices than are named). Empty when nothing at all is attributed: there is then no
+    /// "Who said what" to complete.
+    public static func unclear(keyPoints: [String], statements: [AttributedStatement]) -> [String] {
+        let named = Set(statements.filter { !$0.speakers.isEmpty }.map(\.statement))
+        guard !named.isEmpty else { return [] }
+        var seen: Set<String> = []
+        return keyPoints.filter { !named.contains($0) && seen.insert($0).inserted }
+    }
+
     /// One line per statement: "Speaker 1: …".
     public static func lines(_ statements: [AttributedStatement]) -> [String] {
         groups(statements).flatMap { group in group.statements.map { group.label + ": " + $0 } }

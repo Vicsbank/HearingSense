@@ -13,8 +13,14 @@ public struct BufferedUtterance: Identifiable, Hashable, Sendable {
     /// (1, 2, …). nil: not analysed (ordinary listening never is), or the audio did not clearly
     /// show one speaker. A number, never a name.
     public var speaker: Int?
+    /// When each word was spoken, where the recognizer reported it (times only): the speaker
+    /// alignment of a requested summary votes word by word. Empty: unknown.
+    public var wordSpans: [DateInterval]
 
-    public init(id: UUID = UUID(), text: String, start: Date, end: Date, isLowQuality: Bool = false, speaker: Int? = nil) {
+    public init(id: UUID = UUID(), text: String, start: Date, end: Date, isLowQuality: Bool = false, speaker: Int? = nil,
+                wordSpans: [DateInterval] = [])
+    {
+        self.wordSpans = wordSpans
         self.id = id
         self.text = text
         self.start = start

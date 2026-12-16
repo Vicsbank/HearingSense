@@ -50,10 +50,13 @@ public enum SpeakerLabeler {
 
     /// - Parameters:
     ///   - utterances: wall-clock start and end of each utterance of the excerpt.
+    ///   - words: per utterance, when each of its words was spoken (empty where unknown; an empty
+    ///     array for "no word times at all"). With word times the alignment votes word by word.
     ///   - clip: the buffered audio of that stretch (`ConversationAudioBuffer.clip`).
     ///   - earlier: turns of an earlier analysis of this conversation (seconds since the reference
     ///     date); their speaker numbers are kept where the audio overlaps.
-    public static func label(utterances: [(start: Date, end: Date)], clip: ConversationAudioBuffer.Clip,
+    public static func label(utterances: [(start: Date, end: Date)], words: [[DateInterval]] = [],
+                             clip: ConversationAudioBuffer.Clip,
                              diarizer: any SpeakerDiarizing, earlier: [SpeakerTurn] = [],
                              policy: SpeakerAlignmentPolicy = .standard) async throws -> SpeakerLabels
     {
@@ -66,7 +69,8 @@ public enum SpeakerLabeler {
         var turns = relative.map { SpeakerTurn(speaker: $0.speaker, start: $0.start + offset, end: $0.end + offset) }
         turns = SpeakerContinuity.renumbered(turns, matching: earlier)
         let spans = utterances.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) }
-        let assignments = SpeakerAligner.assign(utterances: spans, turns: turns, policy: policy)
+        let wordSpans = words.map { $0.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) } }
+        let assignments = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
         let elapsed = began.duration(to: .now)
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds)

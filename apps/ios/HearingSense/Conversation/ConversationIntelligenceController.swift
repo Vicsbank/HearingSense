@@ -376,7 +376,8 @@ final class ConversationIntelligenceController {
             lastUtteranceIndex[result.id] = utterance.index
             if keeps {
                 buffer.append(BufferedUtterance(text: utterance.text, start: utterance.startDate, end: utterance.endDate,
-                                                isLowQuality: utterance.quality == .poor), now: now)
+                                                isLowQuality: utterance.quality == .poor, wordSpans: utterance.wordSpans ?? []),
+                              now: now)
                 sourceRevision += 1
                 run(machine.process(.utterance(meaningfulWords: MeaningfulWords.count(in: utterance.text), end: now)))
             }

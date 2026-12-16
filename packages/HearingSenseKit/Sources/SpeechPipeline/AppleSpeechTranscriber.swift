@@ -199,13 +199,20 @@ actor AppleUtteranceTranscription: UtteranceTranscription {
                     if Task.isCancelled { return }
                     let confidences = result.text.runs.compactMap(\.transcriptionConfidence)
                     let mean = confidences.isEmpty ? nil : confidences.reduce(0, +) / Double(confidences.count)
+                    // Word times of final results, for the speaker alignment of a requested summary.
+                    let words: [AudioTimeRange] = !result.isFinal ? [] : result.text.runs.compactMap { run in
+                        guard let range = run.audioTimeRange, range.duration.seconds.isFinite, range.start.seconds.isFinite,
+                              range.duration.seconds > 0 else { return nil }
+                        return AudioTimeRange(start: offset + range.start.seconds, duration: range.duration.seconds)
+                    }
                     await onEvent(.update(TranscriptionUpdate(
                         text: String(result.text.characters),
                         audioTime: AudioTimeRange(start: offset + result.range.start.seconds,
                                                   duration: result.range.duration.seconds),
                         isFinal: result.isFinal, meanConfidence: mean, minimumConfidence: confidences.min(),
                         producedAt: .now,
-                        alternatives: result.isFinal ? result.alternatives.map { String($0.characters) } : [])))
+                        alternatives: result.isFinal ? result.alternatives.map { String($0.characters) } : [],
+                        wordTimes: words)))
                 }
                 if !Task.isCancelled { await onEvent(.finished) }
             } catch {

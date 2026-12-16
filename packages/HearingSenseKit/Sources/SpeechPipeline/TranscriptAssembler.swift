@@ -17,6 +17,8 @@ public struct TranscriptAssembler: Sendable {
         public var audioTime: AudioTimeRange
         public var meanConfidence: Double?
         public var minimumConfidence: Double?
+        /// When each word was spoken (session audio clock), where the recognizer reported it.
+        public var wordTimes: [AudioTimeRange] = []
     }
 
     public private(set) var segments: [Segment] = []
@@ -40,7 +42,7 @@ public struct TranscriptAssembler: Sendable {
             } else {
                 segments.append(Segment(text: cleaned, audioTime: update.audioTime,
                                         meanConfidence: update.meanConfidence,
-                                        minimumConfidence: update.minimumConfidence))
+                                        minimumConfidence: update.minimumConfidence, wordTimes: update.wordTimes))
             }
         } else {
             volatileText = TranscriptText.isMeaningful(cleaned) ? cleaned : ""

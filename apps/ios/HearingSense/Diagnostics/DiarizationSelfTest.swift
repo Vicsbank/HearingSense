@@ -12,9 +12,11 @@ import UIKit
 /// microphone off, writing `Documents/hearing-sense-diarization-selftest.txt`.
 ///
 /// Input: test recordings copied into `Documents/diarization-test/` beforehand (they are not in
-/// the app): `<name>.wav` with `<name>.turns.json` (who really spoke when) and, for the synthetic
-/// dialogues only, `<name>.script.json` (the invented sentences with their times, standing in for
-/// the speech recognizer). See tools/diarization_test/.
+/// the app): `<name>.wav` (or `.m4a`, up to about five minutes) with `<name>.turns.json` (who really
+/// spoke when) and, for the synthetic dialogues only, `<name>.script.json` (the invented sentences
+/// with their times, standing in for the speech recognizer). See tools/diarization_test/. A
+/// recording without `.turns.json` (the student's own, named `<name>_<n>spk` for n people) is
+/// diarized only: voices found against n, and how long each talks. It is not transcribed.
 ///
 /// Real: the audio ring buffer, the resampling, FluidAudio's offline diarizer with the bundled
 /// Core ML models, the alignment, the summary engines (Qwen when installed, else Apple's model),
@@ -61,9 +63,9 @@ enum DiarizationSelfTest {
         }
         let folder = documents.appendingPathComponent(folderName, isDirectory: true)
         let names = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
-            .filter { $0.hasSuffix(".wav") }.map { String($0.dropLast(4)) }.sorted()
+            .filter { $0.hasSuffix(".wav") || $0.hasSuffix(".m4a") }.sorted()
         guard !names.isEmpty else {
-            note("NOT RUN: no .wav files in Documents/\(folderName).")
+            note("NOT RUN: no .wav or .m4a files in Documents/\(folderName).")
             write()
             return
         }
@@ -93,33 +95,39 @@ enum DiarizationSelfTest {
         let archive = SummaryAudioArchive(directory: archiveFolder)
         defer { try? FileManager.default.removeItem(at: archiveFolder) }
 
-        for name in names {
+        for fileName in names {
+            let name = String(fileName.dropLast(4))
             note("")
             note("== \(name) ==")
             let decoder = JSONDecoder()
-            guard let reference = (try? Data(contentsOf: folder.appendingPathComponent(name + ".turns.json")))
-                .flatMap({ try? decoder.decode([Line].self, from: $0) })
-            else { note("skipped: no reference turns"); continue }
-            let script = (try? Data(contentsOf: folder.appendingPathComponent(name + ".script.json")))
+            // A recording without reference turns (the student's own): only what was found.
+            let reference = (try? Data(contentsOf: folder.appendingPathComponent(name + ".turns.json")))
                 .flatMap { try? decoder.decode([Line].self, from: $0) } ?? []
+            let script = ((try? Data(contentsOf: folder.appendingPathComponent(name + ".script.json")))
+                .flatMap { try? decoder.decode([Line].self, from: $0) } ?? [])
+                .map { AlignmentEvaluation.ScriptLine(speaker: $0.speaker, start: $0.start, end: $0.end, text: $0.text ?? "") }
 
             // 1. The file goes through the audio buffer as microphone audio would, with the
             //    clock set so that it ended just now.
-            let buffer = ConversationAudioBuffer(capacitySeconds: 240)
+            let buffer = ConversationAudioBuffer(capacitySeconds: 330)
             buffer.setEnabled(true)
-            guard let fed = feed(folder.appendingPathComponent(name + ".wav"), into: buffer) else { note("skipped: unreadable audio"); continue }
+            guard let fed = feed(folder.appendingPathComponent(fileName), into: buffer) else { note("skipped: unreadable audio"); continue }
             let origin = fed.origin
             let whole = Date()
             guard let clip = buffer.clip(from: origin, to: origin.addingTimeInterval(fed.seconds)) else { note("skipped: no clip"); continue }
 
-            // 2. Diarization and alignment (the models are already loaded).
-            let spans = (script.isEmpty ? reference : script).map {
-                (start: origin.addingTimeInterval($0.start), end: origin.addingTimeInterval($0.end))
+            // 2. Diarization and alignment (the models are already loaded). The script has the
+            //    times of whole lines only, so word times are spread over each line.
+            let spans = script.map { (start: origin.addingTimeInterval($0.start), end: origin.addingTimeInterval($0.end)) }
+            let words = script.map { line in
+                AlignmentEvaluation.spreadWords(of: line).map {
+                    DateInterval(start: origin.addingTimeInterval($0.start), end: origin.addingTimeInterval($0.end))
+                }
             }
             let labels: SpeakerLabels
             do {
                 labels = try await Task.detached(priority: .userInitiated) {
-                    try await SpeakerLabeler.label(utterances: spans, clip: clip, diarizer: diarizer)
+                    try await SpeakerLabeler.label(utterances: spans, words: words, clip: clip, diarizer: diarizer)
                 }.value
             } catch {
                 note("FAILED: diarization (\(type(of: error)))")
@@ -127,10 +135,23 @@ enum DiarizationSelfTest {
             }
             let offset = clip.start.timeIntervalSinceReferenceDate
             let hypothesis = labels.turns.map { SpeakerTurn(speaker: $0.speaker, start: $0.start - offset, end: $0.end - offset) }
-            let truth = reference.map { SpeakerTurn(speaker: $0.speaker, start: $0.start, end: $0.end) }
-            let score = DiarizationScore.score(hypothesis: hypothesis, reference: truth)
             note("audio \(format(clip.duration)) s at \(Int(clip.sampleRate)) Hz; diarization + alignment \(format(labels.processingSeconds)) s"
                 + " (\(format(clip.duration / max(labels.processingSeconds, 0.001)))× real time)")
+            guard !reference.isEmpty else {
+                // "<name>_<n>spk.wav" says how many people talk in it.
+                let expected = name.split(separator: "_").last.flatMap { $0.hasSuffix("spk") ? Int($0.dropLast(3)) : nil }
+                note("speakers found \(labels.speakerCount)\(expected.map { " (the file name says \($0))" } ?? ""); "
+                    + "\(format(SpeakerTurns.overlapSeconds(hypothesis))) s of talking at the same time heard")
+                for speaker in SpeakerTurns.speakers(in: hypothesis).sorted() {
+                    let own = hypothesis.filter { $0.speaker == speaker }
+                    note("  Speaker \(speaker): \(format(own.reduce(0) { $0 + $1.end - $1.start })) s in \(own.count) turn(s), "
+                        + "first heard at \(format(own.map(\.start).min() ?? 0)) s")
+                }
+                write()
+                continue
+            }
+            let truth = reference.map { SpeakerTurn(speaker: $0.speaker, start: $0.start, end: $0.end) }
+            let score = DiarizationScore.score(hypothesis: hypothesis, reference: truth)
             note("speakers found \(labels.speakerCount) of \(Set(truth.map(\.speaker)).count); reference overlap "
                 + "\(format(SpeakerTurns.overlapSeconds(truth))) s of \(format(score.referenceSpeech)) s speech")
             note("DER \(format(score.errorRate * 100)) % (missed \(format(score.missed)) s, false alarm \(format(score.falseAlarm)) s, "
@@ -138,33 +159,19 @@ enum DiarizationSelfTest {
             write()
             guard !script.isEmpty else { continue }
 
-            // 3. Utterances: how many got a speaker, and how many of those the right one.
-            var right = 0, wrong = 0, mixed = 0, silent = 0
-            var overlappedTotal = 0, overlappedRight = 0, overlappedWrong = 0
-            for (index, assignment) in labels.assignments.enumerated() {
-                let line = script[index]
-                let isOverlapped = script.enumerated().contains { $0.offset != index && $0.element.start < line.end && line.start < $0.element.end }
-                if isOverlapped { overlappedTotal += 1 }
-                switch assignment.outcome {
-                case .assigned:
-                    let isRight = assignment.speaker.flatMap { score.mapping[$0] } == line.speaker
-                    if isRight { right += 1 } else { wrong += 1 }
-                    if isOverlapped { if isRight { overlappedRight += 1 } else { overlappedWrong += 1 } }
-                case .mixedSpeakers: mixed += 1
-                case .noSpeakerHeard: silent += 1
-                }
-            }
-            note("utterances \(script.count): right speaker \(right), wrong speaker \(wrong), left without a speaker \(mixed + silent)"
-                + " (\(mixed) mixed, \(silent) no voice)")
-            note("utterances that overlap another \(overlappedTotal): right \(overlappedRight), wrong \(overlappedWrong), "
-                + "left without a speaker \(overlappedTotal - overlappedRight - overlappedWrong)")
+            // 3. Utterances: how many got a speaker, and how many of those the right one; judged
+            //    as whole lines (the earlier rule) and word by word (what the app does when the
+            //    recognizer reports word times).
+            let bySentence = SpeakerAligner.assign(utterances: script.map { (start: $0.start, end: $0.end) }, turns: hypothesis)
+            note("by sentence: " + AlignmentEvaluation.tally(bySentence, script: script, mapping: score.mapping).text)
+            note("by word:     " + AlignmentEvaluation.tally(labels.assignments, script: script, mapping: score.mapping).text)
 
             // 4. The summary, with the real engines and checks.
             var rolling = RollingConversationBuffer(policy: bufferPolicy)
             rolling.begin(at: origin)
             for line in script {
                 let end = origin.addingTimeInterval(line.end)
-                rolling.append(BufferedUtterance(text: line.text ?? "", start: origin.addingTimeInterval(line.start), end: end), now: end)
+                rolling.append(BufferedUtterance(text: line.text, start: origin.addingTimeInterval(line.start), end: end), now: end)
             }
             let excerpt = rolling.excerpt(now: origin.addingTimeInterval(fed.seconds))
             guard excerpt.utterances.count == script.count else {

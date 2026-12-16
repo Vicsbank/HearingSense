@@ -90,7 +90,8 @@ final class SummaryAudioService {
         do {
             let labels = try await Task.detached(priority: .userInitiated) {
                 try await diarizer.prepare()
-                return try await SpeakerLabeler.label(utterances: utterances.map { (start: $0.start, end: $0.end) }, clip: clip,
+                return try await SpeakerLabeler.label(utterances: utterances.map { (start: $0.start, end: $0.end) },
+                                                      words: utterances.map(\.wordSpans), clip: clip,
                                                       diarizer: diarizer, earlier: earlier)
             }.value
             analysesMade += 1

@@ -10,6 +10,9 @@ public struct SpeakerAlignmentPolicy: Hashable, Sendable {
     public var minimumDominance = 0.7
     /// The recognizer's start and end are widened by this much before turns are looked up.
     public var padding: TimeInterval = 0.15
+    /// With word times: the leading speaker must have at least this share of the utterance's
+    /// words in which somebody was heard (words said while two people talk count for nobody).
+    public var minimumWordShare = 0.4
 
     public init() {}
 
@@ -49,10 +52,48 @@ public enum SpeakerAligner {
     /// - Parameters:
     ///   - utterances: start and end of each utterance, in the turns' time (seconds from the
     ///     start of the analysed audio).
-    public static func assign(utterances: [(start: TimeInterval, end: TimeInterval)], turns: [SpeakerTurn],
+    ///   - words: per utterance, start and end of each of its words in the same time (an
+    ///     utterance without word times, or `words` shorter than `utterances`: the utterance is
+    ///     judged as a whole).
+    public static func assign(utterances: [(start: TimeInterval, end: TimeInterval)],
+                              words: [[(start: TimeInterval, end: TimeInterval)]] = [], turns: [SpeakerTurn],
                               policy: SpeakerAlignmentPolicy = .standard) -> [SpeakerAssignment]
     {
-        utterances.map { assign(start: $0.start, end: $0.end, turns: turns, policy: policy) }
+        utterances.enumerated().map { index, utterance in
+            let spoken = index < words.count ? words[index] : []
+            return spoken.isEmpty ? assign(start: utterance.start, end: utterance.end, turns: turns, policy: policy)
+                : assign(words: spoken, turns: turns, policy: policy)
+        }
+    }
+
+    /// Word by word: each word goes to the speaker who clearly talks through it (the rule of a
+    /// whole utterance, without padding), and the utterance to the speaker with most of its words.
+    /// A long sentence that somebody talks over for a moment keeps its speaker; a sentence said
+    /// entirely while another person talks, or split evenly between two voices, gets none.
+    static func assign(words: [(start: TimeInterval, end: TimeInterval)], turns: [SpeakerTurn], policy: SpeakerAlignmentPolicy)
+        -> SpeakerAssignment
+    {
+        var word = policy
+        word.padding = 0
+        var votes: [Int: Int] = [:]
+        var heard = 0
+        var overlap: TimeInterval = 0
+        for span in words {
+            let one = assign(start: span.start, end: span.end, turns: turns, policy: word)
+            overlap += one.overlapSeconds
+            if one.outcome != .noSpeakerHeard { heard += 1 }
+            if let speaker = one.speaker { votes[speaker, default: 0] += 1 }
+        }
+        guard heard > 0 else { return SpeakerAssignment(speaker: nil, outcome: .noSpeakerHeard, dominance: 0, overlapSeconds: 0) }
+        let ranked = votes.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        guard let leader = ranked.first else {
+            return SpeakerAssignment(speaker: nil, outcome: .mixedSpeakers, dominance: 0, overlapSeconds: overlap)
+        }
+        let dominance = Double(leader.value) / Double(votes.values.reduce(0, +))
+        guard dominance >= policy.minimumDominance, Double(leader.value) / Double(heard) >= policy.minimumWordShare,
+              ranked.count == 1 || ranked[1].value < leader.value
+        else { return SpeakerAssignment(speaker: nil, outcome: .mixedSpeakers, dominance: dominance, overlapSeconds: overlap) }
+        return SpeakerAssignment(speaker: leader.key, outcome: .assigned, dominance: dominance, overlapSeconds: overlap)
     }
 
     static func assign(start: TimeInterval, end: TimeInterval, turns: [SpeakerTurn], policy: SpeakerAlignmentPolicy)

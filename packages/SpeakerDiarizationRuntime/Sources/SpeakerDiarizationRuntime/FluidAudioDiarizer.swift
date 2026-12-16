@@ -34,8 +34,11 @@ public actor FluidAudioDiarizer: SpeakerDiarizing {
         /// nil: FluidAudio's preset (1 s). 0 keeps short interjections, which lowered the error
         /// on a real meeting excerpt with crosstalk (Mac, AMI ES2004a: 30.2 % to 26.9 %).
         public var minimumSegmentSeconds: Double? = 0
-        /// VBx warm-start parameters; nil: the preset (0.07 and 0.8).
-        public var warmStartFa: Double?
+        /// VBx warm-start parameters; nil: the preset (0.07 and 0.8). A larger Fa keeps more
+        /// voices apart: 0.15 found one more speaker in both real meeting excerpts (Mac, AMI
+        /// ES2004a: 16.5 % to 14.2 % and 26.9 % to 24.8 %); 0.5 found six where there were four.
+        /// The clustering threshold below made no consistent difference between 0.2 and 0.6.
+        public var warmStartFa: Double? = 0.15
         public var warmStartFb: Double?
         /// Step between segmentation windows as a share of the 10 s window. FluidAudio's default
         /// is 0.2; 0.1 is the reference pipeline's (about twice the work).

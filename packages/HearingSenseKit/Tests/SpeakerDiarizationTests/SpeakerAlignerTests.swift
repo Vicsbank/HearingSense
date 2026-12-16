@@ -114,3 +114,67 @@ import Testing
         #expect(result.map(\.speaker) == [1, 2])
     }
 }
+
+@Suite("Speaker alignment word by word")
+struct SpeakerWordAlignmentTests {
+    private func words(from start: TimeInterval, count: Int, length: TimeInterval = 0.4) -> [(start: TimeInterval, end: TimeInterval)] {
+        (0 ..< count).map { (start: start + Double($0) * length, end: start + Double($0 + 1) * length) }
+    }
+
+    @Test("A sentence somebody talks over for a moment keeps its speaker")
+    func briefOverlapKeepsSpeaker() {
+        // Speaker 1 talks for 4 s; speaker 2 talks over the first 2 s of it.
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 4), SpeakerTurn(speaker: 2, start: 0, end: 2)]
+        let whole = SpeakerAligner.assign(utterances: [(start: 0, end: 4)], turns: turns)
+        #expect(whole[0].outcome == .mixedSpeakers)
+        let voted = SpeakerAligner.assign(utterances: [(start: 0, end: 4)], words: [words(from: 0, count: 10)], turns: turns)
+        #expect(voted[0].speaker == 1)
+        #expect(voted[0].outcome == .assigned)
+        #expect(voted[0].overlapSeconds > 1.9)
+    }
+
+    @Test("A sentence said entirely while another person talks gets no speaker")
+    func wholeOverlapStaysUnassigned() {
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 4), SpeakerTurn(speaker: 2, start: 0, end: 4)]
+        let voted = SpeakerAligner.assign(utterances: [(start: 0, end: 4)], words: [words(from: 0, count: 10)], turns: turns)
+        #expect(voted[0].speaker == nil)
+        #expect(voted[0].outcome == .mixedSpeakers)
+    }
+
+    @Test("A sentence split between two voices gets no speaker")
+    func changeOfVoiceStaysUnassigned() {
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 2), SpeakerTurn(speaker: 2, start: 2, end: 4)]
+        let voted = SpeakerAligner.assign(utterances: [(start: 0, end: 4)], words: [words(from: 0, count: 10)], turns: turns)
+        #expect(voted[0].speaker == nil)
+        #expect(voted[0].outcome == .mixedSpeakers)
+    }
+
+    @Test("Too few clear words: no speaker")
+    func fewClearWordsStayUnassigned() {
+        // Only the last 3 of 10 words are clear of the other voice.
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 4), SpeakerTurn(speaker: 2, start: 0, end: 2.8)]
+        let voted = SpeakerAligner.assign(utterances: [(start: 0, end: 4)], words: [words(from: 0, count: 10)], turns: turns)
+        #expect(voted[0].speaker == nil)
+    }
+
+    @Test("Nobody heard, and utterances without word times")
+    func silenceAndFallback() {
+        let turns = [SpeakerTurn(speaker: 1, start: 0, end: 4)]
+        let voted = SpeakerAligner.assign(utterances: [(start: 10, end: 12), (start: 0, end: 4)], words: [words(from: 10, count: 4)],
+                                          turns: turns)
+        #expect(voted[0].outcome == .noSpeakerHeard)
+        // The second utterance has no word times: judged as a whole.
+        #expect(voted[1].speaker == 1)
+    }
+
+    @Test("Word times spread over a script line cover it in order")
+    func spreadWords() {
+        let line = AlignmentEvaluation.ScriptLine(speaker: 1, start: 2, end: 5, text: "one three seven")
+        let spans = AlignmentEvaluation.spreadWords(of: line)
+        #expect(spans.count == 3)
+        #expect(spans.first?.start == 2)
+        #expect(abs((spans.last?.end ?? 0) - 5) < 1e-9)
+        #expect(zip(spans, spans.dropFirst()).allSatisfy { abs($0.end - $1.start) < 1e-9 })
+        #expect(AlignmentEvaluation.spreadWords(of: .init(speaker: 1, start: 2, end: 5, text: " ")).isEmpty)
+    }
+}

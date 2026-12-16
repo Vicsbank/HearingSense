@@ -466,7 +466,7 @@ struct ConversationRecordView: View {
                     } else {
                         SummarySections(title: record.title, summary: record.summary,
                                         keyPoints: record.keyPoints, caveats: record.caveats, savedAt: record.updatedAt)
-                        SpeakerStatementsSection(statements: record.speakerStatements ?? [])
+                        SpeakerStatementsSection(statements: record.speakerStatements ?? [], keyPoints: record.keyPoints)
                         // Read again when a recording was written or deleted.
                         let _ = conversation.audioRevision
                         if let manifest = conversation.summaryAudio.manifest(for: id), !manifest.parts.isEmpty {

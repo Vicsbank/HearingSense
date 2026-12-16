@@ -114,3 +114,14 @@ struct SpeakerEvidenceWiringTests {
         #expect(ConversationRecapEngine.lineSpeakers([("a b", 1)], keptText: "a b\nc d\ne f").isEmpty)
     }
 }
+
+@Suite("Key points without a clear voice")
+struct UnclearSpeakerTests {
+    @Test("Listed under Someone only beside named statements")
+    func unclearKeyPoints() {
+        let named = [AttributedStatement(statement: "The fair opens at nine.", isKeyPoint: true, speakers: [1])]
+        let keyPoints = ["The fair opens at nine.", "Somebody brings the table.", "Somebody brings the table."]
+        #expect(SpeakerStatementText.unclear(keyPoints: keyPoints, statements: named) == ["Somebody brings the table."])
+        #expect(SpeakerStatementText.unclear(keyPoints: keyPoints, statements: []).isEmpty)
+    }
+}

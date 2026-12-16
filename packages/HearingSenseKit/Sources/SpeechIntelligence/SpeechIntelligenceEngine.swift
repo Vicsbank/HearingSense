@@ -720,11 +720,16 @@ private actor Core {
                                                  audioTime: segment.audioTime, quality: quality, context: context))
         // Window 6: the utterance on its own, for captions, recaps and semantic attention.
         let now = Date.now
+        let wordSpans: [DateInterval] = segment.wordTimes.compactMap { word in
+            guard let start = buffer.date(forAudioTime: word.start), let end = buffer.date(forAudioTime: word.end), end >= start
+            else { return nil }
+            return DateInterval(start: start, end: end)
+        }
         pendingUtterances.append(SpeechUtterance(
             index: current.totalUtterances, text: segment.text,
             startDate: buffer.date(forAudioTime: segment.audioTime.start) ?? now,
             endDate: buffer.date(forAudioTime: segment.audioTime.end) ?? now, quality: quality.rating,
-            isPossiblyMusic: context?.relevance == .possiblyMusic))
+            isPossiblyMusic: context?.relevance == .possiblyMusic, wordSpans: wordSpans.isEmpty ? nil : wordSpans))
         current.totalUtterances += 1
         if current.utterances.count > configuration.maximumUtterancesKept {
             current.utterances.removeFirst(current.utterances.count - configuration.maximumUtterancesKept)

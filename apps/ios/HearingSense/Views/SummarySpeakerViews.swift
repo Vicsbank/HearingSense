@@ -8,9 +8,13 @@ import SwiftUI
 /// on. Speakers are numbers of the voices heard, never names.
 struct SpeakerStatementsSection: View {
     let statements: [AttributedStatement]
+    /// The summary's key points: those without a clear voice are listed under "Someone".
+    var keyPoints: [String] = []
 
     var body: some View {
+        let unclear = SpeakerStatementText.unclear(keyPoints: keyPoints, statements: statements)
         let groups = SpeakerStatementText.groups(statements)
+            + (unclear.isEmpty ? [] : [(label: SpeakerStatementText.unclearLabel, statements: unclear)])
         if !groups.isEmpty {
             Section {
                 ForEach(groups, id: \.label) { group in
@@ -23,7 +27,7 @@ struct SpeakerStatementsSection: View {
             } header: {
                 Text("Who said what")
             } footer: {
-                Text("Voices are told apart on this iPhone from the recording of this conversation and numbered in the order they were heard. A statement is listed only where the voice was clear; it can still be wrong when people talk at the same time.")
+                Text("Voices are told apart on this iPhone from the recording of this conversation and numbered in the order they were heard. A speaker is named only where the voice was clear, and \"Someone\" stands where it was not; a named speaker can still be wrong when people talk at the same time.")
                     .hsFooter()
             }
             .accessibilityIdentifier("summary.speakers")

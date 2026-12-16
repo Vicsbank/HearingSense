@@ -152,10 +152,82 @@ xcrun devicectl device copy from --device $D --domain-type appDataContainer \
   --source Documents/hearing-sense-diarization-selftest.txt --destination selftest.txt
 ```
 
+## Accuracy work after the first measurements (2026-12-16)
+
+The same six recordings before and after each change. Mac and iPhone 17 give the same error rates
+and counts (iPhone: Debug build, one run, microphone off); the iPhone times are in the last table.
+
+### 1. Clustering
+
+The clustering threshold made no consistent difference (0.2 to 0.6: the two real excerpts and
+three of the four synthetic ones did not move; `turns_voices_b` jumped between 7.7 % and 36.5 %
+without a direction). What decides the number of voices is the VBx warm start. `Fa` 0.07 (the
+preset) to 0.15, now the default:
+
+| Recording | Speakers found before | after | DER before | after |
+|---|---|---|---|---|
+| `ami_calm` | 1 of 3 | 2 of 3 | 16.5 % | 14.2 % |
+| `ami_crosstalk` | 3 of 4 | 4 of 4 | 26.9 % | 24.8 % |
+| `turns` | 2 of 3 | 2 of 3 | 35.5 % | 35.5 % |
+| `turns_voices_b` | 3 of 3 | 3 of 3 | 9.1 % (10.3 % on the iPhone) | 12.5 % |
+| `crosstalk` | 2 of 3 | 2 of 3 | 38.3 % | 38.3 % |
+| `crosstalk_voices_b` | 2 of 3 | 2 of 3 | 35.8 % | 35.8 % |
+
+Both real excerpts gain a speaker; one synthetic dialogue gets a little worse; three do not move
+at any setting tried (`Fa` 0.03 to 0.5, `Fb` 0.4 to 3, threshold 0.2 to 0.6, step 0.1): the
+embedding does not tell Samantha and Karen apart. `Fa` 0.5 found six voices where there were four.
+The value is chosen on these six recordings, which is a small set to choose on.
+
+### 2. Alignment word by word
+
+The recognizer's word times (`SpeechTranscriber` runs) now travel with each utterance, times
+only. Each word goes to the speaker who clearly talks through it; words said while two people talk
+count for nobody; the utterance goes to the speaker with at least 70 % of the decided words and
+40 % of the words in which anybody was heard. Without word times an utterance is judged as a
+whole, as before. Utterances of the synthetic dialogues (with `Fa` 0.15):
+
+| Recording | By sentence: right / wrong / no speaker | By word: right / wrong / no speaker |
+|---|---|---|
+| `turns` (43) | 29 / 14 / 0 | 29 / 14 / 0 |
+| `turns_voices_b` (43) | 37 / 3 / 3 | 38 / 3 / 2 |
+| `crosstalk` (55) | 16 / 9 / 30 | 22 / 12 / 21 |
+| `crosstalk_voices_b` (56) | 23 / 11 / 22 | 26 / 13 / 17 |
+
+With overlapping talk fewer utterances stay without a speaker (52 to 38 of 111) and the share of
+right ones among those named stays the same (about two in three); most of the wrong ones are the
+two voices the diarizer merges. The test scripts have line times only, so their word times are
+the line's time shared out by word length; word times of the real recognizer have not been
+measured (that needs recorded speech).
+
+### 3. Recordings of real people
+
+The self-test also takes recordings without reference turns: `<name>_<n>spk.wav` or `.m4a` (n
+people, up to about five minutes) in `Documents/diarization-test`. It reports the voices found
+against n, how long each talks and the overlap heard; nothing is transcribed. On the Mac:
+`swift run -c release hs-diarize <file>`. Recordings stay out of Git.
+
+### 4. Unclear voices
+
+A speaker is named only under the rules above and those of `SpeakerEvidenceAttribution`. The key
+points that get no speaker are now listed in "Who said what" under "Someone (voice not clear)"
+(only beside at least one named statement).
+
+### iPhone 17 after the changes
+
+| Recording | Diarization + alignment | Request to saved summary | Statements with a speaker (before) |
+|---|---|---|---|
+| `turns` | 4.11 s | 21.2 s | 7 of 10 (7) |
+| `turns_voices_b` | 4.35 s | 22.3 s | 3 of 10 (3) |
+| `crosstalk` | 2.50 s | 22.6 s | 4 of 11 (1) |
+| `crosstalk_voices_b` | 3.65 s | 20.4 s | 3 of 10 (3) |
+
+Whether the named statements name the right voice is still not scored.
+
 ## Known limits
 
 - In a three-minute window the pipeline tends to find fewer speakers than there are (a quiet
   participant with a few seconds of speech is merged into another voice).
+- Two similar voices are merged whatever the clustering settings (two of the synthetic voices).
 - Overlapping talk is where it is weakest; the alignment therefore leaves overlapped utterances
   without a speaker rather than guess, and the "Who said what" section gets shorter.
 - The product looks back two minutes; the three-minute measurements use a longer buffer in the

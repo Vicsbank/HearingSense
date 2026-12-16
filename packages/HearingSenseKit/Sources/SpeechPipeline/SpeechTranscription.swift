@@ -15,10 +15,15 @@ public struct TranscriptionUpdate: Hashable, Sendable {
     /// Window 10: the recognizer's other readings of a final result, best first, when the
     /// transcriber was asked for them. Speech-derived: in memory only, never logged or stored.
     public var alternatives: [String]
+    /// When each word (recognizer run) of a final result was spoken, on the session audio clock,
+    /// where the recognizer reports it. Times only, no text.
+    public var wordTimes: [AudioTimeRange]
 
     public init(text: String, audioTime: AudioTimeRange, isFinal: Bool, meanConfidence: Double? = nil,
-                minimumConfidence: Double? = nil, producedAt: Date = .now, alternatives: [String] = [])
+                minimumConfidence: Double? = nil, producedAt: Date = .now, alternatives: [String] = [],
+                wordTimes: [AudioTimeRange] = [])
     {
+        self.wordTimes = wordTimes
         self.alternatives = alternatives
         self.text = text
         self.audioTime = audioTime
