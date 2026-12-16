@@ -18,23 +18,23 @@ struct DeviceTestModeCard: View {
                         .font(.headline)
                     Text(Self.description(configuration))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("test-mode-description")
                     if let deadline = controller.testSessionDeadline {
                         Text("This session ends by itself at \(deadline.formatted(date: .omitted, time: .standard)).")
                             .font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                     if configuration.isHalted {
                         Label("Emergency stop is set: nothing starts.", systemImage: "hand.raised.fill")
                             .font(.subheadline.weight(.semibold))
                         Button("Clear emergency stop") { controller.clearEmergencyStop() }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(HSPillButtonStyle(kind: .quiet, surface: .raised))
                             .accessibilityIdentifier("clear-emergency-stop")
                     } else {
                         Button("Emergency stop", role: .destructive) { controller.emergencyStop(reason: "button in the app") }
-                            .buttonStyle(.bordered)
+                            .buttonStyle(HSPillButtonStyle(kind: .stop, surface: .raised))
                             .accessibilityIdentifier("emergency-stop")
                             .accessibilityHint("Ends the session and the Live Activity and refuses every start until it is cleared.")
                     }

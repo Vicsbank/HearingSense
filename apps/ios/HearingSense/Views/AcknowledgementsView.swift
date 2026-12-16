@@ -30,13 +30,14 @@ struct AcknowledgementsView: View {
                         Text(paragraph.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
                             .joined(separator: " "))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
             .padding()
         }
+        .hsScreen()
         .navigationTitle("Acknowledgements")
         .navigationBarTitleDisplayMode(.inline)
         .task {

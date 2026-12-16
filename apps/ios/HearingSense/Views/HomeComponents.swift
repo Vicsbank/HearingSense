@@ -3,7 +3,7 @@ import IslandViews
 import SwiftUI
 
 // The parts of the home screen: the focal mark with its match-strength arc and halo, the priority
-// chip, and the capsule buttons. All of them use the home palette (`HSColor`).
+// chip, and the capsule buttons (which the other screens use too). All of them use `HSColor`.
 
 enum HomeMotion {
     /// How the mark changes from one sound or level to the next: a short spring, or a 0.2 s
@@ -173,12 +173,15 @@ struct HomePriorityChip: View {
 
 // MARK: - Buttons
 
-/// The home screen's capsule buttons, 52 pt high at the default text size: the label's 28 pt
-/// minimum plus 12 pt above and below. The label decides its own width, so that the two buttons of
-/// the listening state can sit side by side or stack.
+/// The app's capsule buttons, 52 pt high at the default text size: the label's 28 pt minimum plus
+/// 12 pt above and below. The label decides its own width, so that the two buttons of the home
+/// screen's listening state can sit side by side or stack.
+///
+/// Used in place of the system's prominent and bordered styles: those draw white text on the tint
+/// (2.5:1 on the dark clay) and tinted text on a tinted fill (under 4:1).
 struct HSPillButtonStyle: ButtonStyle {
     enum Kind {
-        /// The one filled button: Start Listening.
+        /// The filled button: the screen's main action.
         case primary
         /// Raised paper with a hairline border.
         case quiet
@@ -186,15 +189,23 @@ struct HSPillButtonStyle: ButtonStyle {
         case stop
     }
 
+    /// What the button lies on. A quiet button is filled with the other of the two papers, so that
+    /// it stays a shape on a card or a form row.
+    enum Surface {
+        case paper, raised
+    }
+
     var kind: Kind
+    var surface = Surface.paper
 
     func makeBody(configuration: Configuration) -> some View {
-        Pill(kind: kind, configuration: configuration)
+        Pill(kind: kind, surface: surface, configuration: configuration)
     }
 
     /// `isEnabled` is read here because the environment of a `ButtonStyle` itself is not the button's.
     private struct Pill: View {
         var kind: Kind
+        var surface: Surface
         var configuration: Configuration
 
         @Environment(\.isEnabled) private var isEnabled
@@ -205,7 +216,8 @@ struct HSPillButtonStyle: ButtonStyle {
                 .foregroundStyle(foreground)
                 .padding(.vertical, HSSpacing.s)
                 .padding(.horizontal, HSSpacing.m)
-                .background(kind == .primary ? HSColor.accent : HSColor.paperRaised, in: Capsule())
+                .background(kind == .primary ? HSColor.accent : surface == .paper ? HSColor.paperRaised : HSColor.paper,
+                            in: Capsule())
                 .overlay {
                     if kind != .primary {
                         Capsule().strokeBorder(HSColor.hairline, lineWidth: 1)

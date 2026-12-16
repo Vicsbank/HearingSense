@@ -9,16 +9,16 @@ struct RouteDiagnosticsView: View {
     var body: some View {
         let route = controller.route
         let assessment = controller.assessment
-        List {
+        HSList {
             Section("Assessment") {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(assessment.headline).font(.headline)
-                    Text(assessment.detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(assessment.detail).font(.subheadline).foregroundStyle(HSColor.inkSecondary)
                 }
                 .accessibilityElement(children: .combine)
                 Text("Reflects what iOS reports. Judge media quality by listening.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
 
             Section("Session") {
@@ -60,12 +60,13 @@ struct RouteDiagnosticsView: View {
             } footer: {
                 Text("Selecting an input changes the preferred input of the active session. "
                     + "Start listening first; the list is filled once the session is configured.")
+                    .hsFooter()
             }
 
             Section {
                 Text("Snapshot taken \(route.capturedAt.formatted(date: .omitted, time: .standard))")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
         }
         .navigationTitle("Route Diagnostics")
@@ -91,7 +92,7 @@ struct RouteDiagnosticsView: View {
     @ViewBuilder
     private func ports(_ ports: [AudioPortInfo]) -> some View {
         if ports.isEmpty {
-            Text("None").foregroundStyle(.secondary)
+            Text("None").foregroundStyle(HSColor.inkSecondary)
         } else {
             ForEach(ports) { PortRow(port: $0) }
         }
@@ -128,22 +129,22 @@ private struct PortRow: View {
             Text(port.name).font(.body)
             Text("\(port.kind.displayName) · \(port.rawType) · \(port.channelCount) ch")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
             if let source = port.selectedDataSource {
                 Text("Data source: \(source) (of \(port.dataSources.count))")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
             if let hq = port.highQualityRecording {
                 Text("High-quality Bluetooth recording: \(hq.isSupported ? "supported" : "not supported")"
                     + (hq.isEnabled ? ", enabled" : ""))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
             if let farField = port.farFieldCapture, farField.isSupported {
                 Text("Far-field capture: supported" + (farField.isEnabled ? ", enabled" : ""))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
         }
         .accessibilityElement(children: .combine)

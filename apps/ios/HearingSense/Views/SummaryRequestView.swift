@@ -13,7 +13,7 @@ struct SummaryRequestView: View {
             if let id = savedID ?? conversation.requestRecords[requestID] {
                 ConversationRecordView(id: id)
             } else {
-                Form {
+                HSForm {
                     Section {
                         if conversation.isSummaryWorking, conversation.summaryRequestID == requestID {
                             HStack {
@@ -24,7 +24,7 @@ struct SummaryRequestView: View {
                                 HStack {
                                     Text("Elapsed")
                                     Text(started, style: .timer).monospacedDigit()
-                                }.foregroundStyle(.secondary)
+                                }.foregroundStyle(HSColor.inkSecondary)
                             }
                         } else {
                             Label(conversation.requestNotices[requestID] ?? "This summary is no longer available.",
@@ -32,7 +32,7 @@ struct SummaryRequestView: View {
                                 .accessibilityIdentifier("summary.notice")
                         }
                         if let error = conversation.storageError {
-                            Label(error, systemImage: "externaldrive.badge.exclamationmark").foregroundStyle(.orange)
+                            Label(error, systemImage: "externaldrive.badge.exclamationmark").foregroundStyle(HSColor.caution)
                         }
                         SpeechModelNotice(speech: controller.speech)
                     }
@@ -65,7 +65,7 @@ struct SpeechModelNotice: View {
         if let notice = speech.speechModelNotice {
             Label(notice, systemImage: speech.modelInstall == .installing ? "arrow.down.circle" : "exclamationmark.circle")
                 .font(.subheadline)
-                .foregroundStyle(.orange)
+                .foregroundStyle(HSColor.caution)
                 .accessibilityIdentifier("speech.model.notice")
             if speech.canDownloadSpeechModel {
                 Button("Download Speech Model") { speech.installSpeechModel() }
@@ -85,7 +85,7 @@ struct SummarySections: View {
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: HSSpacing.xs) {
-                Text(title).font(.title2.bold())
+                Text(title).hsDisplayFont(.title2)
                 Text(summary).font(.body).textSelection(.enabled)
                     .accessibilityIdentifier("summary.body")
                     #if DEBUG

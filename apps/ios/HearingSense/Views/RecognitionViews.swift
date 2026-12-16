@@ -20,13 +20,13 @@ struct RecognitionCard: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(.quaternary, in: Capsule())
+                            .background(HSColor.hairline, in: Capsule())
                     }
                 }
                 if !controller.state.isCapturing {
                     Text("Start listening to classify sounds around you.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 } else {
                     // Fixed-size layout: the card must not change height with every classifier
                     // window, or the whole screen jumps while listening.
@@ -38,13 +38,13 @@ struct RecognitionCard: View {
                         "\($0.kind.displayName) (\($0.recentHits)/\($0.requiredHits))"
                     }.joined(separator: ", ")))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                         .lineLimit(1)
                 }
                 if let failure = recognition.lastFailure {
                     Label(failure, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(HSColor.urgent)
                 }
             }
         }
@@ -68,13 +68,13 @@ private struct CurrentSoundView: View {
                             Text(event.kind.displayName).font(.title3.weight(.semibold))
                             Text("\(event.category.displayName) · \(taxonomy.displayName(for: event.primaryLabel))")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(HSColor.inkSecondary)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text(event.evidence.peakScore.description)
                                 .font(.title3.monospacedDigit())
-                            Text("peak score").font(.caption2).foregroundStyle(.secondary)
+                            Text("peak score").font(.caption2).foregroundStyle(HSColor.inkSecondary)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -84,7 +84,7 @@ private struct CurrentSoundView: View {
                 if events.count > 2 {
                     Text("+ \(events.count - 2) more: " + events.dropFirst(2).map(\.kind.displayName).joined(separator: ", "))
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                         .lineLimit(1)
                 }
             }
@@ -115,7 +115,7 @@ private struct StatusLine: View {
             Image(systemName: symbol).frame(width: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.semibold))
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                Text(detail).font(.subheadline).foregroundStyle(HSColor.inkSecondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -133,13 +133,13 @@ private struct RawOutputView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(frame.map { "Latest window \($0.audioTime.description)" } ?? "Waiting for the first window")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
             ForEach(predictions, id: \.label) { prediction in
                 HStack {
                     Text(prediction.label.rawValue).font(.footnote.monospaced())
                     Text(taxonomy.category(for: prediction.label).displayName)
                         .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                     Spacer()
                     ProgressView(value: prediction.score.rawValue)
                         .frame(width: 60)
@@ -149,14 +149,14 @@ private struct RawOutputView: View {
                 .accessibilityElement(children: .combine)
             }
             ForEach(predictions.count ..< 3, id: \.self) { _ in
-                Text("–").font(.footnote.monospaced()).foregroundStyle(.tertiary).accessibilityHidden(true)
+                Text("–").font(.footnote.monospaced()).foregroundStyle(HSColor.track).accessibilityHidden(true)
             }
             Text(frame.map { frame in
                 (frame.inputLevel.map { "Input \(Int($0.rmsDBFS.rounded())) dBFS RMS" } ?? "Input level unknown")
                     + (frame.resultDelay.map { " · result \(Int(($0 * 1000).rounded())) ms after window end" } ?? "")
             } ?? " ")
                 .font(.caption2.monospacedDigit())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
                 .lineLimit(1)
         }
     }
@@ -175,7 +175,7 @@ struct RecentEventsCard: View {
                 if history.isEmpty {
                     Text("Confirmed sound events appear here.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 } else {
                     ForEach(history.prefix(8)) { event in
                         EventRow(event: event)
@@ -202,7 +202,7 @@ struct EventRow: View {
                 Text(event.kind.displayName).font(.subheadline.weight(.semibold))
                 Text("\(event.primaryLabel.rawValue) · peak \(event.evidence.peakScore.description) · \(event.quality.description)")
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
@@ -210,7 +210,7 @@ struct EventRow: View {
                     .font(.caption.monospacedDigit())
                 Text(event.isActive ? "ongoing" : "\(event.observedDuration.formatted(.number.precision(.fractionLength(1)))) s")
                     .font(.caption2)
-                    .foregroundStyle(event.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(event.isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(HSColor.inkSecondary))
             }
         }
         .accessibilityElement(children: .combine)
@@ -221,8 +221,10 @@ struct EventHistoryView: View {
     @Environment(ListeningController.self) private var controller
 
     var body: some View {
-        List(controller.recognition.history) { event in
-            EventRow(event: event)
+        HSList {
+            ForEach(controller.recognition.history) { event in
+                EventRow(event: event)
+            }
         }
         .navigationTitle("Events")
         .toolbar {
@@ -237,7 +239,7 @@ struct RecognitionDiagnosticsView: View {
 
     var body: some View {
         let recognition = controller.recognition
-        List {
+        HSList {
             Section("Classifier") {
                 Text(recognition.analyzerDescription ?? "Not started yet")
                     .font(.footnote)
@@ -270,7 +272,7 @@ struct RecognitionDiagnosticsView: View {
                         + "thermal \(resources.thermal)")
                         .font(.footnote.monospacedDigit())
                 } else {
-                    Text("Sampled while listening.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Sampled while listening.").font(.footnote).foregroundStyle(HSColor.inkSecondary)
                 }
             }
             Section {
@@ -283,6 +285,7 @@ struct RecognitionDiagnosticsView: View {
             } footer: {
                 Text("Stop always turns the microphone off. With this on, the audio session stays active between "
                     + "Stop and Start to test whether that avoids the short music stall.")
+                    .hsFooter()
             }
             Section {
                 ShareLink(item: controller.diagnosticsReport()) {
@@ -290,6 +293,7 @@ struct RecognitionDiagnosticsView: View {
                 }
             } footer: {
                 Text("The report contains timings, labels and scores only — no audio.")
+                    .hsFooter()
             }
         }
         .navigationTitle("Recognition diagnostics")
@@ -302,7 +306,7 @@ struct ClassifierLabelsView: View {
     private let taxonomy = SoundTaxonomy.appleV1
 
     var body: some View {
-        List {
+        HSList {
             switch catalog {
             case .none:
                 ProgressView()
@@ -335,7 +339,7 @@ struct ClassifierLabelsView: View {
                             Spacer()
                             Text(taxonomy.category(for: label).displayName)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(HSColor.inkSecondary)
                         }
                     }
                 }

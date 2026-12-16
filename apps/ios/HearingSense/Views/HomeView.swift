@@ -31,8 +31,6 @@ struct HomeView: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(HSColor.paper)
-        // The clay accent belongs to this screen only; History, Settings and the tab bar keep theirs.
-        .tint(HSColor.accent)
         .toolbar(.hidden, for: .navigationBar)
         .alert("Turn On Transcription?", isPresented: $asksForTranscription) {
             Button("Turn On") { controller.speech.setTranscriptionEnabled(true) }

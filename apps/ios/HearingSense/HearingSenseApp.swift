@@ -16,6 +16,10 @@ struct HearingSenseApp: App {
     private static var launchAidsHandled = false
     #endif
 
+    init() {
+        HSChrome.install()
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -29,6 +33,7 @@ struct HearingSenseApp: App {
                     ContentView()
                 }
             }
+                .hsAppTheme()
                 .environment(controller)
                 #if DEBUG
                 .task {

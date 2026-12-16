@@ -52,7 +52,7 @@ struct SoundIconGalleryView: View {
     }
 
     var body: some View {
-        List {
+        HSList {
             Section {
                 Picker("Show", selection: $filter) {
                     ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
@@ -60,6 +60,7 @@ struct SoundIconGalleryView: View {
                 LabeledContent("Labels shown", value: "\(shown.count) of \(Self.entries.count)")
             } footer: {
                 Text("Compact island, minimal island, then the icon on a light background. The island itself appears only while the app is not on screen.")
+                    .hsFooter()
             }
             Section {
                 ForEach(shown) { entry in
@@ -86,14 +87,14 @@ struct SoundIconGalleryView: View {
                     .foregroundStyle(.black)
                     .frame(width: 37, height: 37)
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.quaternary))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(HSColor.hairline))
             }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.displayName).font(.subheadline.weight(.medium))
                 Text("\(entry.label.rawValue) · \(entry.kind.displayName) · \(entry.symbol.name) (\(entry.symbol.level.rawValue))")
                     .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
         }
         .padding(.vertical, 2)

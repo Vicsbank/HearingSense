@@ -18,19 +18,19 @@ struct ConversationCard: View {
 
                 Text(Self.explanation(conversation, isTranscribing: controller.speech.isTranscriptionEnabled))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
 
                 ConversationButtons(conversation: conversation) { }
 
                 if let message = conversation.unavailableMessage {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(HSColor.caution)
                 }
                 if let error = conversation.storageError {
                     Label(error, systemImage: "externaldrive.badge.exclamationmark")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(HSColor.caution)
                 }
 
                 Divider()
@@ -83,6 +83,8 @@ struct ConversationCard: View {
 /// Island offers. None of them starts or stops listening.
 struct ConversationButtons: View {
     let conversation: ConversationIntelligenceController
+    /// What the buttons lie on: a card or form row (raised paper) unless the caller says otherwise.
+    var surface = HSPillButtonStyle.Surface.raised
     var onSummarize: () -> Void
 
     var body: some View {
@@ -95,7 +97,7 @@ struct ConversationButtons: View {
                 } label: {
                     title("Summary")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(HSPillButtonStyle(kind: .primary))
                 .disabled(!conversation.isSessionActive)
                 .accessibilityIdentifier("conversation.summarize")
                 .accessibilityHint("Writes a summary of what was transcribed in the last two minutes and saves it.")
@@ -103,14 +105,14 @@ struct ConversationButtons: View {
                 Text("Writing the summary…")
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             case .summaryAvailable:
                 Button {
                     conversation.continueUnderstanding()
                 } label: {
                     title("Continue Understanding")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(HSPillButtonStyle(kind: .primary))
                 .accessibilityIdentifier("conversation.continue")
                 .accessibilityHint("Keeps showing live captions and extends the saved summary.")
                 Button {
@@ -118,14 +120,14 @@ struct ConversationButtons: View {
                 } label: {
                     title("Summarize Again")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(HSPillButtonStyle(kind: .quiet, surface: surface))
             case .continuing:
                 Button(role: .destructive) {
                     conversation.stopUnderstanding()
                 } label: {
                     title("Stop Understanding")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(HSPillButtonStyle(kind: .stop, surface: surface))
                 .accessibilityIdentifier("conversation.stop")
                 .accessibilityHint("Finishes the saved summary and deletes the temporary captions. Hearing Sense keeps listening for sounds.")
             }
@@ -134,11 +136,10 @@ struct ConversationButtons: View {
     }
 
     /// Text only, on purpose: inside a Form the list row tints a Label's icon with the accent
-    /// colour, which is also the prominent button's fill, so the icon was invisible and pushed
+    /// colour, which is also the primary button's fill, so the icon was invisible and pushed
     /// the title off centre.
     private func title(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.headline)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
     }
@@ -152,12 +153,13 @@ struct ConversationLiveView: View {
     @Environment(ListeningController.self) private var controller
     @AppStorage("conversation.captionSize") private var captionSize = 26.0
     @AppStorage("conversation.highContrast") private var highContrast = true
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showsTextSettings = false
     @State private var followsCaptions = true
 
-    private var foreground: Color { highContrast ? .white : .primary }
-    private var background: Color { highContrast ? .black : Color(.systemBackground) }
-    private var dimmed: Color { highContrast ? Color(white: 0.72) : .secondary }
+    private var foreground: Color { highContrast ? .white : HSColor.ink }
+    private var background: Color { highContrast ? .black : HSColor.paper }
+    private var dimmed: Color { highContrast ? Color(white: 0.72) : HSColor.inkSecondary }
 
     var body: some View {
         let conversation = controller.conversation
@@ -186,9 +188,21 @@ struct ConversationLiveView: View {
         }
         .background(background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) { controls(conversation) }
+        // High contrast is white on black whatever the iPhone's appearance, so everything on it that
+        // takes its colour from the palette or the tint (the buttons, "Read summary", "Writing the
+        // summary…") uses the dark values: the light ones are as low as 3.1:1 on black.
+        .environment(\.colorScheme, highContrast ? .dark : colorScheme)
         .navigationTitle("Conversation")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // `toolbarColorScheme` below makes the bar ignore the title style of `HSChrome`, so this
+            // screen draws its title itself: serif like the other screens, plain in high contrast.
+            ToolbarItem(placement: .principal) {
+                Text("Conversation")
+                    .font(.system(size: 17, weight: .semibold, design: highContrast ? .default : .serif))
+                    .foregroundStyle(foreground)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showsTextSettings = true
@@ -201,6 +215,11 @@ struct ConversationLiveView: View {
             textSettings.presentationDetents([.height(260)])
         }
         .toolbarColorScheme(highContrast ? .dark : nil, for: .navigationBar)
+        // The tab bar only in the light appearance, where its glass turns mid-grey over the black
+        // screen and the selected tab's clay is 2.4:1 on it. With a colour scheme the bar drops the
+        // tint (iOS 27.2 Simulator): the selected tab is white, 15:1, and marked by its capsule. In
+        // the dark appearance the bar is dark already and keeps the clay.
+        .toolbarColorScheme(highContrast && colorScheme == .light ? .dark : nil, for: .tabBar)
     }
 
     private func statusLine(_ conversation: ConversationIntelligenceController) -> some View {
@@ -251,7 +270,7 @@ struct ConversationLiveView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background((highContrast ? Color(white: 0.14) : Color(.secondarySystemBackground)), in: RoundedRectangle(cornerRadius: 16))
+            .background((highContrast ? Color(white: 0.14) : HSColor.paperRaised), in: RoundedRectangle(cornerRadius: 16))
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Summary")
         }
@@ -312,13 +331,13 @@ struct ConversationLiveView: View {
     }
 
     private func controls(_ conversation: ConversationIntelligenceController) -> some View {
-        ConversationButtons(conversation: conversation) {}
+        ConversationButtons(conversation: conversation, surface: .paper) {}
             .padding()
-            .background(highContrast ? AnyShapeStyle(Color(white: 0.1)) : AnyShapeStyle(.bar))
+            .background(highContrast ? Color(white: 0.1) : HSColor.paper)
     }
 
     private var textSettings: some View {
-        Form {
+        HSForm {
             Section("Text size") {
                 HStack {
                     Image(systemName: "textformat.size.smaller").accessibilityHidden(true)
@@ -363,7 +382,7 @@ struct ConversationHistoryView: View {
     var body: some View {
         let conversation = controller.conversation
         let records = conversation.search(query)
-        List {
+        HSList {
             ForEach(records) { record in
                 NavigationLink {
                     ConversationRecordView(id: record.id)
@@ -377,9 +396,9 @@ struct ConversationHistoryView: View {
                                     .background(.tint.opacity(0.2), in: Capsule())
                             }
                         }
-                        Text(record.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(record.summary).font(.subheadline).foregroundStyle(HSColor.inkSecondary).lineLimit(2)
                         Text(record.createdAt, format: .dateTime.weekday().day().month().hour().minute())
-                            .font(.footnote).foregroundStyle(.tertiary)
+                            .font(.footnote).foregroundStyle(HSColor.inkSecondary)
                     }
                     .padding(.vertical, HSSpacing.xxs)
                     .accessibilityElement(children: .combine)
@@ -390,14 +409,19 @@ struct ConversationHistoryView: View {
             }
         }
         .overlay {
-            if records.isEmpty {
-                if query.isEmpty {
-                    ContentUnavailableView("No Summaries Yet", systemImage: "text.bubble",
-                                           description: Text("Summaries you ask for are saved here, on this iPhone only."))
-                } else {
-                    ContentUnavailableView.search(text: query)
+            // Outside the list's rows, so it takes the text colours itself; the paper is the list's.
+            Group {
+                if records.isEmpty {
+                    if query.isEmpty {
+                        ContentUnavailableView("No Summaries Yet", systemImage: "text.bubble",
+                                               description: Text("Summaries you ask for are saved here, on this iPhone only.")
+                                                   .foregroundStyle(HSColor.inkSecondary))
+                    } else {
+                        ContentUnavailableView.search(text: query)
+                    }
                 }
             }
+            .hsInk()
         }
         .searchable(text: $query, prompt: "Search")
         .navigationTitle("History")
@@ -434,7 +458,7 @@ struct ConversationRecordView: View {
         let conversation = controller.conversation
         Group {
             if let record = conversation.record(id) {
-                Form {
+                HSForm {
                     if isEditing {
                         Section("Title") { TextField("Title", text: $title) }
                         Section("Summary") { TextEditor(text: $summary).frame(minHeight: 220) }
@@ -447,8 +471,8 @@ struct ConversationRecordView: View {
                                     HStack { ProgressView(); Text(conversation.summaryStage) }
                                     if let started = conversation.summaryStartedAt { Text(started, style: .timer).monospacedDigit() }
                                 }
-                                if let message = conversation.unavailableMessage { Text(message).foregroundStyle(.orange) }
-                                if let message = conversation.storageError { Text(message).foregroundStyle(.orange) }
+                                if let message = conversation.unavailableMessage { Text(message).foregroundStyle(HSColor.caution) }
+                                if let message = conversation.storageError { Text(message).foregroundStyle(HSColor.caution) }
                                 ConversationButtons(conversation: conversation) { }
                             }
                         }
@@ -492,6 +516,8 @@ struct ConversationRecordView: View {
                 }
             } else {
                 ContentUnavailableView("Summary deleted", systemImage: "trash")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .hsScreen()
             }
         }
         .navigationTitle("Summary")
@@ -509,6 +535,7 @@ struct NewestConversationRecordView: View {
             ConversationRecordView(id: id)
         } else {
             ContentUnavailableView("No saved summaries yet", systemImage: "text.bubble")
+                .hsScreen()
         }
     }
 }
@@ -524,7 +551,7 @@ struct ConversationPrivacyView: View {
     var body: some View {
         let conversation = controller.conversation
         let speech = controller.speech
-        Form {
+        HSForm {
             Section {
                 LabeledContent("Microphone", value: controller.state.isCapturing ? "On (listening)" : "Off")
                 LabeledContent("Sound recognition", value: controller.state.isCapturing ? "On" : "Off")
@@ -535,6 +562,7 @@ struct ConversationPrivacyView: View {
                 Text("What is running")
             } footer: {
                 Text("Recognizing sounds does not include transcribing speech: that is a separate switch, and it is off until you turn it on. Everything is processed on this iPhone. Nothing is uploaded. The first time you turn transcription on, iOS downloads Apple's speech model for English.")
+                    .hsFooter()
             }
 
             Section {
@@ -546,6 +574,7 @@ struct ConversationPrivacyView: View {
                 Text("Temporary")
             } footer: {
                 Text("Needed for a summary you ask for. While “Transcribe nearby speech” is on, transcribed sentences stay in memory for two minutes and are then deleted. They are never written to storage, and they are deleted at once when you switch transcription off, stop listening or stop following a conversation. Nothing is summarized unless you press Summarize.")
+                    .hsFooter()
             }
 
             Section {
@@ -556,6 +585,7 @@ struct ConversationPrivacyView: View {
                 Text("Saved")
             } footer: {
                 Text("Only summaries you ask for are saved: the summary text and its dates, on this iPhone, excluded from backups. No audio and no transcript is saved.")
+                    .hsFooter()
             }
 
             Section("Other people") {

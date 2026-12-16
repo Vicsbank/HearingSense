@@ -23,7 +23,7 @@ struct ServerSummarySettingsView: View {
     }
 
     var body: some View {
-        Form {
+        HSForm {
             Section {
                 Picker("Summaries", selection: $serverEnabled) {
                     Text("On This iPhone").tag(false)
@@ -37,6 +37,7 @@ struct ServerSummarySettingsView: View {
                     ? "The transcript excerpt you ask to summarize is sent to the server below. Audio is never sent. "
                         + "If the server cannot answer, the summary is written on this iPhone."
                     : "Summaries are written on this iPhone. Nothing is sent anywhere.")
+                    .hsFooter()
             }
 
             if serverEnabled {
@@ -66,6 +67,7 @@ struct ServerSummarySettingsView: View {
                         ? "Address up to /v1, for example https://api.anthropic.com/v1."
                         : "Address up to /v1. Works with Ollama, LM Studio, llama.cpp, vLLM, mlx_lm.server and most cloud APIs. "
                             + "On your own network, plain http is allowed, but the excerpt is then sent unencrypted over Wi-Fi.")
+                        .hsFooter()
                 }
 
                 Section {
@@ -78,18 +80,21 @@ struct ServerSummarySettingsView: View {
                             switch testState {
                             case .idle: EmptyView()
                             case .running: ProgressView()
-                            case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(.red)
+                            case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(HSColor.positive)
+                            case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(HSColor.urgent)
                             }
                         }
                     }
                     .disabled(testState == .running || ServerSummarySettings.configuration == nil)
                 } footer: {
-                    if case .failed(let code) = testState {
-                        Text("Failed: \(code)")
-                    } else {
-                        Text("Sends one short test sentence, no speech. A new server takes effect the next time Hearing Sense starts.")
+                    Group {
+                        if case .failed(let code) = testState {
+                            Text("Failed: \(code)")
+                        } else {
+                            Text("Sends one short test sentence, no speech. A new server takes effect the next time Hearing Sense starts.")
+                        }
                     }
+                    .hsFooter()
                 }
             }
         }

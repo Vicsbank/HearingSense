@@ -31,7 +31,7 @@ struct SpeechIntelligenceCard: View {
                         Text(speech.isTranscriptionLockedOff ? "Held off for this test launch."
                             : "On this iPhone only. Nothing is recorded or uploaded.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                 }
                 .disabled(speech.isTranscriptionLockedOff)
@@ -75,8 +75,8 @@ private struct TranscriptionBadge: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundStyle(isActive ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-            .background(isActive ? AnyShapeStyle(.red) : AnyShapeStyle(.quaternary), in: Capsule())
+            .foregroundStyle(isActive ? HSColor.onAccent : HSColor.ink)
+            .background(isActive ? HSColor.urgent : HSColor.hairline, in: Capsule())
             .accessibilityLabel(isActive ? "Speech transcription is active"
                 : isOn ? "Speech transcription is on and starts with listening" : "Speech transcription is off")
     }
@@ -95,7 +95,7 @@ private struct SpeechResultView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(result.summary == nil ? "Speech" : "AI summary")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                         Text(result.headline)
                             .font(.title2.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
@@ -106,26 +106,26 @@ private struct SpeechResultView: View {
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(.quaternary, in: Capsule())
+                            .background(HSColor.hairline, in: Capsule())
                         Text(result.category == .unknown ? "Category –" : result.category.displayName)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.transcript.map { $0.isFinal ? "Transcript" : "Transcript (in progress)" } ?? "Transcript")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                     Text(transcriptText(result))
                         .font(.body)
-                        .foregroundStyle(result.transcript == nil ? .secondary : .primary)
+                        .foregroundStyle(result.transcript == nil ? HSColor.inkSecondary : HSColor.ink)
                         .lineLimit(4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let note = contextNote(result) ?? result.summary?.notes.first ?? result.failure {
                     Text(note)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -138,7 +138,7 @@ private struct SpeechResultView: View {
                     ? "When someone speaks nearby while listening, the transcript and a short summary appear here."
                     : "Nearby speech is only reported as “Nearby Speech” while transcription is off.")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
             .accessibilityElement(children: .combine)
         }
@@ -183,7 +183,7 @@ private struct SpeechStatusRows: View {
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(HSColor.urgent)
             }
         }
     }
@@ -249,15 +249,15 @@ struct SpeechEventRow: View {
                 + (event.acousticContext.map { " · \($0.relevance.displayName.lowercased())" } ?? "")
                 + (event.summary.map { " · summary \($0.reliability.rawValue)" } ?? ""))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
             if let delay = event.latency.speechEndToSummary {
                 Text("Summary \(SpeechIntelligenceController.seconds(delay)) after the speech ended"
                     + (event.latency.preRollUsed.map { " · pre-roll \(SpeechIntelligenceController.seconds($0))" } ?? ""))
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
             if let failure = event.failure {
-                Text(failure).font(.caption).foregroundStyle(.secondary)
+                Text(failure).font(.caption).foregroundStyle(HSColor.inkSecondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -270,7 +270,7 @@ struct SpeechDiagnosticsView: View {
 
     var body: some View {
         let speech = controller.speech
-        List {
+        HSList {
             Section {
                 LabeledContent("Transcription", value: speech.capabilities.transcription.displayName)
                 LabeledContent("Foundation Models", value: speech.capabilities.model.displayName)
@@ -293,6 +293,7 @@ struct SpeechDiagnosticsView: View {
                     + "language model. Hearing Sense never sends audio or text to a server. The speech model itself is "
                     + "a system download from Apple; without it, or without Apple Intelligence, the app falls back to "
                     + "“Nearby Speech” or to the plain transcript.")
+                    .hsFooter()
             }
 
             Section {
@@ -307,11 +308,12 @@ struct SpeechDiagnosticsView: View {
                 Text("Transcripts and summaries are kept in memory only, for at most \(SpeechIntelligenceController.historyCapacity) "
                     + "speech events. By default the transcript text is removed when listening stops; keeping it is a "
                     + "testing aid. Turning transcription off discards all speech events.")
+                    .hsFooter()
             }
 
             Section("Speech events (\(speech.events.count))") {
                 if speech.events.isEmpty {
-                    Text("Speech events appear here while listening.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Speech events appear here while listening.").font(.footnote).foregroundStyle(HSColor.inkSecondary)
                 }
                 ForEach(speech.events) { event in
                     SpeechEventRow(event: event)
@@ -326,13 +328,13 @@ struct SpeechDiagnosticsView: View {
                         + "\(preRoll.memoryBytes / 1024) KB · resets \(preRoll.resets) · gap frames \(preRoll.gapFramesFilled)")
                         .font(.footnote.monospacedDigit())
                     if !preRoll.isEnabled {
-                        Text("Not buffering: transcription is off.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Not buffering: transcription is off.").font(.footnote).foregroundStyle(HSColor.inkSecondary)
                     }
                 } else {
                     Text("Reported while listening. The buffer holds the most recent audio in memory so a sentence "
                         + "can be transcribed from its beginning; it is erased when listening stops.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 }
             }
 
@@ -348,6 +350,7 @@ struct SpeechDiagnosticsView: View {
                 }
             } footer: {
                 Text("The report contains states, counts and timings only — no audio, no transcripts, no summaries.")
+                    .hsFooter()
             }
         }
         .navigationTitle("Speech intelligence")

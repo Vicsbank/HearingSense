@@ -24,7 +24,7 @@ struct AttentionCard: View {
                 .accessibilityHint("Changes how readily sounds and speech are brought to your attention.")
                 Text(attention.preferences.mode.summary)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
 
                 Divider()
                 if attention.presented.isEmpty {
@@ -32,7 +32,7 @@ struct AttentionCard: View {
                         Text("Nothing needs attention").font(.title3.weight(.semibold))
                         Text("Important sounds and relevant speech appear here. Ambient sound, music and repeats stay quiet.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                     .frame(minHeight: 64, alignment: .top)
                     .accessibilityElement(children: .combine)
@@ -43,7 +43,7 @@ struct AttentionCard: View {
                     if attention.presented.count > 4 {
                         Text("and \(attention.presented.count - 4) more")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                 }
                 Divider()
@@ -72,9 +72,9 @@ struct PriorityBadge: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundStyle(priority >= .high ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .background(priority == .urgent ? AnyShapeStyle(.red) : priority == .high ? AnyShapeStyle(.orange)
-                : AnyShapeStyle(.quaternary), in: Capsule())
+            .foregroundStyle(priority >= .high ? HSColor.onAccent : HSColor.ink)
+            .background(priority == .urgent ? HSColor.urgent : priority == .high ? HSColor.high : HSColor.hairline,
+                        in: Capsule())
             .accessibilityLabel("\(priority.displayName) priority")
     }
 
@@ -105,7 +105,7 @@ struct AttentionEventRow: View {
                     .font(.body.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle = event.subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    Text(subtitle).font(.subheadline).foregroundStyle(HSColor.inkSecondary)
                 }
                 if showsPrivateDetail, let detail = event.privateContent {
                     Text("“\(detail.text)”")
@@ -114,7 +114,7 @@ struct AttentionEventRow: View {
                 }
                 Text(event.reasons.map(\.rawValue).joined(separator: " · "))
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
@@ -122,7 +122,7 @@ struct AttentionEventRow: View {
                 PriorityBadge(priority: event.priority)
                 Text(event.lifecycle.rawValue)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -138,13 +138,13 @@ struct AttentionSettingsView: View {
 
     var body: some View {
         let attention = controller.attention
-        Form {
+        HSForm {
             Section {
                 Picker("Mode", selection: Binding(get: { attention.preferences.mode }, set: { attention.setMode($0) })) {
                     ForEach(AttentionMode.allCases, id: \.self) { mode in
                         VStack(alignment: .leading) {
                             Text(mode.displayName)
-                            Text(mode.summary).font(.caption).foregroundStyle(.secondary)
+                            Text(mode.summary).font(.caption).foregroundStyle(HSColor.inkSecondary)
                         }
                         .tag(mode)
                     }
@@ -166,6 +166,7 @@ struct AttentionSettingsView: View {
                 Text("This only decides when speech is brought to your attention. Transcription has its own switch "
                     + "(“Transcribe nearby speech”) and is never turned on from here; while it is off, speech is "
                     + "shown as “Nearby Speech” without text.")
+                    .hsFooter()
             }
 
             Section {
@@ -182,6 +183,7 @@ struct AttentionSettingsView: View {
             } footer: {
                 Text("Automatic follows the mode. Muted never shows the category. Low, Normal and High fix its "
                     + "priority in every mode. Muting sirens, alarms or horns means they will not be shown.")
+                    .hsFooter()
             }
 
             Section {
@@ -189,6 +191,7 @@ struct AttentionSettingsView: View {
                     .disabled(attention.preferences.isDefault)
             } footer: {
                 Text("Hearing Sense is an awareness aid, not a safety or emergency alert system.")
+                    .hsFooter()
             }
         }
         .navigationTitle("Attention settings")
@@ -206,24 +209,27 @@ struct AttentionDebugView: View {
 
     var body: some View {
         let attention = controller.attention
-        List {
+        HSList {
             Section("State") {
-                LabeledContent("Mode", value: attention.preferences.mode.displayName)
-                LabeledContent("Speech attention", value: attention.preferences.speech.displayName)
-                LabeledContent("Presentation budget", value: "\(attention.budgetUsed) of \(attention.budgetLimit) used")
-                LabeledContent("Decisions", value: AttentionAction.allCases
-                    .map { "\($0.rawValue.prefix(3)) \(attention.statistics.count($0))" }.joined(separator: " · "))
-                LabeledContent("Episodes", value: "\(attention.statistics.episodesCreated) created · max "
-                    + "\(attention.statistics.maximumEpisodes) at once")
-                LabeledContent("Decision time", value: "\(attention.processing.meanMicroseconds.formatted(.number.precision(.fractionLength(0)))) µs mean · "
-                    + "\(attention.processing.maximumMicroseconds.formatted(.number.precision(.fractionLength(0)))) µs max")
+                // The font is for the rows; on the section it would also replace the header's.
+                Group {
+                    LabeledContent("Mode", value: attention.preferences.mode.displayName)
+                    LabeledContent("Speech attention", value: attention.preferences.speech.displayName)
+                    LabeledContent("Presentation budget", value: "\(attention.budgetUsed) of \(attention.budgetLimit) used")
+                    LabeledContent("Decisions", value: AttentionAction.allCases
+                        .map { "\($0.rawValue.prefix(3)) \(attention.statistics.count($0))" }.joined(separator: " · "))
+                    LabeledContent("Episodes", value: "\(attention.statistics.episodesCreated) created · max "
+                        + "\(attention.statistics.maximumEpisodes) at once")
+                    LabeledContent("Decision time", value: "\(attention.processing.meanMicroseconds.formatted(.number.precision(.fractionLength(0)))) µs mean · "
+                        + "\(attention.processing.maximumMicroseconds.formatted(.number.precision(.fractionLength(0)))) µs max")
+                }
+                .font(.subheadline)
             }
-            .font(.subheadline)
 
             Section {
                 Text("Synthetic events go through the same engine as real ones. They do not use the microphone.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
                 ForEach(Self.quickSounds, id: \.kind) { item in
                     Button("\(item.title)") { attention.inject(ScenarioLibrary.singleSound(item.kind, duration: item.duration)) }
                 }
@@ -244,28 +250,28 @@ struct AttentionDebugView: View {
             }
 
             Section("Active events (\(attention.presented.count))") {
-                if attention.presented.isEmpty { Text("None").foregroundStyle(.secondary) }
+                if attention.presented.isEmpty { Text("None").foregroundStyle(HSColor.inkSecondary) }
                 ForEach(attention.presented) { AttentionEventRow(event: $0, showsPrivateDetail: true) }
             }
 
             Section("Fusion results (\(attention.statistics.fusions) so far)") {
                 let fused = (attention.presented + attention.tracked).filter(\.isFused)
-                if fused.isEmpty { Text("No episode currently groups a sound with speech.").foregroundStyle(.secondary) }
+                if fused.isEmpty { Text("No episode currently groups a sound with speech.").foregroundStyle(HSColor.inkSecondary) }
                 ForEach(fused) { event in
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(event.id.description) \(event.title)").font(.subheadline.weight(.semibold))
                         ForEach(Array(event.sources.enumerated()), id: \.offset) { _, source in
                             Text("\(source.firstObserved.formatted(.dateTime.hour().minute().second())) \(Self.describe(source))")
                                 .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(HSColor.inkSecondary)
                         }
-                        Text("Grouped by closeness in time only.").font(.caption2).foregroundStyle(.secondary)
+                        Text("Grouped by closeness in time only.").font(.caption2).foregroundStyle(HSColor.inkSecondary)
                     }
                 }
             }
 
             Section("Tracked, not shown (\(attention.tracked.count))") {
-                if attention.tracked.isEmpty { Text("None").foregroundStyle(.secondary) }
+                if attention.tracked.isEmpty { Text("None").foregroundStyle(HSColor.inkSecondary) }
                 ForEach(attention.tracked) { event in
                     AttentionEventRow(event: event)
                         .opacity(attention.deferred.contains(event.id) ? 1 : 0.7)
@@ -273,7 +279,7 @@ struct AttentionDebugView: View {
             }
 
             Section("Cooldowns (\(attention.cooldowns.count))") {
-                if attention.cooldowns.isEmpty { Text("None running").foregroundStyle(.secondary) }
+                if attention.cooldowns.isEmpty { Text("None running").foregroundStyle(HSColor.inkSecondary) }
                 ForEach(attention.cooldowns) { cooldown in
                     LabeledContent(cooldown.id) {
                         Text("until \(cooldown.until.formatted(.dateTime.hour().minute().second()))")
@@ -283,7 +289,7 @@ struct AttentionDebugView: View {
             }
 
             Section("Decisions (\(attention.decisions.count), newest first)") {
-                if attention.decisions.isEmpty { Text("No decisions yet").foregroundStyle(.secondary) }
+                if attention.decisions.isEmpty { Text("No decisions yet").foregroundStyle(HSColor.inkSecondary) }
                 ForEach(attention.decisions.prefix(100)) { DecisionRow(decision: $0) }
             }
         }
@@ -320,7 +326,7 @@ private struct DecisionRow: View {
                     .font(.caption.weight(.bold).monospaced())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(.quaternary, in: Capsule())
+                    .background(HSColor.hairline, in: Capsule())
                 Text("\(decision.event.id.description) \(decision.event.title)")
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
@@ -329,12 +335,12 @@ private struct DecisionRow: View {
             }
             Text(decision.reasons.map(\.rawValue).joined(separator: " · "))
                 .font(.caption2.monospaced())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text("\(decision.decidedAt.formatted(.dateTime.hour().minute().second())) ← \(decision.trigger.summary)"
                 + (decision.intent.map { " → \($0.action.rawValue) / \($0.interruption.rawValue)" } ?? ""))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
         }
         .accessibilityElement(children: .combine)
     }

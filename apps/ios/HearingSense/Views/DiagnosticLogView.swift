@@ -7,20 +7,20 @@ struct DiagnosticLogView: View {
     @Environment(ListeningController.self) private var controller
 
     var body: some View {
-        List {
+        HSList {
             if controller.log.entries.isEmpty {
-                Text("No events yet.").foregroundStyle(.secondary)
+                Text("No events yet.").foregroundStyle(HSColor.inkSecondary)
             }
             ForEach(controller.log.entries.reversed()) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(entry.kind.rawValue.uppercased())
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(entry.kind == .error ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+                            .foregroundStyle(entry.kind == .error ? AnyShapeStyle(HSColor.urgent) : AnyShapeStyle(.tint))
                         Spacer()
                         Text(entry.date.formatted(date: .omitted, time: .standard))
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(HSColor.inkSecondary)
                     }
                     Text(entry.message)
                         .font(.subheadline)

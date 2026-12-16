@@ -10,11 +10,12 @@ struct SummaryModelSettingsView: View {
     @State private var confirmsDelete = false
 
     var body: some View {
-        Form {
+        HSForm {
             Section {
                 LabeledContent("Summaries Written By", value: currentWriter)
             } footer: {
                 Text("Summaries are written on this iPhone. Nothing is sent anywhere.")
+                    .hsFooter()
             }
 
             if SummaryModelController.deviceCanRunModel {
@@ -29,11 +30,12 @@ struct SummaryModelSettingsView: View {
                 } footer: {
                     Text("An open model (Apache 2.0) that runs on this iPhone. It is downloaded from Hugging Face, its public host; "
                         + "only the request for the files is sent. Without it, summaries are written by Apple Intelligence when that is available.")
+                        .hsFooter()
                 }
             } else {
                 Section {
                     Text("The downloadable summary model needs more memory than this iPhone has.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 }
             }
 

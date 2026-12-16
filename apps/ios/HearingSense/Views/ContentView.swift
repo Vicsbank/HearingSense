@@ -174,7 +174,7 @@ struct DeveloperView: View {
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .hsScreen()
         .navigationTitle("Diagnostics")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -195,7 +195,7 @@ private struct ListeningButtons: View {
                     Label("Start Listening", systemImage: "mic.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(HSPillButtonStyle(kind: .primary))
                 .disabled(!controller.state.canStart)
                 .accessibilityHint("Turns on the microphone and starts measuring sound around you.")
                 .accessibilityIdentifier("start-listening")
@@ -206,7 +206,7 @@ private struct ListeningButtons: View {
                     Label("Stop Listening", systemImage: "stop.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(HSPillButtonStyle(kind: .stop))
                 .disabled(!controller.state.canStop)
                 .accessibilityHint("Turns off the microphone.")
                 .accessibilityIdentifier("stop-listening")
@@ -218,6 +218,7 @@ private struct ListeningButtons: View {
                 Link(destination: settings) {
                     Label("Open Settings to allow microphone access", systemImage: "gear")
                 }
+                .buttonStyle(HSTextButtonStyle())
             }
         }
     }
@@ -233,7 +234,7 @@ private struct SceneRow: View {
             let scene = controller.scene.estimate?.scene
             Label(scene?.title ?? "Listening for the surroundings…", systemImage: scene?.symbolName ?? "waveform")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(HSColor.inkSecondary)
                 .accessibilityLabel("Surroundings: \(scene?.title ?? "not known yet")")
                 .accessibilityIdentifier("scene.row")
         }
@@ -253,7 +254,7 @@ private struct RouteSummaryCard: View {
                     .font(.body.weight(.semibold))
                 Text(assessment.detail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
                 Divider()
                 RouteLine(title: "In", ports: route.inputs)
                 RouteLine(title: "Out", ports: route.outputs)
@@ -282,27 +283,65 @@ private struct PolicyCard: View {
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
-                Picker(selection: Binding(get: { controller.policy }, set: { controller.select($0) })) {
-                    ForEach(AudioSessionPolicy.all) { policy in
-                        Text(policy.isExperimental ? "\(policy.title) (test)" : policy.title).tag(policy)
-                    }
+                // A link to the app's own list, not a picker in the navigation-link style: the list
+                // that such a picker pushes keeps the system's background and row colours.
+                NavigationLink {
+                    PolicyList()
                 } label: {
-                    Label("Audio session policy", systemImage: "slider.horizontal.3")
-                        .font(.headline)
+                    LabeledContent {
+                        Text(PolicyList.title(controller.policy))
+                            .multilineTextAlignment(.trailing)
+                    } label: {
+                        Label("Audio session policy", systemImage: "slider.horizontal.3")
+                            .font(.headline)
+                    }
                 }
-                .pickerStyle(.navigationLink)
                 .disabled(controller.state.isCapturing)
 
                 Text(controller.policy.summary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
                 if controller.state.isCapturing {
                     Text("Stop listening to change the policy.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 }
             }
         }
+    }
+}
+
+/// The audio session policies, one row each, with a checkmark on the selected one. Choosing one
+/// goes back, as a picker's list does.
+private struct PolicyList: View {
+    @Environment(ListeningController.self) private var controller
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        HSList {
+            ForEach(AudioSessionPolicy.all) { policy in
+                Button {
+                    controller.select(policy)
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text(Self.title(policy)).foregroundStyle(HSColor.ink)
+                        Spacer()
+                        if policy == controller.policy {
+                            Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
+                        }
+                    }
+                }
+                .accessibilityAddTraits(policy == controller.policy ? .isSelected : [])
+            }
+            .disabled(controller.state.isCapturing)
+        }
+        .navigationTitle("Audio session policy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    static func title(_ policy: AudioSessionPolicy) -> String {
+        policy.isExperimental ? "\(policy.title) (test)" : policy.title
     }
 }
 
@@ -352,8 +391,13 @@ struct Card<Content: View>: View {
 
     var body: some View {
         content
+            // Links inside a card are words in the tint; see `HSTextButtonStyle`.
+            .buttonStyle(HSTextButtonStyle())
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: HSRadius.card, style: .continuous))
+            .background(HSColor.paperRaised, in: RoundedRectangle(cornerRadius: HSRadius.card, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: HSRadius.card, style: .continuous).strokeBorder(HSColor.hairline, lineWidth: 1)
+            }
     }
 }

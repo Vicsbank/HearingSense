@@ -14,7 +14,7 @@ import SwiftUI
 
 struct ActionButtonSetupView: View {
     var body: some View {
-        Form {
+        HSForm {
             Section {
                 VStack(spacing: HSSpacing.s) {
                     Image(systemName: "button.vertical.left.press")
@@ -38,6 +38,7 @@ struct ActionButtonSetupView: View {
                 Text("Set Up Once")
             } footer: {
                 Text("iOS lets only you choose what the Action Button does. Afterwards, press and hold it to switch listening on or off.")
+                    .hsFooter()
             }
         }
         .navigationTitle("Action Button")

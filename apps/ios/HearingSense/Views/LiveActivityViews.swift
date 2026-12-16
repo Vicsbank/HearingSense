@@ -20,19 +20,19 @@ struct LiveActivityCard: View {
                         .frame(maxWidth: .infinity)
                     Text(Self.explanation(content))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 } else {
                     Text(live.settings.isEnabled
                         ? "While you listen, Hearing Sense stays in the Dynamic Island: an icon for ordinary sounds, "
                             + "text only for what matters."
                         : "The Live Activity is turned off.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(HSColor.inkSecondary)
                 }
                 if live.status != .idle, live.status != .running {
                     Label(live.status.title, systemImage: "exclamationmark.triangle")
                         .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(HSColor.caution)
                 }
                 Divider()
                 NavigationLink {
@@ -126,7 +126,7 @@ struct LiveActivitySettingsView: View {
 
     var body: some View {
         let live = controller.liveActivity
-        Form {
+        HSForm {
             Section {
                 Toggle("Show in the Dynamic Island", isOn: binding(\.isEnabled))
                     .accessibilityIdentifier("island.enabled.switch")
@@ -136,6 +136,7 @@ struct LiveActivitySettingsView: View {
                     + "show it again.\n\n"
                     + "The ring around a sound's icon shows match strength in three levels: how strongly the sound "
                     + "matched the on-device classifier. It is not a probability that the label is correct.")
+                    .hsFooter()
             }
 
             Section {
@@ -144,6 +145,7 @@ struct LiveActivitySettingsView: View {
             } footer: {
                 Text("Rain, music, a dog, footsteps and other everyday sounds appear as a small icon, without text "
                     + "and without any alert.")
+                    .hsFooter()
             }
             .disabled(!live.settings.isEnabled)
 
@@ -166,6 +168,7 @@ struct LiveActivitySettingsView: View {
                     + "iOS does not tell apps reliably whether the iPhone is locked, so even with that switch off an "
                     + "event in the first seconds after you lock the iPhone can light up the screen.\n\n"
                     + "Hearing Sense is an awareness aid, not an emergency alert system.")
+                    .hsFooter()
             }
             .disabled(!live.settings.isEnabled)
 
@@ -175,6 +178,7 @@ struct LiveActivitySettingsView: View {
             } footer: {
                 Text("After you press Summarize, Hearing Sense asks iOS to expand the island once, when the summary "
                     + "is written, while the iPhone seems unlocked. Off: the island shows a bubble; touch and hold it.")
+                    .hsFooter()
             }
             .disabled(!live.settings.isEnabled)
 
@@ -185,6 +189,7 @@ struct LiveActivitySettingsView: View {
                 Text("The first lines of a summary you asked for, in the expanded island. The Lock Screen never "
                     + "shows it, and it is removed while the iPhone is locked. Off: the island says that a summary "
                     + "is ready and the text is read in the app.")
+                    .hsFooter()
             }
             .disabled(!live.settings.isEnabled)
 
@@ -194,6 +199,7 @@ struct LiveActivitySettingsView: View {
                 Text("What this iPhone lets the app know. “Unknown” is treated like “Locked”: no prominent alert, unless "
                     + "you allowed alerts on the locked iPhone. It stays unknown without a passcode and until the iPhone "
                     + "has been locked once while Hearing Sense was running.")
+                    .hsFooter()
             }
         }
         .navigationTitle("Dynamic Island")
@@ -217,14 +223,14 @@ struct LiveActivityDebugView: View {
         let live = controller.liveActivity
         let content = live.content ?? .listening(since: .now)
         let start = live.activityStartedAt ?? .now
-        List {
+        HSList {
             Section("Compact") {
                 IslandCompactPreview(content: content).frame(maxWidth: .infinity)
                 // The compact match dots are off in the island until they have been judged on an
                 // iPhone (`IslandMetrics.compactShowsMatch`); shown here either way.
                 VStack(spacing: 6) {
                     IslandCompactPreview(content: content, showsMatch: true)
-                    Text("With match dots (ordinary sounds)").font(.caption).foregroundStyle(.secondary)
+                    Text("With match dots (ordinary sounds)").font(.caption).foregroundStyle(HSColor.inkSecondary)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -235,24 +241,27 @@ struct LiveActivityDebugView: View {
                 IslandLockScreenPreview(content: content, sessionStart: start)
             }
             Section("State") {
-                LabeledContent("Activity", value: live.status.title)
-                LabeledContent("Lock estimate", value: live.lockEstimate.rawValue)
-                LabeledContent("Match strength", value: content.matchStrength?.displayName ?? "None")
-                LabeledContent("Updates", value: "\(live.statistics.updates) · keep-alive \(live.statistics.keepAlives) · "
-                    + "coalesced \(live.statistics.coalesced)")
-                LabeledContent("Ambient icons", value: "\(live.ambientStatistics.changes) changes · "
-                    + "held back \(live.ambientStatistics.heldBack)")
-                LabeledContent("Expansion", value: "\(live.alertsSent) sent · "
-                    + "\(live.alertsBlocked.values.reduce(0, +)) silent instead")
-                LabeledContent("Activities", value: "\(live.activitiesStarted) started · \(live.endedBySystem) ended by iOS")
+                // The font is for the rows; on the section it would also replace the header's.
+                Group {
+                    LabeledContent("Activity", value: live.status.title)
+                    LabeledContent("Lock estimate", value: live.lockEstimate.rawValue)
+                    LabeledContent("Match strength", value: content.matchStrength?.displayName ?? "None")
+                    LabeledContent("Updates", value: "\(live.statistics.updates) · keep-alive \(live.statistics.keepAlives) · "
+                        + "coalesced \(live.statistics.coalesced)")
+                    LabeledContent("Ambient icons", value: "\(live.ambientStatistics.changes) changes · "
+                        + "held back \(live.ambientStatistics.heldBack)")
+                    LabeledContent("Expansion", value: "\(live.alertsSent) sent · "
+                        + "\(live.alertsBlocked.values.reduce(0, +)) silent instead")
+                    LabeledContent("Activities", value: "\(live.activitiesStarted) started · \(live.endedBySystem) ended by iOS")
+                }
+                .font(.subheadline)
             }
-            .font(.subheadline)
             #if DEBUG
             Section {
                 Text("Synthetic events, microphone off. Start a scene, then leave the app: the island shows the "
                     + "activity only while Hearing Sense is not on screen.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
                 ForEach(LiveActivityController.DemoScene.allCases, id: \.self) { scene in
                     Button(scene.title) { live.runDemo(scene, attention: controller.attention) }
                 }

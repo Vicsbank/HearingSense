@@ -9,7 +9,7 @@ struct SettingsView: View {
     var body: some View {
         let live = controller.liveActivity
         let speech = controller.speech
-        Form {
+        HSForm {
             Section("General") {
                 NavigationLink("Action Button") { ActionButtonSetupView() }
                     .accessibilityIdentifier("settings.action-button")
@@ -34,6 +34,7 @@ struct SettingsView: View {
             } footer: {
                 Text("For a siren or an alarm, Hearing Sense asks iOS to expand the Dynamic Island. iOS decides whether it does. "
                     + "Hearing Sense is an awareness aid, not an emergency alert system.")
+                    .hsFooter()
             }
             .disabled(!live.settings.isEnabled)
 
@@ -54,6 +55,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Needed for Summary. Speech is transcribed on this iPhone and kept in memory for two minutes. "
                     + "Only summaries you ask for are saved. Summaries are written on this iPhone.")
+                    .hsFooter()
             }
 
             Section("About") {
@@ -93,7 +95,7 @@ struct SettingsView: View {
 /// What the app does with sound, in a few sentences.
 private struct AboutPrivacyView: View {
     var body: some View {
-        Form {
+        HSForm {
             Section {
                 Text("Audio is processed on this iPhone, in memory only. Hearing Sense does not record, store or upload audio.")
                 Text("Speech is transcribed only while Transcribe Nearby Speech is on. The last two minutes stay in memory "

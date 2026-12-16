@@ -38,7 +38,6 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemBackground).ignoresSafeArea()
             Group {
                 switch step {
                 case .welcome: WelcomeStep(next: advance)
@@ -55,6 +54,7 @@ struct OnboardingView: View {
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                     removal: .move(edge: .leading).combined(with: .opacity)))
         }
+        .hsScreen()
         .accessibilityIdentifier("onboarding.\(step.rawValue)")
     }
 
@@ -75,7 +75,7 @@ struct OnboardingView: View {
 
 private struct StepLayout<Content: View, Actions: View>: View {
     let symbol: String
-    var tint: Color = .accentColor
+    var tint: Color = HSColor.accent
     let title: String
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
@@ -92,7 +92,7 @@ private struct StepLayout<Content: View, Actions: View>: View {
                     .background(tint.opacity(0.12), in: Circle())
                     .accessibilityHidden(true)
                 Text(title)
-                    .font(.largeTitle.bold())
+                    .hsDisplayFont(.largeTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 content
@@ -110,7 +110,15 @@ private struct StepLayout<Content: View, Actions: View>: View {
                 .padding(.horizontal, HSLayout.margin)
                 .padding(.top, HSSpacing.s)
                 .padding(.bottom, HSSpacing.xs)
-                .background(.bar)
+                .background(HSColor.paper)
+                // A step longer than the screen (large text sizes) fades out above the buttons
+                // instead of being cut in the middle of a line, which shows that it scrolls.
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [HSColor.paper.opacity(0), HSColor.paper], startPoint: .top, endPoint: .bottom)
+                        .frame(height: HSSpacing.l)
+                        .offset(y: -HSSpacing.l)
+                        .allowsHitTesting(false)
+                }
         }
     }
 }
@@ -126,7 +134,7 @@ private struct PrimaryButton: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(HSPillButtonStyle(kind: .primary))
         .accessibilityIdentifier(identifier)
     }
 }
@@ -138,6 +146,7 @@ private struct SecondaryButton: View {
 
     var body: some View {
         Button(title, action: action)
+            .buttonStyle(HSTextButtonStyle())
             .font(.body)
             .frame(maxWidth: .infinity, minHeight: HSLayout.minimumHitTarget)
             .accessibilityIdentifier(identifier)
@@ -151,7 +160,7 @@ private struct Paragraph: View {
     var body: some View {
         Text(text)
             .font(.body)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(HSColor.inkSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -166,7 +175,7 @@ private struct Point: View {
             VStack(alignment: .leading, spacing: HSSpacing.xxs) {
                 Text(title).font(.headline)
                 if let detail {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(detail).font(.subheadline).foregroundStyle(HSColor.inkSecondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -195,7 +204,7 @@ private struct StatusLine: View {
         .padding(.vertical, HSSpacing.xs)
         .padding(.horizontal, HSSpacing.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(HSColor.paperRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -228,7 +237,7 @@ private struct LimitsStep: View {
     let next: () -> Void
 
     var body: some View {
-        StepLayout(symbol: "hand.raised", tint: .orange, title: "An awareness aid, not a safety system") {
+        StepLayout(symbol: "hand.raised", tint: HSColor.high, title: "An awareness aid, not a safety system") {
             Paragraph("Hearing Sense helps you notice sounds. Do not rely on it for your safety.")
             VStack(alignment: .leading, spacing: HSSpacing.m) {
                 Point(symbol: "questionmark.circle", title: "It can be wrong",
@@ -259,9 +268,9 @@ private struct MicrophoneStep: View {
             }
             switch permission {
             case .granted:
-                StatusLine(symbol: "checkmark.circle.fill", color: .green, text: "Microphone access is on.")
+                StatusLine(symbol: "checkmark.circle.fill", color: HSColor.positive, text: "Microphone access is on.")
             case .denied:
-                StatusLine(symbol: "xmark.circle.fill", color: .orange,
+                StatusLine(symbol: "xmark.circle.fill", color: HSColor.caution,
                            text: "Microphone access is off. Hearing Sense cannot listen until you turn it on in Settings.")
             case .undetermined:
                 EmptyView()
@@ -285,7 +294,7 @@ private struct MicrophoneStep: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(HSPillButtonStyle(kind: .primary))
                 }
                 SecondaryButton(title: "Continue Without Microphone", action: next)
             }
@@ -312,7 +321,7 @@ private struct LiveActivityStep: View {
             if isEnabled {
                 Paragraph("The first time it appears on the Lock Screen, iOS asks whether to keep it. Choose **Allow**.")
             } else {
-                StatusLine(symbol: "xmark.circle.fill", color: .orange,
+                StatusLine(symbol: "xmark.circle.fill", color: HSColor.caution,
                            text: "Live Activities are turned off for Hearing Sense. Turn them on in Settings to see sounds outside the app.")
             }
         } actions: {
@@ -322,7 +331,7 @@ private struct LiveActivityStep: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: HSLayout.buttonLabelHeight)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(HSPillButtonStyle(kind: .primary))
                 SecondaryButton(title: "Continue", action: next)
             } else {
                 PrimaryButton(title: "Continue", action: next)
@@ -432,24 +441,24 @@ struct SummaryModelStatusView: View {
             case .installed:
                 Label("Downloaded and verified", systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(HSColor.positive)
             case .verifying:
                 ProgressView(value: 1)
-                Text("Verifying…").font(.subheadline).foregroundStyle(.secondary)
+                Text("Verifying…").font(.subheadline).foregroundStyle(HSColor.inkSecondary)
             case .downloading:
                 ProgressView(value: snapshot.fraction)
-                Text(progressText).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                Text(progressText).font(.subheadline).foregroundStyle(HSColor.inkSecondary).monospacedDigit()
                 Text(waitingText ?? "You can keep using Hearing Sense. The download continues in the background.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.footnote).foregroundStyle(HSColor.inkSecondary)
             case .failed(let failure):
                 if snapshot.completedBytes > 0 { ProgressView(value: snapshot.fraction) }
                 Label(Self.message(for: failure, isRetrying: model.isRequested), systemImage: "exclamationmark.circle")
                     .font(.subheadline)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(HSColor.caution)
             case .idle:
                 if snapshot.completedBytes > 0 {
                     ProgressView(value: snapshot.fraction)
-                    Text("Paused · \(progressText)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    Text("Paused · \(progressText)").font(.subheadline).foregroundStyle(HSColor.inkSecondary).monospacedDigit()
                 }
             }
         }
@@ -507,7 +516,7 @@ private struct ReadyStep: View {
     @State private var permission = MicrophonePermission.current
 
     var body: some View {
-        StepLayout(symbol: "checkmark.circle", tint: .green, title: "Hearing Sense is ready") {
+        StepLayout(symbol: "checkmark.circle", tint: HSColor.positive, title: "Hearing Sense is ready") {
             VStack(alignment: .leading, spacing: HSSpacing.m) {
                 Point(symbol: "mic", title: "Start Listening turns the microphone on",
                       detail: "Stop Listening turns it off. Nothing runs in between.")
@@ -521,7 +530,7 @@ private struct ReadyStep: View {
                 }
             }
             if permission != .granted {
-                StatusLine(symbol: "mic.slash", color: .orange, text: "Microphone access is not allowed yet. Hearing Sense asks when you start listening.")
+                StatusLine(symbol: "mic.slash", color: HSColor.caution, text: "Microphone access is not allowed yet. Hearing Sense asks when you start listening.")
             }
         } actions: {
             if permission == .granted {

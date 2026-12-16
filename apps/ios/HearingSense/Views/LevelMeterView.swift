@@ -25,13 +25,13 @@ struct LevelMeterView: View {
                 GeometryReader { proxy in
                     let width = proxy.size.width
                     ZStack(alignment: .leading) {
-                        Capsule().fill(Color(.tertiarySystemFill))
+                        Capsule().fill(HSColor.hairline)
                         if isActive {
                             Capsule()
                                 .fill(.tint)
                                 .frame(width: width * CGFloat(level.normalizedRMS(range: range)))
                             Rectangle()
-                                .fill(.primary)
+                                .fill(HSColor.ink)
                                 .frame(width: 2)
                                 .offset(x: max(0, width * CGFloat(level.normalizedPeak(range: range)) - 2))
                         }
@@ -41,13 +41,13 @@ struct LevelMeterView: View {
 
                 LevelHistoryGraph(values: history, capacity: capacity, range: range)
                     .frame(height: 64)
-                    .background(Color(.tertiarySystemFill).opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                    .background(HSColor.hairline.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
 
                 Text(isActive
                      ? "RMS level of live microphone buffers (bar), peak (line), last ~10 seconds (graph). Scale −80 to 0 dBFS."
                      : "Start listening to see the live microphone level.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(HSColor.inkSecondary)
             }
         }
         .accessibilityElement(children: .ignore)
