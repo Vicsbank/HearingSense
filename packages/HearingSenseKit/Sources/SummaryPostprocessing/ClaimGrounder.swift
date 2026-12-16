@@ -327,6 +327,14 @@ public struct ClaimGrounder: Sendable {
                 }
             }
         }
+        // Window 10: a "not" added to, or dropped from, what one plain utterance says
+        // (`hasPolarityConflict`; after the checks above, which keep their verdicts). Never removed:
+        // kept and listed, when nothing else has decided.
+        if uncertain == nil,
+           hasPolarityConflict(clause, of: statement, clauseWords: clauseWords, content: content, values: values, window: bestWindow)
+        {
+            uncertain = .weakLocalSupport
+        }
 
         // Compatibility deliberately accepts a spoken clock time without AM/PM. Claim support
         // is narrower: adding the half of the day needs a matching qualified time in the local
@@ -393,6 +401,182 @@ public struct ClaimGrounder: Sendable {
         if let uncertain { return GroundingResult(verdict: .uncertain, reason: uncertain, evidenceLines: evidence) }
         return GroundingResult(verdict: .supported, reason: .locallySupported, evidenceLines: evidence)
     }
+
+    // MARK: Polarity against one utterance (Window 10)
+
+    /// Window 10: a "not" added to, or dropped from, what one plain utterance says. The utterance
+    /// with most of the clause's content words (`bestEvidenceLine`) holds every value and every other
+    /// content word of the clause (at least two) and says the remaining word the other way:
+    /// - rule A, a "not" added: the clause denies the word with one plain "not"/"never" ("the kiln
+    ///   room is not locked on weekends"); the utterance has no negation and affirms it;
+    /// - rule B, a "not" dropped: the clause has no negation and affirms the word; the utterance
+    ///   denies it with one plain "not"/"never". (When every mention denies it, the dropped-"not"
+    ///   check of `groundClause`, which runs first, has removed the statement already.)
+    ///
+    /// true only flags the clause (kept, listed as uncertain); it never removes. Words this check
+    /// does not read can make the clause faithful ("everyone other than the seniors takes the bus"
+    /// for "the seniors do not take the bus", a reply "incorrect" right after, a later change in
+    /// other words), and a faithful sentence lost is worse than a doubtful one kept (the student's
+    /// priority).
+    ///
+    /// false (the other checks decide) unless every guard holds: neither is a question, and the
+    /// utterance answers nothing and follows no question; neither has a hedge, a condition, a
+    /// contrast, an exception, a change of state, an intent or a negative word
+    /// (`isPlainForPolarity`: "except", "no longer", "not only", "until", "stopped", "wanted"); both
+    /// have the same modal force ("will", "can", "must"); and no later utterance about the same
+    /// matter says it the clause's way (the clause follows the last word).
+    private func hasPolarityConflict(_ clause: Range<Int>, of statement: AnalyzedText, clauseWords: [String],
+                                     content: [String], values: [NormalizedValue], window: EvidenceWindow) -> Bool
+    {
+        let lines = transcript.lines
+        guard content.count >= 3, !statement.isQuestion, let line = bestEvidenceLine(for: content, in: window) else { return false }
+        let evidence = lines[line]
+        let evidenceWords = evidence.tokens.filter(\.isWord).map(\.text)
+        guard Self.isPlainForPolarity(clauseWords), Self.isPlainForPolarity(evidenceWords), !evidence.isQuestion,
+              !evidence.startsWithDenial, !evidence.startsWithAffirmation, !evidence.hasEpistemicHedge,
+              Self.modality(of: clauseWords) == Self.modality(of: evidenceWords),
+              values.allSatisfy({ value in evidence.values.contains { $0.isCompatible(with: value) } })
+        else { return false }
+        // No answer: the utterance before it is no question.
+        if let previous = lines[..<line].lastIndex(where: { !$0.isMissingSpeechMarker }), lines[previous].isQuestion { return false }
+
+        let clauseNegators = clause.filter { statement.tokens[$0].isWord && Lexicon.negators.contains(statement.tokens[$0].text) }
+        let evidenceNegators = evidence.tokens.indices.filter { evidence.tokens[$0].isWord && Lexicon.negators.contains(evidence.tokens[$0].text) }
+        let added = !clauseNegators.isEmpty
+        let found: String?
+        if added {
+            found = clauseNegators.count == 1 && evidenceNegators.isEmpty
+                ? Self.plainlyNegatedStem(at: clauseNegators[0], in: statement, within: clause) : nil
+        } else {
+            found = evidenceNegators.count == 1
+                ? Self.plainlyNegatedStem(at: evidenceNegators[0], in: evidence, within: evidence.tokens.indices) : nil
+        }
+        guard let stem = found else { return false }
+        if added {
+            guard !statement.affirmedStems.contains(stem), evidence.affirmedStems.contains(stem), !evidence.negatedStems.contains(stem)
+            else { return false }
+        } else {
+            guard content.contains(stem), !statement.negatedStems.contains(stem), evidence.negatedStems.contains(stem),
+                  !evidence.affirmedStems.contains(stem), !evidence.conditionallyNegatedStems.contains(stem)
+            else { return false }
+        }
+        let others = content.filter { $0 != stem }
+        guard others.count >= 2, others.allSatisfy(evidence.contentStemSet.contains), !wasAskedAndDenied(stem) else { return false }
+
+        // A later utterance about the same matter (most of the other words, or a reply right after
+        // that points back with "it" / "that") says it the clause's way: the clause follows it.
+        for index in lines.indices where index > line {
+            let later = lines[index]
+            let saysItSo = added
+                ? later.negatedStems.contains(stem) && !later.conditionallyNegatedStems.contains(stem)
+                : later.affirmedStems.contains(stem) && !later.isQuestion
+            guard saysItSo else { continue }
+            let pointsBack = index <= line + 2 && later.containsWord(in: Self.referringWords)
+            if pointsBack || others.count(where: later.contentStemSet.contains) * 2 > others.count { return false }
+        }
+        return true
+    }
+
+    /// Window 10: the word a plain "not" or "never" at `negator` denies: "not" right after a form of
+    /// "be", "do" or "have" or a modal ("is not locked", "won't open"), "never" after any word, with
+    /// only "be", "been", "get" or an article between it and the word. nil for any other shape ("not
+    /// only", "not until", "not all", ", not email", "agreed not to").
+    static func plainlyNegatedStem(at negator: Int, in text: AnalyzedText, within range: Range<Int>) -> String? {
+        let tokens = text.tokens
+        let word = tokens[negator].text
+        guard word == "not" || word == "never", negator > range.lowerBound, tokens[negator - 1].isWord else { return nil }
+        if word == "not", !negationAuxiliaries.contains(tokens[negator - 1].text) { return nil }
+        var position = negator + 1
+        while position < range.upperBound, tokens[position].isWord {
+            let stem = text.contentStemAt[position]
+            if !stem.isEmpty { return stem }
+            guard negationGapWords.contains(tokens[position].text) else { return nil }
+            position += 1
+        }
+        return nil
+    }
+
+    /// Window 10: a clause or an utterance that is more than a plain statement of fact, so that one
+    /// "not" more or less does not simply reverse it: a hedge, a condition or a time clause, a
+    /// contrast or an exception, a change of state, an intent, a part or a frequency, a repair, a
+    /// reported question, a negative word ("unsuitable", "closed", "free").
+    static func isPlainForPolarity(_ words: [String]) -> Bool {
+        for (index, word) in words.enumerated() {
+            if polarityBlockers.contains(word) || Lexicon.hedgeWords.contains(word) || Lexicon.modalHedgeWords.contains(word)
+                || Lexicon.changeFramingWords.contains(word) || Lexicon.questionReportingWords.contains(word)
+                || Lexicon.isNegativeImplying(word)
+            {
+                return false
+            }
+            if index + 1 < words.count, polarityPhrases.contains([word, words[index + 1]]) { return false }
+        }
+        return true
+    }
+
+    /// Window 10: the modal force of a text's words, which a clause and its evidence must share
+    /// before a "not" between them counts as a reversal ("the kiln room will stay locked" says
+    /// nothing of whether it is locked now).
+    static func modality(of words: [String]) -> Set<String> {
+        var forces: Set<String> = []
+        for (index, word) in words.enumerated() {
+            let next = index + 1 < words.count ? words[index + 1] : ""
+            if ["will", "shall", "gonna"].contains(word) || word.hasSuffix("'ll") || (word == "going" && next == "to") {
+                forces.insert("will")
+            } else if ["can", "able"].contains(word) {
+                forces.insert("can")
+            } else if ["must", "need", "needs", "needed", "require", "requires", "required", "gotta"].contains(word)
+                || (["have", "has", "had"].contains(word) && next == "to")
+            {
+                forces.insert("must")
+            } else if word == "would" || word.hasSuffix("'d") {
+                forces.insert("would")
+            }
+        }
+        return forces
+    }
+
+    /// Window 10: see `isPlainForPolarity`. Hedges, change framing, reported questions and negative
+    /// words come from `Lexicon`.
+    static let polarityBlockers: Set<String> = [
+        // a condition or a time clause
+        "if", "unless", "whether", "when", "whenever", "once", "until", "till", "til", "before", "after", "while", "since",
+        // a contrast, an exception, two sides
+        "but", "though", "although", "however", "except", "otherwise", "instead", "rather", "unlike", "besides", "whereas",
+        "yet", "or", "either",
+        // a change of state
+        "anymore", "longer", "stop", "stops", "stopped", "stopping", "quit", "quits", "start", "starts", "started", "starting",
+        "soon", "later",
+        // an intent, an attempt, a memory, a belief, a rumour, a request
+        "want", "wants", "wanted", "wish", "wished", "hope", "hopes", "hoped", "hoping", "plan", "plans", "planned", "planning",
+        "try", "tries", "tried", "trying", "supposed", "meant", "intend", "intends", "intended", "forgot", "forget", "forgets",
+        "remember", "remembered", "pretend", "pretended", "deny", "denied", "doubt", "thinks", "believe", "believes", "suspect",
+        "suspects", "seem", "seems", "seemed", "appear", "appears", "appeared", "feel", "feels", "apparently", "rumor", "rumour",
+        "please", "let's",
+        // a part or a frequency
+        "sometimes", "usually", "often", "occasionally", "mostly", "normally", "generally", "typically", "partly", "half",
+        "some", "most", "few", "several", "almost", "nearly",
+        // a repair
+        "actually", "wait", "sorry", "wrong", "mistake", "correction", "scratch",
+    ]
+
+    /// Window 10: two-word shapes that are no plain "not" ("not only on weekends") or a change ("no
+    /// longer", "used to").
+    static let polarityPhrases: Set<[String]> = [
+        ["no", "longer"], ["not", "only"], ["not", "just"], ["not", "merely"], ["not", "until"], ["not", "yet"], ["not", "even"],
+        ["any", "more"], ["used", "to"], ["i", "mean"],
+    ]
+
+    /// Window 10: words right before a "not" that make it deny what follows ("is not", "won't").
+    static let negationAuxiliaries: Set<String> = [
+        "is", "are", "am", "do", "does", "did", "has", "have", "can", "will", "would", "must",
+        "it's", "that's", "there's", "he's", "she's", "they're", "we're", "you're", "i'm",
+    ]
+
+    /// Window 10: words that may stand between a plain "not"/"never" and the word it denies.
+    static let negationGapWords: Set<String> = ["be", "been", "being", "get", "gets", "got", "getting", "a", "an", "the"]
+
+    /// Window 10: words of a reply that point back at what was just said.
+    static let referringWords: Set<String> = ["it", "it's", "that", "that's", "they", "they're", "this", "there", "there's"]
 
     // MARK: Helpers
 

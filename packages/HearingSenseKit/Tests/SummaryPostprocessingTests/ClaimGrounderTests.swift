@@ -135,3 +135,152 @@ let schoolLines = [
         #expect(ClaimGrounder(lines: ["the bus leaves at nine"]).ground("Part of the speech could not be transcribed.").verdict == .uncertain)
     }
 }
+
+/// Window 10: a "not" added to, or dropped from, what one plain utterance says
+/// (`ClaimGrounder.hasPolarityConflict`). Only ever flagged (kept, listed as uncertain), never
+/// removed: a faithful sentence lost is worse than a doubtful one kept. Not flagged (the other checks
+/// decide) for a question or the answer to one, a contrast, an exception, a condition, "no longer",
+/// "not only", a hedge, another modal, or a later utterance that says it the statement's way. Where a
+/// guard decides between flagged and supported, the test asserts exactly that, with the same words
+/// flagged without the guard. Synthetic sentences only.
+@Suite struct PolarityAgainstEvidenceTests {
+    let kiln = ["the kiln room stays locked on weekends"]
+    let notLocked = "The kiln room is not locked on weekends."
+
+    @Test func aNotAddedAgainstOnePlainUtteranceIsFlaggedNotRemoved() {
+        let grounder = ClaimGrounder(lines: kiln)
+        let flipped = grounder.ground(notLocked)
+        #expect(flipped.verdict == .uncertain)
+        #expect(flipped.reason == .weakLocalSupport)
+        #expect(flipped.evidenceLines == [0])
+        let never = grounder.ground("The kiln room is never locked on weekends.")
+        #expect(never.verdict == .uncertain)
+        #expect(never.reason == .weakLocalSupport)
+        // The faithful version is supported.
+        #expect(grounder.ground("The kiln room stays locked on weekends.").verdict == .supported)
+        // "Locked" also said of something else: the same.
+        let closet = ClaimGrounder(lines: kiln + ["the supply closet is locked too"])
+        #expect(closet.ground(notLocked).verdict == .uncertain)
+    }
+
+    @Test func thePostprocessorKeepsItListedWithCodesOnly() {
+        let output = SummaryPostprocessor().process(DraftText(title: "", summary: notLocked), transcriptLines: kiln)
+        #expect(output.summaryStatements == [notLocked])
+        #expect(output.uncertainStatements == [notLocked])
+        #expect(output.removedCount == 0)
+        // No negation_flip, and no other correction.
+        #expect(output.corrections.isEmpty)
+        #expect(output.reports.map(\.reason) == [ReasonCode.weakLocalSupport.rawValue])
+        // Reports and corrections hold codes, never a word of the conversation.
+        let codes = Set(ReasonCode.allCases.map(\.rawValue))
+        #expect(output.reports.allSatisfy { codes.contains($0.reason) })
+        for code in output.corrections + output.reports.map(\.reason) {
+            #expect(!code.contains("kiln") && !code.contains("lock") && !code.contains("weekend"))
+        }
+    }
+
+    /// The adversarial review: an exception in other words, which the check does not read, makes the
+    /// "not" faithful. Kept and listed.
+    @Test func anExceptionInOtherWordsIsKept() {
+        let bus = ["everyone other than the seniors takes the bus"]
+        let statement = "The seniors do not take the bus."
+        #expect(ClaimGrounder(lines: bus).ground(statement).verdict == .uncertain)
+        let output = SummaryPostprocessor().process(DraftText(title: "", summary: statement), transcriptLines: bus)
+        #expect(output.summaryStatements == [statement])
+        #expect(output.removedCount == 0)
+        #expect(!output.corrections.contains(ReasonCode.negationFlip.rawValue))
+    }
+
+    /// The adversarial review: a short reply right after the utterance disputes it. Kept and listed.
+    @Test func aDisputingReplyAfterTheUtteranceKeepsTheStatement() {
+        for reply in ["incorrect", "I disagree"] {
+            let result = ClaimGrounder(lines: kiln + [reply]).ground(notLocked)
+            #expect(result.verdict == .uncertain, "\(reply)")
+        }
+    }
+
+    /// The adversarial review: a later change of state in other words, and "now" in the statement.
+    /// Kept and listed.
+    @Test func aLaterChangeInOtherWordsKeepsTheStatement() {
+        let changed = ClaimGrounder(lines: kiln + ["since the new caretaker started the kiln stays open on saturdays and sundays"])
+        #expect(changed.ground("The kiln room is not locked on weekends now.").verdict == .uncertain)
+    }
+
+    @Test func aNotDroppedIsFlaggedWhenTheWordIsAlsoSaidOfSomethingElse() {
+        // Every mention denies it: the dropped-"not" check removes it, as before.
+        let denied = ClaimGrounder(lines: ["the kiln room is not locked on weekends"])
+        #expect(denied.ground("The kiln room is locked on weekends.").reason == .negationFlip)
+        // "Locked" is also said of the closet, so that check lets it pass: now it is kept and listed.
+        let mirror = ClaimGrounder(lines: ["the kiln room is not locked on weekends", "the supply closet is locked"])
+        #expect(mirror.ground("The kiln room is locked on weekends.").verdict == .uncertain)
+        #expect(mirror.ground("The supply closet is locked.").verdict == .supported)
+    }
+
+    @Test func aQuestionOrItsAnswerIsNotRemoved() {
+        let asked = ClaimGrounder(lines: ["is the kiln room locked on weekends", "no it is open"])
+        #expect(asked.ground(notLocked).verdict != .unsupported)
+        // Said without a question mark and answered "no": kept and listed.
+        let answered = ClaimGrounder(lines: ["the kiln room stays locked on weekends right", "no"])
+        #expect(answered.ground(notLocked).verdict == .uncertain)
+    }
+
+    /// The utterance right after a question answers it and may say only part of it: not flagged (here
+    /// the "not" is faithful). The same answer without the question is flagged.
+    @Test func anAnswerAfterAQuestionIsNotFlagged() {
+        let answer = "the kiln room is locked on weekdays, on weekends it's open"
+        #expect(ClaimGrounder(lines: ["which days is the kiln room locked", answer]).ground(notLocked).verdict == .supported)
+        #expect(ClaimGrounder(lines: [answer]).ground(notLocked).verdict == .uncertain)
+    }
+
+    /// A contrast in the utterance: not flagged (here the "not" is faithful); without it, flagged. A
+    /// contrast in another utterance changes nothing: kept and listed. Split over two utterances, the
+    /// one with "locked" lacks "weekends": not flagged.
+    @Test func aContrastInTheUtteranceIsNotFlagged() {
+        let sign = "the sign says the kiln room is locked on weekends"
+        #expect(ClaimGrounder(lines: [sign + " but it is open"]).ground(notLocked).verdict == .supported)
+        #expect(ClaimGrounder(lines: [sign]).ground(notLocked).verdict == .uncertain)
+        #expect(ClaimGrounder(lines: kiln + ["but the studio is open on weekends"]).ground(notLocked).verdict == .uncertain)
+        let split = ClaimGrounder(lines: ["the kiln room stays locked on weekdays", "on weekends it is open"])
+        #expect(split.ground(notLocked).verdict == .supported)
+    }
+
+    /// An exception or a condition in the utterance: not flagged, the other checks decide (they find
+    /// every word). The same words without it are flagged.
+    @Test func anExceptionOrAConditionIsNotFlagged() {
+        #expect(ClaimGrounder(lines: ["the kiln room stays locked except on weekends"]).ground(notLocked).verdict == .supported)
+        #expect(ClaimGrounder(lines: ["the kiln room stays locked on weekends if the kiln is firing"]).ground(notLocked).verdict == .supported)
+        #expect(ClaimGrounder(lines: ["the kiln room is locked on weekends once the term ends"]).ground(notLocked).verdict == .supported)
+        #expect(ClaimGrounder(lines: kiln).ground(notLocked).verdict == .uncertain)
+    }
+
+    @Test func noLongerIsAChangeNotAnAddedNot() {
+        #expect(ClaimGrounder(lines: kiln).ground("The kiln room is no longer locked on weekends.").verdict != .unsupported)
+    }
+
+    @Test func notOnlyAddsNoNot() {
+        #expect(ClaimGrounder(lines: kiln).ground("The kiln room is locked not only on weekends.").verdict != .unsupported)
+    }
+
+    @Test func aLaterCorrectionKeepsTheStatement() {
+        // Changed later in other words: kept, listed.
+        let reopened = ClaimGrounder(lines: kiln + ["actually wait it is open on weekends now"])
+        #expect(reopened.ground(notLocked).verdict == .uncertain)
+        // Denied later in so many words: the statement follows the last word, not even flagged.
+        let unlocked = ClaimGrounder(lines: kiln + ["no it's not locked on weekends anymore"])
+        #expect(unlocked.ground(notLocked).verdict == .supported)
+    }
+
+    @Test func aHedgedUtteranceIsNotContradicted() {
+        let hedged = ClaimGrounder(lines: ["I think the kiln room stays locked on weekends"])
+        #expect(hedged.ground(notLocked).verdict != .unsupported)
+    }
+
+    @Test func onlyTheSameModalIsFlagged() {
+        let future = ClaimGrounder(lines: ["the kiln room will stay locked on weekends"])
+        // What will be says nothing of what is now.
+        #expect(future.ground(notLocked).verdict != .unsupported)
+        let flipped = future.ground("The kiln room will not be locked on weekends.")
+        #expect(flipped.verdict == .uncertain)
+        #expect(flipped.reason == .weakLocalSupport)
+    }
+}

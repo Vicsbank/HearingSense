@@ -311,3 +311,30 @@ and a candidate that would copy another source sentence or leave another long ru
 regressions now require safe automatic formatting rather than deletion when the numeric variant is
 provably accepted. All text remains fixed synthetic material; no new model call, logging or persistence
 is introduced. Full core and fresh phone acceptance are performed by the coordinating agent.
+
+### Polarity against one plain utterance (Window 10, 2026-12-15)
+
+`ClaimGrounder.hasPolarityConflict` runs after the three existing negation checks, whose verdicts do
+not change. It compares a clause with the one utterance that holds most of its content words. Rule A: the
+clause denies a word with one plain "not"/"never" ("is not locked") that the utterance, which has no
+negation, affirms. Rule B, the mirror: the clause affirms a word the utterance denies with one plain
+"not"/"never". Nothing happens unless every guard holds: the utterance holds every value and every other
+content word of the clause (at least two); neither is a question, and the utterance answers nothing and
+follows no question; neither has a hedge, condition, contrast, exception, change of state ("no longer",
+"stopped", "used to"), intent, part/frequency word or negative word, nor "not only/just/until/yet"; "not"
+follows a form of be/do/have or a modal; both have the same modal ("will", "can", "must"); and no later
+utterance about the same matter says it the clause's way. The check only flags, for both rules: the
+statement is kept and listed as uncertain (`weak_local_support` until a dedicated reason code exists),
+when no other check of the clause has decided already. It never removes; a flagged statement can still be
+removed by a later check for something else (a hedged value made exact). An earlier version also removed
+(`negation_flip`) under further guards. An adversarial review found faithful statements that it removed
+all the same, because of words it does not read: an exception in other words ("everyone other than the
+seniors takes the bus" for "The seniors do not take the bus."), a short disputing reply right after the
+utterance ("incorrect", "I disagree"), and a later change of state in other words with "now" in the
+statement. Following the student's priority (a faithful sentence lost is worse than a doubtful one kept),
+that removal tier was deleted. A "not" dropped against every mention of the word is still removed, by the
+existing dropped-"not" check. The guards now decide only between flagged and what the other checks find,
+so a doubtful statement that a guard excludes (a hedge, a condition, another modal, an answer to a
+question) can be shown as supported. Antonyms ("locked"/"open") and negated values ("not Monday") stay
+out of scope. Tests: `PolarityAgainstEvidenceTests` (synthetic). The corpus regression has not yet been
+rerun for this rule.
