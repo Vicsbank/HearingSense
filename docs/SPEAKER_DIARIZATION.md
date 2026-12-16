@@ -99,7 +99,46 @@ Mac; timings in a Simulator Debug build say nothing about the phone.
 
 ### iPhone 17 (physical device)
 
-See the end of this file; filled in from `Documents/hearing-sense-diarization-selftest.txt`.
+Measured on 2026-12-16: iPhone 17 (iPhone18,3), iOS 27.3, Debug build, one run, microphone off,
+test files fed into the buffer, summaries written by the on-device Qwen model (Qwen3.5-4B-MLX-4bit)
+from the synthetic script. Models loaded in 1.50 s (first load after launch).
+
+| Recording | Audio | Diarization + alignment | Speakers found | DER |
+|---|---|---|---|---|
+| `ami_calm` | 180 s | 4.98 s (first run) | 1 of 3 | 16.5 % |
+| `ami_crosstalk` | 180 s | 2.56 s | 3 of 4 | 26.9 % |
+| `turns` | 188 s | 4.13 s | 2 of 3 | 35.5 % |
+| `turns_voices_b` | 194 s | 4.68 s | 3 of 3 | 10.3 % |
+| `crosstalk` | 146 s | 2.73 s | 2 of 3 | 38.3 % |
+| `crosstalk_voices_b` | 165 s | 3.83 s | 2 of 3 | 35.8 % |
+
+From the request to the saved summary (diarization, alignment, summary, checks, stored recording):
+
+| Recording | Total | Summary engine | Recording stored | Statements with a speaker |
+|---|---|---|---|---|
+| `turns` | 21.3 s | 17.1 s | 1132 KB in 0.14 s | 7 of 10 |
+| `turns_voices_b` | 23.0 s | 18.2 s | 1164 KB in 0.12 s | 3 of 10 |
+| `crosstalk` | 23.8 s | 20.9 s | 891 KB in 0.14 s | 1 of 11 |
+| `crosstalk_voices_b` | 20.6 s | 16.6 s | 998 KB in 0.12 s | 3 of 10 |
+
+About three minutes of audio therefore take 21–24 s, of which diarization is 3–5 s; the language
+model is the rest.
+
+Utterances given a speaker (synthetic dialogues, against the script's speakers):
+
+| Recording | Utterances | Right | Wrong | Left without a speaker |
+|---|---|---|---|---|
+| `turns` | 43 | 29 | 14 | 0 |
+| `turns_voices_b` | 43 | 39 | 3 | 1 |
+| `crosstalk` | 55 (51 overlapped) | 16 | 9 | 30 |
+| `crosstalk_voices_b` | 56 (46 overlapped) | 23 | 11 | 22 |
+
+With talking over each other, 40–55 % of the utterances are left without a speaker and, of those
+that get one, about two in three are right; the summary then names a speaker for few statements.
+Whether the statements that did get a speaker name the right one was not scored. On real people
+(`ami_crosstalk`) only the error rate is measured.
+
+Reproduce:
 
 ```bash
 D=<UDID>
