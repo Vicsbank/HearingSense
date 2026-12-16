@@ -808,21 +808,52 @@ public struct ConversationRecapEngine: Sendable {
         }
         // Statements left out only for saying who are not counted (`PostprocessingOutput.judgedCount`).
         let judged = output.judgedCount
-        guard !output.summary.isEmpty,
+        // A summary that held nothing but filler (a remark on the recording, an empty sentence) is
+        // empty although nothing in it was removed for what it said. The first kept key point, a
+        // statement that passed the same checks, then stands as the summary. The same when a remark
+        // on the recording was left out next to removed sentences: before that rule the remark kept
+        // such a draft alive, and its key points must not be lost to the rule (the removed share is
+        // still checked below). A summary whose sentences were all removed for what they said
+        // (unsupported, copied, duplicate) still leaves the draft rejected.
+        var summary = output.summary
+        var keyPoints = output.keyPoints
+        var corrections = output.corrections
+        if summary.isEmpty, !keyPoints.isEmpty,
+           output.reports.allSatisfy({ $0.isKeyPoint || $0.verdict == .filler })
+            || output.reports.contains(where: { !$0.isKeyPoint && $0.reason == ReasonCode.transcriptCommentary.rawValue })
+        {
+            summary = Self.terminated(keyPoints.removeFirst())
+            if !summary.isEmpty { corrections.append(Self.keyPointPromotedCorrection) }
+        }
+        guard !summary.isEmpty,
               judged <= 0 || Double(output.removedCount) / Double(judged) <= policy.maximumRemovedShare
         else {
             rejected = output.corrections
             return nil
         }
-        var recap = ConversationRecap(title: output.title.isEmpty ? Self.untitled : output.title, summary: output.summary,
-                                      keyPoints: output.keyPoints, source: .languageModel, caveats: caveats,
-                                      corrections: output.corrections, coveredFrom: excerpt.start, coveredTo: excerpt.end,
+        var recap = ConversationRecap(title: output.title.isEmpty ? Self.untitled : output.title, summary: summary,
+                                      keyPoints: keyPoints, source: .languageModel, caveats: caveats,
+                                      corrections: corrections, coveredFrom: excerpt.start, coveredTo: excerpt.end,
                                       utteranceCount: excerpt.utterances.count, modelSeconds: seconds)
         recap.verbatimShare = output.verbatimShare
         recap.engines = draft.engine.map { [$0] } ?? []
         recap.fallbackReason = draft.fallbackReason
         recap.unverifiedStatements = output.unverifiedStatements.count
         return recap
+    }
+
+    /// Correction code (never text): the summary held only filler and the first kept key point
+    /// stands as the summary (`checked`).
+    static let keyPointPromotedCorrection = "key_point_promoted"
+
+    /// `statement` as a sentence of the summary: with a full stop when it ends without sentence
+    /// punctuation. Later updates append sentences to the summary and split it again
+    /// (`SummaryText.sentences`); an unterminated one would run into the next.
+    private static func terminated(_ statement: String) -> String {
+        let text = statement.trimmingCharacters(in: .whitespacesAndNewlines)
+        let closers: Set<Character> = ["\"", "'", "\u{201D}", "\u{2019}", ")", "]"]
+        guard let last = text.last(where: { !closers.contains($0) }) else { return text }
+        return [".", "!", "?", "\u{2026}"].contains(last) ? text : text + "."
     }
 
     /// The model's complete updated recap, checked like a first recap against all the speech held,

@@ -198,6 +198,88 @@ struct Window9PipelineTests {
         #expect(updated?.summary.contains("Dana must not bring the programs.") == true)
         #expect(updated?.corrections.contains("rewritten_for_correction") == false)
     }
+
+    // MARK: A summary that held only a remark on the recording
+
+    private let rehearsal = [
+        "the band rehearsal is on Wednesday at six thirty in the school hall",
+        "please bring fifteen dollars for the sheet music",
+        "the pottery class moved to room twelve next week",
+    ]
+    private let remark = "The beginning of the conversation is missing."
+
+    @Test func aFillerOnlySummaryIsReplacedByTheFirstKeptKeyPoint() async {
+        let draft = RecapDraft(title: "Band rehearsal", summary: remark,
+                               keyPoints: ["The band rehearsal is on Wednesday at 6:30.", "Bring $15 for the sheet music."], engine: qwen)
+        let engine = ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft))
+        let excerpt = excerpt(of: rehearsal)
+        let recap = await engine.recap(excerpt)
+        #expect(recap.isSummary)
+        #expect(recap.summary == "The band rehearsal is on Wednesday at 6:30.")
+        #expect(recap.keyPoints == ["Bring $15 for the sheet music."])
+        #expect(recap.corrections.contains("key_point_promoted"))
+        #expect(!recap.corrections.contains("summary_failed_checks"))
+        #expect(!recap.fullText.localizedCaseInsensitiveContains("beginning of the conversation"))
+        #expect(engine.maySave(recap, transcript: engine.transcript(of: excerpt)))
+    }
+
+    @Test func aPromotedKeyPointEndsAsASentence() async {
+        let draft = RecapDraft(title: "Band rehearsal", summary: remark,
+                               keyPoints: ["The band rehearsal is on Wednesday at 6:30", "Bring $15 for the sheet music"])
+        let recap = await ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft)).recap(excerpt(of: rehearsal))
+        #expect(recap.isSummary)
+        #expect(recap.summary.hasPrefix("The band rehearsal is on Wednesday at 6:30"))
+        #expect(recap.summary.hasSuffix(".") && !recap.summary.hasSuffix(".."))
+        #expect(recap.keyPoints.count == 1)
+        #expect(recap.corrections.contains("key_point_promoted"))
+    }
+
+    @Test func anUnsupportedSoleSummarySentenceStillRejectsTheDraft() async {
+        // $40 was never said: the sentence is removed for what it says, so no key point stands in.
+        let draft = RecapDraft(title: "Band rehearsal", summary: "Everyone should bring $40 for the sheet music.",
+                               keyPoints: ["The band rehearsal is on Wednesday at 6:30.", "The pottery class moved to room 12."])
+        let recap = await ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft)).recap(excerpt(of: rehearsal))
+        #expect(recap.source == .unavailable)
+        #expect(recap.corrections.first == "summary_failed_checks")
+        #expect(!recap.corrections.contains("key_point_promoted"))
+        #expect(recap.keyPoints.isEmpty)
+        #expect(!recap.fullText.contains("$40") && !recap.fullText.localizedCaseInsensitiveContains("rehearsal"))
+    }
+
+    @Test func aRemarkNextToARemovedSentenceStillLeavesTheKeyPoints() async {
+        // Before the remark rule this draft was shown with the remark as its summary; the rule must
+        // not cost the reader the grounded key points. $40 was never said and stays out.
+        let draft = RecapDraft(title: "Band rehearsal", summary: "Everyone should bring $40 for the sheet music. " + remark,
+                               keyPoints: ["The band rehearsal is on Wednesday at 6:30.", "The pottery class moved to room 12.",
+                                           "Bring $15 for the sheet music."])
+        let recap = await ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft)).recap(excerpt(of: rehearsal))
+        #expect(recap.isSummary)
+        #expect(recap.summary == "The band rehearsal is on Wednesday at 6:30.")
+        #expect(recap.keyPoints.count == 2)
+        #expect(recap.corrections.contains("key_point_promoted"))
+        #expect(!recap.fullText.contains("$40"))
+        #expect(!recap.fullText.localizedCaseInsensitiveContains("beginning of the conversation"))
+    }
+
+    @Test func aFillerOnlySummaryWithoutKeyPointsIsRejected() async {
+        let draft = RecapDraft(title: "Band rehearsal", summary: remark, keyPoints: [])
+        let recap = await ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft)).recap(excerpt(of: rehearsal))
+        #expect(recap.source == .unavailable)
+        #expect(recap.corrections.first == "summary_failed_checks")
+        #expect(!recap.corrections.contains("key_point_promoted"))
+        #expect(!recap.fullText.localizedCaseInsensitiveContains("beginning of the conversation"))
+    }
+
+    @Test func anOrdinaryDraftKeepsItsSummaryAndKeyPoints() async {
+        let draft = RecapDraft(title: "Band rehearsal",
+                               summary: "The band rehearsal is on Wednesday at 6:30 in the school hall. The pottery class moved to room 12.",
+                               keyPoints: ["Bring $15 for the sheet music."])
+        let recap = await ConversationRecapEngine(summarizer: ScriptedSummarizer(recap: draft)).recap(excerpt(of: rehearsal))
+        #expect(recap.isSummary)
+        #expect(recap.summary.contains("Wednesday at 6:30") && recap.summary.contains("room 12"))
+        #expect(recap.keyPoints == ["Bring $15 for the sheet music."])
+        #expect(!recap.corrections.contains("key_point_promoted"))
+    }
 }
 
 extension ScriptedSummarizer {
