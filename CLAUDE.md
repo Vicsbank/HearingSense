@@ -6,12 +6,32 @@ the top of `docs/PROJECT_HANDOFF.md`.
 
 ## Repository
 
-- `main` is the only branch and holds Windows 1–9 and the Window 10 work in progress. Older work is in the `archive/*` tags. Documents
+- `main` holds Windows 1–9 and the Window 10 work. Older work is in the `archive/*` tags. Documents
   written before 2026-11-08 name branches and `.claude/worktrees/...` folders that no longer exist.
-- Remote: `origin` = `github.com/Vicsbank/HearingSense` (**public** since 2026-11-22). Commit and push only when the
-  student asks. Everything pushed is published: commit with the GitHub noreply author address used in
-  the existing history (not the address in the local Git config), and keep absolute paths of this Mac
-  out of committed files (`docs/COMMIT_HASH_MAP.md`).
+- Remote: `origin` = `github.com/Vicsbank/HearingSense` (**public** since 2026-11-22). Everything
+  pushed is published: commit with the GitHub noreply author address used in the existing history
+  (not the address in the local Git config), and keep absolute paths of this Mac out of committed
+  files (`docs/COMMIT_HASH_MAP.md`).
+
+## Parallel sessions (the student's rule, 2026-12-15)
+
+- One **coordinating session** assigns tasks to the other sessions, and alone merges into `main`,
+  pushes and installs the Release build on the iPhone 17. It does this without asking the student.
+  Other sessions do not commit to `main`, push, or install a Release build.
+- Every assigned task runs on its own branch in its own worktree beside the repository, never in
+  the main checkout: `git worktree add ../HearingSense-<feature> -b <feature>` (from the repository
+  root). The session edits and commits only there. Not-in-Git assets (`data/`,
+  `packages/RuntimeDependencies/`) are linked or copied into the worktree, never moved.
+- When a session reports its task done, the coordinator builds the branch and runs the full tests
+  (`swift test` in `packages/HearingSenseKit`, the app build, and the UI tests the change touches).
+  Only if all pass: merge into `main`, push, install one Release build on the iPhone 17. If
+  anything fails, nothing is merged; the session that owns the branch fixes it.
+- After the merge: confirm that every change on the branch is committed and contained in `main`
+  (`git status` clean in the worktree, `git branch --merged main` lists it), then remove the worktree
+  (`git worktree remove`) and delete the branch. Never remove a worktree with uncommitted or
+  unmerged work.
+- No two sessions edit the same file at the same time; the coordinator assigns tasks with
+  non-overlapping files.
 - Not in Git: `data/`, the Qwen checkpoint, `packages/RuntimeDependencies/` (patched MLX sources,
   from `tools/prepare_qwen_runtime.py`), build folders and `.venv/`.
 
