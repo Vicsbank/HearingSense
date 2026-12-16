@@ -54,6 +54,21 @@ private let observed =
             framed, observed, "The recording notes that part of the audio was inaudible.",
             "The beginning of the conversation is missing; some speech was garbled and the last line could not be transcribed.",
             "Beginning of the conversation is missing", "  The beginning of  the conversation is missing!",
+            // The same remarks in other typography: a list marker, "*", quotes or brackets around it.
+            "- The beginning of the conversation is missing.", "\u{2022} Some speech could not be transcribed.",
+            "\u{2013} Part of the audio was garbled.", "\u{2014} Some words were not heard.", "1. The last line could not be transcribed.",
+            "2) Part of the recording was inaudible", "* Some speech was garbled.", "**The beginning of the conversation is missing.**",
+            "Some speech could not be **transcribed**.", "**The transcript shows that** some speech could not be heard.",
+            "\"The beginning of the conversation is missing.\"", "\u{201C}Some speech could not be transcribed.\u{201D}",
+            "\u{2018}The last line could not be transcribed.\u{2019}", "(Some speech could not be transcribed.)",
+            "[Part of the recording was inaudible.]", "(Part of the audio was garbled!)", "\"Some speech was garbled\u{2026}\"",
+            "- \"The beginning of the conversation is missing.\"",
+            // Other apostrophes, "cannot" or "can't" before "transcribed", "cut-off".
+            "Some of the audio couldn\u{2018}t be understood.", "Some of the audio couldn\u{02BC}t be understood.",
+            "Some speech cannot be transcribed.", "Some speech can\u{2019}t be transcribed.",
+            "The last line cannot be transcribed.", "The last line is unclear and cannot be transcribed.",
+            "The start of this conversation was cut-off.", "Part of the recording was cut-off.",
+            "- The beginning of the conversation is missing, and some speech cannot be transcribed.",
         ]
         for text in remarks {
             #expect(isComment(text), "\(text)")
@@ -78,6 +93,16 @@ private let observed =
             "The beginning of the conversation is missing, but the last line could not be transcribed.",
             // The bare forms are not shapes.
             "The transcript is incomplete.", "The recording is missing.", "Some parts are missing.", "The beginning is missing.",
+            // Typography is taken off only at the ends: a question, a fact, a word outside the slots, a
+            // quote inside a sentence or a bracket at its end stays what it is.
+            "- The beginning of the speech is missing.", "- Is the beginning of the conversation missing?",
+            "\u{2022} The beginning of the conversation is missing?", "\"The beginning of the conversation is missing?\"",
+            "(Some speech could not be transcribed?)", "**Note:** the beginning of the conversation is missing.",
+            "1. The pottery class meets Thursday at 6.", "\u{2022} The kiln room is locked on weekends.",
+            "\"The beginning of Maya's conversation is missing.\"", "\u{201C}Some speech could not be translated.\u{201D}",
+            "- They missed the start of the speech.", "Ben says that \"some speech could not be transcribed.\"",
+            "The beginning of the conversation is missing (for Ben).", "Some speech cannot be translated.",
+            "Some speech can't be transcribed yet.", "The last line cannot be read.", "The recording was cut-off.",
             // Nothing at all.
             "", "   ", ".", "\u{2026}",
         ]
@@ -85,6 +110,30 @@ private let observed =
             #expect(!isComment(text), "\(text)")
             #expect(!isComment(text, []), "\(text)")
         }
+    }
+
+    /// "Cannot be" / "can't be" makes a remark only before "transcribed". Before "heard" or
+    /// "understood" it says what someone can hear or follow now, a fact: kept (any apostrophe). The
+    /// past forms there stay remarks.
+    @Test func thePresentCannotIsARemarkOnlyBeforeTranscribed() {
+        let facts = ["Some words can't be heard.", "Some words can\u{2019}t be heard.", "Some words cannot be heard.",
+                     "Some of the conversation can't be understood.", "Some of the audio cannot be understood.",
+                     "Part of the recording can't be heard."]
+        for text in facts {
+            #expect(!isComment(text), "\(text)")
+            #expect(!isComment(text, []), "\(text)")
+            let output = processor.process(DraftText(title: "", summary: text), transcriptLines: pottery)
+            #expect(!output.reports.contains { $0.reason == code }, "\(text)")
+        }
+        let remarks = ["Some speech cannot be transcribed.", "Some speech can't be transcribed.", "Some words could not be heard.",
+                       "Some of the conversation couldn't be understood.", "Part of the recording was not heard."]
+        for text in remarks {
+            #expect(isComment(text), "\(text)")
+        }
+        let dropped = processor.process(DraftText(title: "", summary: (grounded + ["Some speech cannot be transcribed."]).joined(separator: " ")),
+                                        transcriptLines: pottery)
+        #expect(dropped.summaryStatements == grounded)
+        #expect(dropped.reports.filter { $0.reason == code && $0.verdict == .filler }.count == 1)
     }
 
     /// Every statement the three reviews found left out or cut, with the utterances it came with: no
@@ -164,9 +213,12 @@ private let observed =
     @Test func aRemarkAmongTheKeyPointsIsLeftOut() {
         let baseline = processor.process(DraftText(title: "", summary: grounded[0], keyPoints: [grounded[2]]), transcriptLines: pottery)
         #expect(baseline.keyPoints == [grounded[2]])
-        // As a model writes key points too: without a final period.
+        // As a model writes key points too: without a final period, with a list marker, "*" or quotes.
         let remarks = ["The beginning of the conversation is missing.", "Beginning of the conversation is missing",
-                       "The last line could not be transcribed", "Some speech could not be transcribed.", observed]
+                       "The last line could not be transcribed", "Some speech could not be transcribed.", observed,
+                       "- The beginning of the conversation is missing.", "1. Some speech could not be transcribed.",
+                       "\u{2022} The last line cannot be transcribed", "**Some speech can\u{2019}t be transcribed.**",
+                       "\"The start of this conversation was cut-off.\""]
         for remark in remarks {
             for points in [[grounded[2], remark], [remark, grounded[2]]] {
                 let output = processor.process(DraftText(title: "", summary: grounded[0], keyPoints: points), transcriptLines: pottery)
@@ -178,6 +230,54 @@ private let observed =
                 #expect(output.corrections == baseline.corrections, "\(remark)")
             }
         }
+    }
+
+    /// A remark in other typography on a line of its own, as a model writes a list: left out, with a
+    /// reason code and nothing else; the sentences around it stay as they were.
+    @Test func aRemarkInOtherTypographyOnALineOfItsOwnIsLeftOut() {
+        let baseline = processor.process(DraftText(title: "", summary: grounded.joined(separator: "\n")), transcriptLines: pottery)
+        #expect(baseline.summaryStatements == grounded)
+        let codes = Set(ReasonCode.allCases.map(\.rawValue))
+        let remarks = ["- The beginning of the conversation is missing.", "\u{2022} Some speech cannot be transcribed.",
+                       "**Part of the recording was inaudible.**", "\"The last line could not be transcribed.\""]
+        for remark in remarks {
+            for lines in [grounded + [remark], [remark] + grounded] {
+                let output = processor.process(DraftText(title: "", summary: lines.joined(separator: "\n")), transcriptLines: pottery)
+                #expect(output.summaryStatements == baseline.summaryStatements, "\(remark)")
+                #expect(output.summary == baseline.summary, "\(remark)")
+                #expect(output.uncertainStatements == baseline.uncertainStatements, "\(remark)")
+                #expect(output.reports.filter { $0.reason == code && $0.verdict == .filler && !$0.isKeyPoint }.count == 1, "\(remark)")
+                #expect(output.corrections == baseline.corrections, "\(remark)")
+                #expect(output.reports.allSatisfy { codes.contains($0.reason) }, "\(remark)")
+                #expect(Set(output.reasonCounts.keys).isSubset(of: codes), "\(remark)")
+            }
+        }
+    }
+
+    /// The same typography around a fact, a question, a word outside the slots or a quote inside a
+    /// sentence makes no remark of it; and with a list marker, speakers talking about a recording
+    /// still keep a shape that names it.
+    @Test func typographyAroundWhatIsNoRemarkChangesNothing() {
+        let lecture = ["is anyone recording this lecture", "I can't hear the speaker at all"]
+        let cases: [(String, [String])] = [
+            ("- They missed the start of the speech.", ["we only got there after the talk was well underway", "the traffic on the bridge was awful"]),
+            ("\u{2022} Is the beginning of the conversation missing?", pottery),
+            ("- The kiln room is locked on weekends.", pottery),
+            ("\"The beginning of Maya's conversation is missing.\"", pottery),
+            ("Ben says that \"some speech could not be transcribed.\"", pottery),
+            ("- Part of the recording was inaudible.", lecture),
+            ("\"Part of the recording was cut-off.\"", lecture),
+        ]
+        for (text, lines) in cases {
+            #expect(!isComment(text, lines), "\(text)")
+            for draft in [DraftText(title: "", summary: text), DraftText(title: "", summary: "", keyPoints: [text])] {
+                let output = processor.process(draft, transcriptLines: lines)
+                #expect(!output.reports.contains { $0.reason == code }, "\(text)")
+            }
+        }
+        // Without the recording talk, the last two are remarks.
+        #expect(isComment("- Part of the recording was inaudible."))
+        #expect(isComment("\"Part of the recording was cut-off.\""))
     }
 
     /// A shape and a fact in one sentence: not a remark, and nothing is cut from it.

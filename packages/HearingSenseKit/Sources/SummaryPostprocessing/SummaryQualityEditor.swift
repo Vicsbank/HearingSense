@@ -233,19 +233,18 @@ public enum SummaryQualityEditor {
     /// shows. (The app's own caveats, `ConversationRecapEngine.caveats`, say that the beginning is
     /// missing when listening began during the conversation, and how much speech could not be
     /// transcribed when that reaches the policy's notice threshold; otherwise nothing is shown.)
-    /// Matched as a whole: lowercased, without its final "." or "!", spaces collapsed, after at most
-    /// one frame ("The transcript shows that …", `commentaryFrame`), it is one of `commentaryShapes`,
-    /// or two or three of them joined by ", and", " and" or ";". Every slot is a closed list: one
-    /// other word (a name, a person, a possessive, a plan, a fact), a question, a reworded remark, and
-    /// it is not one. A remark left in is accepted; a fact left out is not.
+    /// Matched as a whole, in its `commentaryForm` (lowercased, and only the typography taken off: a
+    /// list marker, "*", the quotes or brackets around it, a final "." "!" or "…"; never a "?"):
+    /// after at most one frame ("The transcript shows that …", `commentaryFrame`), it is one of
+    /// `commentaryShapes`, or two or three of them joined by ", and", " and" or ";". Every slot is a
+    /// closed list: one other word (a name, a person, a possessive, a plan, a fact), a question, a
+    /// reworded remark, and it is not one. A remark left in is accepted; a fact left out is not.
     /// Not when a shape names the recording, the transcript, the audio or the conversation and one
     /// utterance of `spokenLines` has a word of `talkedAbout` for it ("'s" taken off): the speakers
     /// were talking about a recording, a video, a call, a chat … The speech, words and lines have no
     /// such exemption. `spokenLines` is evaluated only when the statement has the shapes.
     public static func isTranscriptCommentary(_ statement: String, spokenLines: @autoclosure () -> [String]) -> Bool {
-        var text = statement.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        while let last = text.last, ".!\u{2026} ".contains(last) { text.removeLast() }
+        let text = commentaryForm(of: statement)
         guard text.range(of: commentaryPattern, options: .regularExpression) != nil else { return false }
         let frame = text.range(of: "^" + commentaryFrame, options: .regularExpression)
         let shapes = SummaryText.words(in: String(text[(frame?.upperBound ?? text.startIndex)...]))
@@ -255,6 +254,27 @@ public enum SummaryQualityEditor {
             SummaryText.words(in: line).contains { triggers.contains($0.hasSuffix("'s") ? String($0.dropLast(2)) : $0) }
         }
     }
+
+    /// The statement as the shapes are matched, with only its typography changed (Window 10: as a
+    /// model writes a list, or quotes a remark): lowercased; the apostrophes U+2019, U+2018 and U+02BC
+    /// read as "'"; every "*" taken out ("**…**", a "* " list marker); spaces collapsed; at the front
+    /// one `listMarker`, then opening quotes and brackets; at the end closing quotes and brackets with
+    /// the final ".", "!" or "…". Never a "?", so a question stays one, and nothing inside the
+    /// statement, so the rest must still be one complete shape (a quote after "Ben says that", or
+    /// "… is missing (for Ben).", stays what it is).
+    private static func commentaryForm(of statement: String) -> String {
+        var text = statement.lowercased()
+        for apostrophe in ["\u{2019}", "\u{2018}", "\u{02BC}"] { text = text.replacingOccurrences(of: apostrophe, with: "'") }
+        text = text.replacingOccurrences(of: "*", with: "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if let marker = text.range(of: listMarker, options: .regularExpression) { text.removeSubrange(marker) }
+        while let first = text.first, " \"'\u{201C}([".contains(first) { text.removeFirst() }
+        while let last = text.last, " \"'\u{201D})].!\u{2026}".contains(last) { text.removeLast() }
+        return text
+    }
+
+    /// One list marker and its space: "- ", "• ", "– ", "— ", or one or two digits with "." or ")"
+    /// ("1. ", "2) "). Without the space it is no marker ("-12 seconds …").
+    private static let listMarker = "^(?:[-\u{2022}\u{2013}\u{2014}]|[0-9]{1,2}[.)]) "
 
     /// Per noun of a shape, the words of an utterance that show the speakers were talking about it.
     private static let talkedAbout: [String: Set<String>] = {
@@ -270,19 +290,28 @@ public enum SummaryQualityEditor {
     }()
     /// At most one, in front of the shapes.
     private static let commentaryFrame = #"the (?:transcript|recording) (?:mentions|notes|says|indicates|shows) that "#
-    private static let notMadeOut = #"(?:could not be|couldn't be|was not|were not|wasn't|weren't)"#
+    /// Every apostrophe is "'" by then (`commentaryForm`). Only before "transcribed": the present
+    /// "cannot be" / "can't be" is a remark there ("Some speech cannot be transcribed."), but before
+    /// "heard" or "understood" it says what someone can hear or follow now, a fact ("Some words can't
+    /// be heard."), so shape U takes only the past there (`notMadeOutPast`).
+    private static let notMadeOut = #"(?:\#(notMadeOutPast)|cannot be|can't be)"#
+    /// "Could not be", "was not" …: the past only.
+    private static let notMadeOutPast = #"(?:could not be|couldn't be|was not|were not|wasn't|weren't)"#
     private static let seconds =
         #"(?:about )?(?:\d{1,3}|a few|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"#
         + #"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty) seconds? of"#
     /// The fixed shapes, each a sequence of closed slots.
     private static let commentaryShapes: [String] = [
-        // A part of the conversation or the recording missing: "The beginning of the conversation is missing."
+        // A part of the conversation or the recording missing: "The beginning of the conversation is missing.",
+        // "… was cut off." or "… was cut-off."
         #"(?:(?:the )?(?:beginning|start|first part|end|ending|last part|rest|middle)|part|parts|a part|some) of (?:the|this) "#
-            + #"(?:conversation|transcript|recording|audio) (?:is|was|are|were) (?:missing|cut off|not included)"#,
+            + #"(?:conversation|transcript|recording|audio) (?:is|was|are|were) (?:missing|cut[ -]off|not included)"#,
         // Speech that could not be made out: "Some speech could not be transcribed.", "Part of the recording was inaudible."
         // The speech or words only after "some" or a length ("part of the speech" is mostly a toast or a talk).
+        // "Cannot be" / "can't be" only before "transcribed" ("Some words can't be heard." is a fact).
         #"(?:(?:some|\#(seconds)) (?:speech|words|audio|conversation|recording)|(?:part of the|parts of the|some of the) "#
-            + #"(?:audio|conversation|recording)) (?:\#(notMadeOut) (?:transcribed|heard|understood)|(?:was|were) (?:inaudible|unintelligible|garbled))"#,
+            + #"(?:audio|conversation|recording)) (?:\#(notMadeOut) transcribed|\#(notMadeOutPast) (?:heard|understood)|"#
+            + #"(?:was|were) (?:inaudible|unintelligible|garbled))"#,
         // The last line unclear and not transcribed: "The last line is unclear and could not be transcribed."
         // ("The last sentence is unclear." alone is not one: a line of a contract may be unclear.)
         #"the (?:last|final|first) (?:line|sentence|part) (?:is|was|contains|has) unclear "#
