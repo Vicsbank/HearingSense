@@ -1,11 +1,12 @@
 import ConversationUnderstanding
 import Foundation
+import SummaryPostprocessing
 import SwiftData
 
 /// One saved summary (Window 6). SwiftData model behind `ConversationRecord`.
 ///
-/// Only what the user asked to keep: the summary, its key points and its dates. No audio, no
-/// transcript.
+/// Only what the user asked to keep: the summary, its key points and its dates. No transcript.
+/// The audio the summary was written from is a file beside this store (`SummaryAudioArchive`).
 @Model
 final class StoredConversation {
     @Attribute(.unique) var id: UUID
@@ -24,6 +25,9 @@ final class StoredConversation {
     var engineLabel: String?
     /// Window 9: why the preferred engine was not used (a code), if it was not.
     var fallbackReason: String?
+    /// Speaker-diarization feature: `ConversationRecord.speakerStatements` as JSON; nil for older
+    /// records and when nothing was attributed.
+    var speakerStatementsData: Data?
     /// Folded text of the record, so that a search does not have to rebuild it.
     var searchText: String
 
@@ -42,6 +46,7 @@ final class StoredConversation {
         isSummary = record.isSummary
         engineLabel = record.engineLabel
         fallbackReason = record.fallbackReason
+        speakerStatementsData = Self.encoded(record.speakerStatements)
         searchText = record.searchText
     }
 
@@ -58,6 +63,7 @@ final class StoredConversation {
         isSummary = record.isSummary
         engineLabel = record.engineLabel
         fallbackReason = record.fallbackReason
+        speakerStatementsData = Self.encoded(record.speakerStatements)
         searchText = record.searchText
     }
 
@@ -67,7 +73,13 @@ final class StoredConversation {
                                         isUserEdited: isUserEdited, coveredFrom: coveredFrom, coveredTo: coveredTo, isSummary: isSummary)
         record.engineLabel = engineLabel
         record.fallbackReason = fallbackReason
+        record.speakerStatements = speakerStatementsData.flatMap { try? JSONDecoder().decode([AttributedStatement].self, from: $0) }
         return record
+    }
+
+    private static func encoded(_ statements: [AttributedStatement]?) -> Data? {
+        guard let statements, !statements.isEmpty else { return nil }
+        return try? JSONEncoder().encode(statements)
     }
 }
 

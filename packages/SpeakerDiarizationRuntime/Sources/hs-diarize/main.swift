@@ -1,0 +1,93 @@
+import AVFAudio
+import Foundation
+import SpeakerDiarization
+import SpeakerDiarizationRuntime
+
+// hs-diarize: runs the app's diarizer on an audio file on the Mac and prints who spoke when.
+// Forward-only inference. Usage:
+//   swift run -c release hs-diarize <audio file> [--models <folder>] [--reference <turns.json>] [--step 0.2] [--threshold 0.6] [--json]
+// `--reference`: a JSON array of {"speaker": 1, "start": 0.0, "end": 2.5}; the diarization error
+// rate against it is printed (no collar, overlapping talk scored).
+
+@MainActor func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+@MainActor func option(_ name: String) -> String? {
+    guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
+    let value = arguments[index + 1]
+    arguments.removeSubrange(index ... index + 1)
+    return value
+}
+let modelsPath = option("--models")
+let referencePath = option("--reference")
+let step = option("--step").flatMap(Double.init)
+let threshold = option("--threshold").flatMap(Double.init)
+let maximumSpeakers = option("--max-speakers").flatMap(Int.init)
+let minimumSegment = option("--min-segment").flatMap(Double.init)
+let warmStartFa = option("--fa").flatMap(Double.init)
+let warmStartFb = option("--fb").flatMap(Double.init)
+let asJSON = arguments.contains("--json")
+arguments.removeAll { $0 == "--json" }
+guard let audioPath = arguments.first else { fail("usage: hs-diarize <audio file> [--models <folder>] [--reference <turns.json>] [--step 0.2] [--threshold 0.6] [--json]") }
+
+let repositoryModels = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+    .appendingPathComponent("apps/ios/HearingSense/Resources/SpeakerDiarizationModels.bundle")
+let models = modelsPath.map { URL(fileURLWithPath: $0) } ?? repositoryModels
+guard FluidAudioDiarizer.hasModels(in: models) else { fail("Models not found in \(models.path). Run tools/prepare_diarization_models.py.") }
+
+let file = try AVAudioFile(forReading: URL(fileURLWithPath: audioPath))
+guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else { fail("Cannot read the file.") }
+try file.read(into: buffer)
+guard let channels = buffer.floatChannelData else { fail("Unsupported sample format.") }
+let mono = (0 ..< Int(buffer.frameLength)).map { Int16(max(-32768, min(32767, (channels[0][$0] * 32767).rounded()))) }
+let samples = try AudioResampler.resampled(mono, from: file.processingFormat.sampleRate, to: SpeakerDiarizationAudio.sampleRate)
+let audioSeconds = Double(samples.count) / SpeakerDiarizationAudio.sampleRate
+
+var configuration = FluidAudioDiarizer.Configuration()
+if let step { configuration.stepRatio = step }
+if let threshold { configuration.clusteringThreshold = threshold }
+configuration.maximumSpeakers = maximumSpeakers
+configuration.minimumSegmentSeconds = minimumSegment
+configuration.warmStartFa = warmStartFa
+configuration.warmStartFb = warmStartFb
+let diarizer = FluidAudioDiarizer(modelsDirectory: models, configuration: configuration)
+let loadBegan = Date()
+try await diarizer.prepare()
+let loadSeconds = Date().timeIntervalSince(loadBegan)
+let began = Date()
+let turns = try await diarizer.diarize(samples)
+let seconds = Date().timeIntervalSince(began)
+
+var report: [String: Any] = [
+    "audio_seconds": audioSeconds, "load_seconds": loadSeconds, "diarization_seconds": seconds,
+    "speakers": SpeakerTurns.speakers(in: turns).count, "overlap_seconds": SpeakerTurns.overlapSeconds(turns),
+    "turns": turns.map { ["speaker": $0.speaker, "start": $0.start, "end": $0.end] },
+]
+if let referencePath {
+    let reference = try JSONDecoder().decode([SpeakerTurn].self, from: Data(contentsOf: URL(fileURLWithPath: referencePath)))
+    let score = DiarizationScore.score(hypothesis: turns, reference: reference)
+    report["der"] = score.errorRate
+    report["missed_seconds"] = score.missed
+    report["false_alarm_seconds"] = score.falseAlarm
+    report["confusion_seconds"] = score.confusion
+    report["reference_speech_seconds"] = score.referenceSpeech
+    report["reference_overlap_seconds"] = SpeakerTurns.overlapSeconds(reference)
+    report["reference_speakers"] = SpeakerTurns.speakers(in: reference).count
+}
+if asJSON {
+    print(String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]), as: UTF8.self))
+} else {
+    for turn in turns { print(String(format: "%7.2f – %7.2f  Speaker %d", turn.start, turn.end, turn.speaker)) }
+    print(String(format: "audio %.1f s, load %.2f s, diarization %.2f s (%.0fx real time), %d speaker(s), %.1f s overlapping",
+                 audioSeconds, loadSeconds, seconds, audioSeconds / max(seconds, 0.001), SpeakerTurns.speakers(in: turns).count,
+                 SpeakerTurns.overlapSeconds(turns)))
+    if let der = report["der"] as? Double {
+        print(String(format: "DER %.1f%% (missed %.1f s, false alarm %.1f s, confusion %.1f s of %.1f s reference speech)", der * 100,
+                     report["missed_seconds"] as! Double, report["false_alarm_seconds"] as! Double, report["confusion_seconds"] as! Double,
+                     report["reference_speech_seconds"] as! Double))
+    }
+}

@@ -1,0 +1,111 @@
+import AVFAudio
+import Foundation
+
+/// Who said each utterance of an excerpt, worked out from its audio.
+public struct SpeakerLabels: Sendable, Equatable {
+    /// One per utterance, in the order given.
+    public var assignments: [SpeakerAssignment]
+    /// Who spoke when, in seconds since the reference date (wall clock), so that a later analysis
+    /// of the same conversation can keep the numbers (`SpeakerContinuity`).
+    public var turns: [SpeakerTurn]
+    public var audioSeconds: TimeInterval
+    /// Wall time the analysis took (resampling and the diarizer).
+    public var processingSeconds: TimeInterval
+
+    public init(assignments: [SpeakerAssignment], turns: [SpeakerTurn], audioSeconds: TimeInterval, processingSeconds: TimeInterval) {
+        self.assignments = assignments
+        self.turns = turns
+        self.audioSeconds = audioSeconds
+        self.processingSeconds = processingSeconds
+    }
+
+    public var speakers: [Int?] { assignments.map(\.speaker) }
+    public var speakerCount: Int { SpeakerTurns.speakers(in: turns).count }
+    public var assignedCount: Int { assignments.count(where: { $0.outcome == .assigned }) }
+
+    /// Counts and timings only: safe to log (no audio, no text).
+    public var diagnosticSummary: String {
+        let mixed = assignments.count(where: { $0.outcome == .mixedSpeakers })
+        let silent = assignments.count(where: { $0.outcome == .noSpeakerHeard })
+        return "\(speakerCount) speaker(s), \(turns.count) turn(s), \(assignedCount) of \(assignments.count) utterance(s) assigned"
+            + " (\(mixed) mixed, \(silent) without a speaker), "
+            + "\(Self.format(SpeakerTurns.overlapSeconds(turns))) s of overlapping talk, audio \(Self.format(audioSeconds)) s, "
+            + "analysis \(Self.format(processingSeconds)) s"
+    }
+
+    private static func format(_ seconds: TimeInterval) -> String { String(format: "%.1f", seconds) }
+}
+
+/// The step between "the user asked for a summary" and the recap: diarize the excerpt's audio and
+/// give each utterance its speaker.
+public enum SpeakerLabeler {
+    public enum Failure: Error, Equatable {
+        /// Too little audio of the excerpt is still in memory.
+        case audioTooShort
+        case conversionFailed
+    }
+
+    /// Less audio than this is not analysed.
+    public static let minimumAudioSeconds: TimeInterval = 3
+
+    /// - Parameters:
+    ///   - utterances: wall-clock start and end of each utterance of the excerpt.
+    ///   - clip: the buffered audio of that stretch (`ConversationAudioBuffer.clip`).
+    ///   - earlier: turns of an earlier analysis of this conversation (seconds since the reference
+    ///     date); their speaker numbers are kept where the audio overlaps.
+    public static func label(utterances: [(start: Date, end: Date)], clip: ConversationAudioBuffer.Clip,
+                             diarizer: any SpeakerDiarizing, earlier: [SpeakerTurn] = [],
+                             policy: SpeakerAlignmentPolicy = .standard) async throws -> SpeakerLabels
+    {
+        guard clip.duration >= minimumAudioSeconds else { throw Failure.audioTooShort }
+        let began = ContinuousClock.now
+        let samples = try AudioResampler.resampled(clip.samples, from: clip.sampleRate, to: SpeakerDiarizationAudio.sampleRate)
+        try Task.checkCancellation()
+        let relative = try await diarizer.diarize(samples)
+        let offset = clip.start.timeIntervalSinceReferenceDate
+        var turns = relative.map { SpeakerTurn(speaker: $0.speaker, start: $0.start + offset, end: $0.end + offset) }
+        turns = SpeakerContinuity.renumbered(turns, matching: earlier)
+        let spans = utterances.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) }
+        let assignments = SpeakerAligner.assign(utterances: spans, turns: turns, policy: policy)
+        let elapsed = began.duration(to: .now)
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds)
+    }
+}
+
+/// Sample-rate conversion of a whole clip (off the audio thread).
+public enum AudioResampler {
+    /// 16-bit mono at `rate` to Float32 mono (-1 … 1) at `target`.
+    public static func resampled(_ samples: [Int16], from rate: Double, to target: Double) throws -> [Float] {
+        guard !samples.isEmpty, rate > 0, target > 0 else { return [] }
+        if rate == target { return samples.map { Float($0) / 32768 } }
+        guard let source = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: rate, channels: 1, interleaved: false),
+              let destination = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: target, channels: 1, interleaved: false),
+              let converter = AVAudioConverter(from: source, to: destination),
+              let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: AVAudioFrameCount(samples.count))
+        else { throw SpeakerLabeler.Failure.conversionFailed }
+        input.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { input.int16ChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+        let capacity = AVAudioFrameCount((Double(samples.count) * target / rate).rounded(.up)) + 1024
+        guard let output = AVAudioPCMBuffer(pcmFormat: destination, frameCapacity: capacity) else {
+            throw SpeakerLabeler.Failure.conversionFailed
+        }
+        // The input block is called synchronously inside `convert`; the flag is only touched there.
+        nonisolated(unsafe) var isConsumed = false
+        nonisolated(unsafe) let whole = input
+        var problem: NSError?
+        let status = converter.convert(to: output, error: &problem) { _, inputStatus in
+            if isConsumed {
+                inputStatus.pointee = .endOfStream
+                return nil
+            }
+            isConsumed = true
+            inputStatus.pointee = .haveData
+            return whole
+        }
+        guard status != .error, problem == nil, let channel = output.floatChannelData else {
+            throw SpeakerLabeler.Failure.conversionFailed
+        }
+        return Array(UnsafeBufferPointer(start: channel[0], count: Int(output.frameLength)))
+    }
+}

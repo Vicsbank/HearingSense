@@ -248,10 +248,25 @@ public struct SummaryPostprocessor: Sendable {
         // Previously saved text is not exempt from the hard consecutive-copy limit. Keep an
         // unresolved earlier claim pending rather than silently lose its facts; the caller must
         // restate it or reject this output via exceedsPrivacyLimits.
+        let reportsBeforePrivacy = pass.reports.count
         mergedSummary = mergedSummary.map { pass.privacyCheckedEarlier($0, isKeyPoint: false, draftNames: names) }
         mergedPoints = mergedPoints.map { pass.privacyCheckedEarlier($0, isKeyPoint: true, draftNames: names) }
         for statement in mergedSummary + mergedPoints { pass.countVerbatim(statement) }
         var output = pass.output(summary: mergedSummary + newSummary, keyPoints: mergedPoints + newPoints)
+        // Bookkeeping for `SpeakerEvidenceAttribution` (no check reads it): the earlier statements
+        // that stand as they were saved. A marked, replaced or restated one has another text (a
+        // replacement or a restatement is a statement the checks kept); one held as a copy was
+        // reported just above; a historical one is never current.
+        let heldKeys = Set(pass.reports[reportsBeforePrivacy...].filter { $0.verdict == .copied }
+            .map { StatementKey(text: $0.text, isKeyPoint: $0.isKeyPoint) })
+        let keptKeys = Set(pass.keptEvidence.map(\.key))
+        for (statements, saved, isKeyPoint) in [(mergedSummary, earlierSummary, false), (mergedPoints, earlierPoints, true)] {
+            for statement in statements where saved.contains(statement) && !SummaryText.isSuperseded(statement) {
+                let key = StatementKey(text: statement, isKeyPoint: isKeyPoint)
+                guard !heldKeys.contains(key), !keptKeys.contains(key), !output.unchangedEarlier.contains(key) else { continue }
+                output.unchangedEarlier.append(key)
+            }
+        }
         output.reports += extraReports
         output.corrections += extraCorrections
         for statement in extraUncertain where (output.summaryStatements + output.keyPoints).contains(statement)
@@ -391,6 +406,8 @@ struct Pass {
     var duplicates = 0
     var fillers = 0
     var verbatimCounts: [String: VerbatimCount] = [:]
+    /// Bookkeeping for `SpeakerEvidenceAttribution` (no check reads it): each statement kept, in order.
+    var keptEvidence: [KeptStatementEvidence] = []
 
     init(configuration: PostprocessingConfiguration, normalizer: EnglishNormalizer, grounder: ClaimGrounder, spokenLines: [String],
          restatements: [String: String], evidenceMap: [Int?], speakers: SpeakerAttributionGuard? = nil,
@@ -451,6 +468,7 @@ struct Pass {
                 if historical || check.verdict == .uncertain { appendUncertain(candidate) }
                 reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated,
                                                reason: reason, evidenceLines: historical ? [] : mapped(check.evidenceLines)))
+                noteKept(candidate, isKeyPoint: isKeyPoint, grounding: historical ? nil : check)
                 return candidate
             }
         }
@@ -580,7 +598,7 @@ struct Pass {
                ledger.mayKeep(text, maximum: configuration.maximumKeptCopies), grounding.verdict != .unsupported
             {
                 if ledger.record(text) { corrections.append(ReasonCode.keptShortCopy.rawValue) }
-                keep(text, isKeyPoint: isKeyPoint, isCopy: true, signature: signature, isStrong: true)
+                keep(text, isKeyPoint: isKeyPoint, isCopy: true, signature: signature, isStrong: true, grounding: grounding)
                 if grounding.verdict == .uncertain { appendUncertain(text) }
                 reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .keptShortCopy, reason: .keptShortCopy,
                                                evidenceLines: evidence))
@@ -606,7 +624,7 @@ struct Pass {
                     corrections.append(reason.rawValue)
                     corrections += restatement.codes.map(\.rawValue)
                     keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: SummaryQualityEditor.signature(of: restatedText),
-                         isStrong: check.verdict == .supported)
+                         isStrong: check.verdict == .supported, grounding: check)
                     if check.verdict == .uncertain { appendUncertain(candidate) }
                     reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated, reason: reason,
                                                    evidenceLines: mapped(check.evidenceLines)))
@@ -624,11 +642,11 @@ struct Pass {
         case .unsupported:
             remove(text, isKeyPoint: isKeyPoint, reason: grounding.reason, evidence: evidence)
         case .uncertain:
-            keep(text, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: false)
+            keep(text, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: false, grounding: grounding)
             appendUncertain(text)
             reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .uncertain, reason: grounding.reason, evidenceLines: evidence))
         case .supported:
-            keep(text, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: true)
+            keep(text, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: true, grounding: grounding)
             reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .supported, reason: grounding.reason, evidenceLines: evidence))
         }
     }
@@ -681,7 +699,8 @@ struct Pass {
                     restated += 1
                     corrections.append(ReasonCode.restatedSpeaker.rawValue)
                     corrections += restatement.codes.map(\.rawValue)
-                    keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: check.verdict == .supported)
+                    keep(candidate, isKeyPoint: isKeyPoint, isCopy: false, signature: signature, isStrong: check.verdict == .supported,
+                         grounding: check)
                     if check.verdict == .uncertain { appendUncertain(candidate) }
                     reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated, reason: .restatedSpeaker,
                                                    evidenceLines: evidence))
@@ -711,7 +730,11 @@ struct Pass {
         return nil
     }
 
-    private mutating func keep(_ text: String, isKeyPoint: Bool, isCopy: Bool, signature: SummaryQualityEditor.Signature, isStrong: Bool) {
+    /// - Parameter grounding: the grounding of `text` itself (of the restatement, for a restatement);
+    ///   bookkeeping only (`noteKept`).
+    private mutating func keep(_ text: String, isKeyPoint: Bool, isCopy: Bool, signature: SummaryQualityEditor.Signature, isStrong: Bool,
+                               grounding: GroundingResult)
+    {
         if isKeyPoint {
             keptKeyPoints.append(text)
             lastKeyPointIsCopy = isCopy
@@ -721,6 +744,32 @@ struct Pass {
         }
         covers.append(Cover(signature: signature, isStrong: isStrong, isKeyPoint: isKeyPoint))
         countVerbatim(text)
+        noteKept(text, isKeyPoint: isKeyPoint, grounding: grounding)
+    }
+
+    /// Bookkeeping for `SpeakerEvidenceAttribution` (no check reads it): `text` was kept on
+    /// `grounding` (nil: on none of its own, as a restated historical statement). Its utterances are
+    /// noted only when that grounding found it supported.
+    private mutating func noteKept(_ text: String, isKeyPoint: Bool, grounding: GroundingResult?) {
+        var spoken: [Int]?
+        if let grounding, grounding.verdict == .supported { spoken = spokenEvidence(grounding.evidenceLines) }
+        keptEvidence.append(KeptStatementEvidence(key: StatementKey(text: text, isKeyPoint: isKeyPoint), spokenEvidence: spoken))
+    }
+
+    /// `lines` (grounder line indices) as the indices reported to the caller, ascending, as `mapped`
+    /// gives them; nil when there is none, or when one of them is no utterance: the missing-speech
+    /// marker, or a statement of the earlier recap (which `mapped` leaves out without a trace).
+    private func spokenEvidence(_ lines: [Int]) -> [Int]? {
+        guard !lines.isEmpty else { return nil }
+        let analyzed = grounder.transcript.lines
+        var result: [Int] = []
+        for line in lines {
+            guard line >= 0, line < evidenceMap.count, line < analyzed.count, !analyzed[line].isMissingSpeechMarker,
+                  let index = evidenceMap[line]
+            else { return nil }
+            if !result.contains(index) { result.append(index) }
+        }
+        return result.sorted()
     }
 
     private mutating func remove(_ text: String, isKeyPoint: Bool, reason: ReasonCode, evidence: [Int]) {
@@ -755,6 +804,7 @@ struct Pass {
         output.verbatimShare = output.recomputedVerbatimShare()
         output.sourceLongRuns = longRuns
         output.hasOverlongSourceRun = filter.hasOverlongSourceRun(in: (summary + keyPoints).joined(separator: "\n"), runs: longRuns)
+        output.keptEvidence = keptEvidence
         return output
     }
 }

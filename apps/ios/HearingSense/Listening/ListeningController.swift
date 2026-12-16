@@ -143,7 +143,8 @@ final class ListeningController {
         #if DEBUG
         // While model inference is prohibited the language model is not reachable at all.
         conversation = DeviceTestMode.configuration.prohibitsModelInference
-            ? ConversationIntelligenceController(summarizer: ProhibitedSummarizer()) : ConversationIntelligenceController()
+            ? ConversationIntelligenceController(summarizer: ProhibitedSummarizer(), analysesSpeakers: false)
+            : ConversationIntelligenceController()
         #else
         conversation = ConversationIntelligenceController()
         #endif
@@ -680,6 +681,8 @@ final class ListeningController {
     private func connect(_ capture: MicrophoneCapture) {
         capture.addConsumer(recognition.engine)
         capture.addConsumer(speech.engine.audioTap)
+        // Memory only, and only while speech is transcribed (the conversation controller switches it).
+        capture.addConsumer(conversation.summaryAudio.tap)
         capture.setTickHandler { [weak self] tick in
             guard let self else { return }
             Task { @MainActor in self.receive(tick) }

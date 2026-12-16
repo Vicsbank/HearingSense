@@ -1,8 +1,11 @@
 import Foundation
+import SummaryPostprocessing
 
 /// A summary the user asked for, as it is kept in the app's history (Window 6).
 ///
-/// It holds the summary and nothing else of the conversation: no audio and no transcript.
+/// It holds the summary and nothing else of the conversation: no transcript. The audio of the
+/// speech it was written from is kept beside it, in `SummaryAudioArchive`, under the record's id
+/// (speaker-diarization feature), and is deleted with it.
 public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
     public enum Status: String, Hashable, Sendable, Codable {
         /// The user is still following this conversation; the summary may be extended.
@@ -31,6 +34,10 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
     /// Window 9: why the preferred engine (Qwen) was not used for this summary — a code such as
     /// "qwen_model_not_installed" or "timeout"; nil when it was used.
     public var fallbackReason: String?
+    /// Speaker-diarization feature: statements of the summary with the speakers ("Speaker 1") who
+    /// said the lines that support them. nil or empty: not known (older records, no usable audio,
+    /// or nothing could be attributed with certainty).
+    public var speakerStatements: [AttributedStatement]?
 
     public init(id: UUID = UUID(), title: String, summary: String, keyPoints: [String] = [], caveats: [String] = [],
                 createdAt: Date, updatedAt: Date? = nil, status: Status = .completed, isUserEdited: Bool = false,
@@ -56,6 +63,7 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
                   isSummary: recap.isSummary)
         engineLabel = recap.engineLabel
         fallbackReason = recap.fallbackReason
+        speakerStatements = recap.speakerStatements.isEmpty ? nil : recap.speakerStatements
     }
 
     /// Takes over a newer recap of the same session. Once the user has edited the record, their
@@ -68,6 +76,7 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
             summary = recap.summary
             keyPoints = recap.keyPoints
             isSummary = recap.isSummary
+            speakerStatements = recap.speakerStatements.isEmpty ? nil : recap.speakerStatements
         }
         caveats = recap.caveats
         if let label = recap.engineLabel { engineLabel = label }
@@ -83,6 +92,12 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
         let newSummary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
         guard newTitle != self.title || newSummary != self.summary else { return }
         self.title = newTitle.isEmpty ? ConversationRecapEngine.untitled : newTitle
+        if newSummary != self.summary {
+            // The user's own wording was not checked against who said what: only attributions of
+            // key points (which cannot be edited) stay.
+            speakerStatements = speakerStatements?.filter(\.isKeyPoint)
+            if speakerStatements?.isEmpty == true { speakerStatements = nil }
+        }
         self.summary = newSummary
         isUserEdited = true
         updatedAt = date
@@ -92,6 +107,8 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
     public var fullText: String {
         var parts = [title, summary]
         if !keyPoints.isEmpty { parts.append(keyPoints.map { "• " + $0 }.joined(separator: "\n")) }
+        let said = SpeakerStatementText.lines(speakerStatements ?? [])
+        if !said.isEmpty { parts.append((["Who said what"] + said).joined(separator: "\n")) }
         if !caveats.isEmpty { parts.append(caveats.map { "Note: " + $0 }.joined(separator: "\n")) }
         return parts.filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
@@ -108,6 +125,38 @@ public struct ConversationRecord: Identifiable, Hashable, Sendable, Codable {
 
     static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+}
+
+/// How attributed statements are shown: "Speaker 1", "Speakers 1 and 2".
+public enum SpeakerStatementText {
+    public static func label(_ speakers: [Int]) -> String {
+        let numbers = speakers.sorted().map(String.init)
+        switch numbers.count {
+        case 0: return ""
+        case 1: return "Speaker " + numbers[0]
+        case 2: return "Speakers " + numbers[0] + " and " + numbers[1]
+        default: return "Speakers " + numbers.dropLast().joined(separator: ", ") + " and " + numbers[numbers.count - 1]
+        }
+    }
+
+    /// The statements grouped by who said them, in order of first appearance: summary statements
+    /// first; a key point only when no summary statement of the same speakers says the same text.
+    public static func groups(_ statements: [AttributedStatement]) -> [(label: String, statements: [String])] {
+        var order: [[Int]] = []
+        var grouped: [[Int]: [String]] = [:]
+        for statement in statements.filter({ !$0.isKeyPoint }) + statements.filter(\.isKeyPoint) where !statement.speakers.isEmpty {
+            let key = statement.speakers.sorted()
+            if grouped[key] == nil { order.append(key) }
+            if grouped[key]?.contains(statement.statement) != true { grouped[key, default: []].append(statement.statement) }
+        }
+        return order.sorted { $0.count != $1.count ? $0.count < $1.count : $0.lexicographicallyPrecedes($1) }
+            .map { (label($0), grouped[$0] ?? []) }
+    }
+
+    /// One line per statement: "Speaker 1: …".
+    public static func lines(_ statements: [AttributedStatement]) -> [String] {
+        groups(statements).flatMap { group in group.statements.map { group.label + ": " + $0 } }
     }
 }
 

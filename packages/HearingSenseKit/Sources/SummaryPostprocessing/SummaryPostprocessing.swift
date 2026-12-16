@@ -265,6 +265,17 @@ public struct PostprocessingOutput: Hashable, Sendable {
     /// Speech-derived runs in memory only, for rechecking joins after verifier deletions.
     var sourceLongRuns: Set<[String]> = []
 
+    /// Bookkeeping for `SpeakerEvidenceAttribution`, in memory only; no check, count or correction
+    /// reads it. One entry per statement the checks kept (`merge`: the addition's, and earlier
+    /// statements restated for the copy limit), in the order kept, with the utterances that support
+    /// it. An entry stays when a verifier or the copy rule later takes its statement out
+    /// (`applying`): only statements still in `summaryStatements` / `keyPoints` are attributed.
+    var keptEvidence: [KeptStatementEvidence] = []
+    /// `merge` only, bookkeeping as `keptEvidence`: the earlier statements that stand in the merged
+    /// recap exactly as they were saved (not marked as superseded, replaced, restated or held as a
+    /// copy, and not repeated word for word by a kept statement of the addition in the same list).
+    var unchangedEarlier: [StatementKey] = []
+
     public init() {}
 
     /// More of the text repeats the transcript than a summary may: not to be shown or saved as one.

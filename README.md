@@ -4,7 +4,9 @@ This repository contains two parts:
 
 1. **Hearing Sense iOS 2.0 — Intelligent Environmental Awareness** (active): a native SwiftUI iPhone
    app that keeps people wearing noise-cancelling headphones aware of their surroundings. Everything
-   runs on the iPhone; no audio is stored or uploaded. It is an awareness aid, not a safety or
+   runs on the iPhone; nothing is uploaded, and no audio is stored except the recording of a
+   conversation the user asked to have summarized (branch `feature/speaker-diarization`, see
+   [`docs/SPEAKER_DIARIZATION.md`](docs/SPEAKER_DIARIZATION.md)). It is an awareness aid, not a safety or
    emergency system.
 2. **Music emotion & genre recognition research** (preserved): the original science-fair system and
    the macOS evaluation/Core ML work, described in the second half of this file and audited in

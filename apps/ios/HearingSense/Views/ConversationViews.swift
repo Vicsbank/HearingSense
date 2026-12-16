@@ -1,3 +1,4 @@
+import SpeakerDiarization
 import ConversationUnderstanding
 import SwiftUI
 
@@ -465,6 +466,12 @@ struct ConversationRecordView: View {
                     } else {
                         SummarySections(title: record.title, summary: record.summary,
                                         keyPoints: record.keyPoints, caveats: record.caveats, savedAt: record.updatedAt)
+                        SpeakerStatementsSection(statements: record.speakerStatements ?? [])
+                        // Read again when a recording was written or deleted.
+                        let _ = conversation.audioRevision
+                        if let manifest = conversation.summaryAudio.manifest(for: id), !manifest.parts.isEmpty {
+                            SummaryAudioSection(manifest: manifest, files: conversation.summaryAudio.files(for: id))
+                        }
                         if conversation.currentRecordID == id {
                             Section {
                                 if conversation.isSummaryWorking {
@@ -573,7 +580,7 @@ struct ConversationPrivacyView: View {
             } header: {
                 Text("Temporary")
             } footer: {
-                Text("Needed for a summary you ask for. While “Transcribe nearby speech” is on, transcribed sentences stay in memory for two minutes and are then deleted. They are never written to storage, and they are deleted at once when you switch transcription off, stop listening or stop following a conversation. Nothing is summarized unless you press Summarize.")
+                Text("Needed for a summary you ask for. While “Transcribe nearby speech” is on, transcribed sentences and the microphone audio of the same minutes stay in memory and are then deleted. They are never written to storage unless you ask for a summary of them, and they are deleted at once when you switch transcription off, stop listening or stop following a conversation. Nothing is summarized unless you press Summarize.")
                     .hsFooter()
             }
 
@@ -584,7 +591,7 @@ struct ConversationPrivacyView: View {
             } header: {
                 Text("Saved")
             } footer: {
-                Text("Only summaries you ask for are saved: the summary text and its dates, on this iPhone, excluded from backups. No audio and no transcript is saved.")
+                Text("Only summaries you ask for are saved: the summary text, its dates and the recording of the speech it was written from, on this iPhone, excluded from backups. The recording is used to tell the voices apart and is deleted with its summary. No transcript is saved, and audio that was not summarized is never saved.")
                     .hsFooter()
             }
 

@@ -37,6 +37,10 @@
 // - SemanticEvaluation + hs-semantic-eval (Window 6, macOS tool): labelled synthetic utterances
 //   (development and held-out), the comparison with keyword and embedding baselines, and
 //   synthetic conversations with the facts a recap must contain.
+// - SpeakerDiarization (speaker-diarization feature): the in-memory audio behind a requested
+//   summary, the joining of "who spoke when" with the transcribed utterances, and the store of the
+//   audio a saved summary was written from. The diarization models themselves live in the separate
+//   package SpeakerDiarizationRuntime (FluidAudio), like MLX lives in QwenRuntime.
 // - ModelDelivery (release preparation): the summary model's checkpoint is not in the app bundle;
 //   this downloads it in resumable pieces, checks every file's SHA-256 and installs it.
 //
@@ -68,6 +72,7 @@ let package = Package(
         .library(name: "SummaryPostprocessing", targets: ["SummaryPostprocessing"]),
         .library(name: "SemanticEvaluation", targets: ["SemanticEvaluation"]),
         .library(name: "ModelDelivery", targets: ["ModelDelivery"]),
+        .library(name: "SpeakerDiarization", targets: ["SpeakerDiarization"]),
         .executable(name: "hs-semantic-eval", targets: ["SemanticEvaluationTool"]),
     ],
     targets: [
@@ -104,6 +109,10 @@ let package = Package(
         // Release preparation: download, verification and installation of the summary model's
         // checkpoint at first launch. Foundation and CryptoKit only; knows nothing about MLX.
         .target(name: "ModelDelivery"),
+        // Speaker diarization for requested summaries: audio ring buffer, alignment with the
+        // utterances, archive of summarized audio. AVFAudio and Foundation only; no model here.
+        .target(name: "SpeakerDiarization", dependencies: ["HearingSenseAudio"]),
+        .testTarget(name: "SpeakerDiarizationTests", dependencies: ["SpeakerDiarization", "HearingSenseAudio"]),
         .testTarget(name: "ModelDeliveryTests", dependencies: ["ModelDelivery"]),
         .testTarget(name: "ConversationUnderstandingTests", dependencies: ["ConversationUnderstanding", "SemanticEvaluation"]),
         .testTarget(name: "SummaryPostprocessingTests", dependencies: ["SummaryPostprocessing"]),

@@ -76,6 +76,8 @@ struct HearingSenseApp: App {
                         if Window9SelfTest.isRequested {
                             await Window9SelfTest(controller: controller).run()
                         }
+                        // Speaker diarization on test recordings, microphone off; see DiarizationSelfTest.
+                        if DiarizationSelfTest.isRequested { await DiarizationSelfTest.run() }
                         if Window9StabilitySelfTest.requested { await Window9StabilitySelfTest.run(controller: controller) }
                         // Presentation check without a microphone; see LiveActivityController.
                         if let scene = LiveActivityController.requestedDemo, controller.session.isOn {

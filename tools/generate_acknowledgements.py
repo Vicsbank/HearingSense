@@ -38,12 +38,23 @@ COMPONENTS = [
     ("Swift ASN.1", ["LICENSE.txt", "NOTICE.txt"], ("checkouts", "swift-asn1")),
     ("EventSource", ["LICENSE.md"], ("checkouts", "EventSource")),
     ("yyjson", ["LICENSE"], ("checkouts", "yyjson")),
+    ("FluidAudio", ["LICENSE"], ("checkouts", "FluidAudio")),
+    # Clustering code FluidAudio's offline diarizer is built with.
+    ("fastcluster (in FluidAudio)", ["fastcluster-LICENSE.md"], ("checkouts", "FluidAudio/ThirdPartyLicenses")),
+    ("VBx (in FluidAudio)", ["vbx-LICENSE.md"], ("checkouts", "FluidAudio/ThirdPartyLicenses")),
 ]
 
 HEADER = """Hearing Sense uses the following open-source software. Their licences are reproduced below.
 
 The optional summary model, Qwen3.5-4B (Qwen team, Alibaba Cloud), is not part of the app; it is
 downloaded on request under the Apache License 2.0.
+
+The models that tell voices apart in a summarized recording are part of the app: the Core ML
+conversion by Fluid Inference (FluidInference/speaker-diarization-coreml) of pyannote's
+speaker-diarization-community-1 pipeline (pyannote segmentation, WeSpeaker speaker embedding,
+PLDA scoring from Brno University of Technology's VBx), licensed under the Creative Commons
+Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/). The models
+are used unchanged.
 """
 
 

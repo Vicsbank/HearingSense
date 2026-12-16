@@ -143,6 +143,10 @@ public struct ConversationRecap: Hashable, Sendable {
     /// Window 9: statements kept although the checks could not confirm them (and no model
     /// verification confirmed them either). A count, for diagnostics.
     public var unverifiedStatements = 0
+    /// Speaker-diarization feature: kept statements with the speakers who said the transcript
+    /// lines that support them (`SpeakerEvidenceAttribution`). Empty when the excerpt's utterances
+    /// carry no speakers or nothing could be attributed with certainty.
+    public var speakerStatements: [AttributedStatement] = []
 
     public init(title: String, summary: String, keyPoints: [String] = [], source: Source, caveats: [String] = [],
                 corrections: [String] = [], coveredFrom: Date? = nil, coveredTo: Date? = nil, utteranceCount: Int = 0,
@@ -538,14 +542,34 @@ public struct ConversationRecapEngine: Sendable {
     }
 
     /// `transcript(of:)` and the names it took out (lower-cased), for the speaker guard.
-    private func modelTranscript(of excerpt: ConversationExcerpt) -> (text: String, participants: Set<String>) {
+    ///
+    /// `speakers`: for each line of `text` (as `split(whereSeparator: \.isNewline)` gives them) the
+    /// speaker of its utterance, nil where none is known and for the missing-speech marker. The
+    /// model never sees them; they are only for `SpeakerEvidenceAttribution` after the checks.
+    /// Empty when the lines cannot be matched with certainty.
+    private func modelTranscript(of excerpt: ConversationExcerpt) -> (text: String, participants: Set<String>, speakers: [Int?]) {
         let input = Self.modelInput(excerpt.utterances.map(\.text))
-        var lines: [(Date, String)] = zip(excerpt.utterances, input.lines).map { pair in (pair.0.start, pair.1) }
-        lines += excerpt.missing.filter { $0.duration >= 3 }.map { ($0.start, "[some speech here could not be transcribed]") }
-        let text = lines.sorted { $0.0 < $1.0 }.map(\.1).joined(separator: "\n")
+        var lines: [(Date, String, Int?)] = zip(excerpt.utterances, input.lines).map { pair in (pair.0.start, pair.1, pair.0.speaker) }
+        lines += excerpt.missing.filter { $0.duration >= 3 }.map { ($0.start, "[some speech here could not be transcribed]", nil) }
+        let ordered = lines.sorted { $0.0 < $1.0 }
+        let text = ordered.map(\.1).joined(separator: "\n")
         let words = text.split(separator: " ", omittingEmptySubsequences: true)
         let bounded = words.count <= policy.maximumTranscriptWords ? text : words.suffix(policy.maximumTranscriptWords).joined(separator: " ")
-        return (bounded, input.participants)
+        return (bounded, input.participants, Self.lineSpeakers(ordered.map { ($0.1, $0.2) }, keptText: bounded))
+    }
+
+    /// The speaker of each line of `keptText`, which is `entries`' texts joined by line breaks or
+    /// the end of that (the word bound keeps the newest words). An entry's text may itself hold
+    /// several lines or none. Fail closed: an empty list when the line counts do not agree.
+    static func lineSpeakers(_ entries: [(text: String, speaker: Int?)], keptText: String) -> [Int?] {
+        guard entries.contains(where: { $0.speaker != nil }) else { return [] }
+        let all = entries.flatMap { entry in
+            Array(repeating: entry.speaker, count: entry.text.split(whereSeparator: \.isNewline).count)
+        }
+        let kept = keptText.split(whereSeparator: \.isNewline).count
+        let whole = entries.map(\.text).joined(separator: "\n").split(whereSeparator: \.isNewline).count
+        guard whole == all.count, kept <= all.count else { return [] }
+        return Array(all.suffix(kept))
     }
 
     /// Window 10: texts in reading order as the model and the checks read them: clock times
@@ -579,7 +603,7 @@ public struct ConversationRecapEngine: Sendable {
             let output = await postprocessed(draft, lines: text.split(whereSeparator: \.isNewline).map(String.init),
                                              participants: input.participants)
             if let recap = checked(output, draft: draft, excerpt: excerpt, caveats: caveats,
-                                   seconds: Date().timeIntervalSince(started), rejected: &rejected)
+                                   seconds: Date().timeIntervalSince(started), lineSpeakers: input.speakers, rejected: &rejected)
             {
                 return recap
             }
@@ -800,7 +824,7 @@ public struct ConversationRecapEngine: Sendable {
     }
 
     private func checked(_ output: PostprocessingOutput, draft: RecapDraft, excerpt: ConversationExcerpt, caveats: [String],
-                         seconds: TimeInterval, rejected: inout [String]) -> ConversationRecap?
+                         seconds: TimeInterval, lineSpeakers: [Int?], rejected: inout [String]) -> ConversationRecap?
     {
         guard !output.exceedsPrivacyLimits else {
             rejected = output.corrections + ["too_much_verbatim"]
@@ -818,12 +842,22 @@ public struct ConversationRecapEngine: Sendable {
         var summary = output.summary
         var keyPoints = output.keyPoints
         var corrections = output.corrections
+        // Who said the lines each kept statement rests on (speaker-diarization feature): from the
+        // grounding's evidence lines, after the checks; the model never saw a speaker.
+        var attributed = SpeakerEvidenceAttribution.attribute(output, lineSpeakers: lineSpeakers)
         if summary.isEmpty, !keyPoints.isEmpty,
            output.reports.allSatisfy({ $0.isKeyPoint || $0.verdict == .filler })
             || output.reports.contains(where: { !$0.isKeyPoint && $0.reason == ReasonCode.transcriptCommentary.rawValue })
         {
-            summary = Self.terminated(keyPoints.removeFirst())
+            let promoted = keyPoints.removeFirst()
+            summary = Self.terminated(promoted)
             if !summary.isEmpty { corrections.append(Self.keyPointPromotedCorrection) }
+            // The promoted key point's attribution moves with it; when the same text is still a
+            // key point as well, which one it belonged to cannot be told.
+            attributed = attributed.compactMap { entry in
+                guard entry.isKeyPoint, entry.statement == promoted else { return entry }
+                return keyPoints.contains(promoted) ? nil : AttributedStatement(statement: summary, isKeyPoint: false, speakers: entry.speakers)
+            }
         }
         guard !summary.isEmpty,
               judged <= 0 || Double(output.removedCount) / Double(judged) <= policy.maximumRemovedShare
@@ -839,6 +873,7 @@ public struct ConversationRecapEngine: Sendable {
         recap.engines = draft.engine.map { [$0] } ?? []
         recap.fallbackReason = draft.fallbackReason
         recap.unverifiedStatements = output.unverifiedStatements.count
+        recap.speakerStatements = attributed
         return recap
     }
 
@@ -941,6 +976,12 @@ public struct ConversationRecapEngine: Sendable {
             processor.merge(earlier: earlier, addition: added, newLines: newLines, earlierLines: earlierLines, restatements: restatements,
                             participants: participants)
         }
+        // Evidence lines of an update index the earlier lines, then the new ones. The earlier
+        // speech is held as text without its speakers: only new utterances have one here, and a
+        // statement that rests on an earlier line is not attributed anew.
+        let newSpeakers = newLines.contains(where: { $0.split(whereSeparator: \.isNewline).count != 1 })
+            || newLines.count != newUtterances.count ? [] : newUtterances.map(\.speaker)
+        let lineSpeakers: [Int?] = newSpeakers.isEmpty ? [] : Array(repeating: nil, count: earlierLines.count) + newSpeakers
         var rewrittenBy: SummarizationEngineIdentity?
         if policy.rewriteTimeout > 0,
            output.corrections.contains(ReasonCode.earlierOutdatedKept.rawValue) || output.corrections.contains(ReasonCode.outdatedByNewSpeech.rawValue),
@@ -966,6 +1007,11 @@ public struct ConversationRecapEngine: Sendable {
         updated.modelSeconds = Date().timeIntervalSince(started)
         updated.verbatimShare = output.verbatimShare
         updated.unverifiedStatements = output.unverifiedStatements.count
+        // A rewritten recap is a new text checked like a first recap: no earlier attribution is
+        // carried over. Otherwise earlier statements that stand unchanged keep theirs.
+        updated.speakerStatements = rewrittenBy != nil
+            ? SpeakerEvidenceAttribution.attribute(output, lineSpeakers: lineSpeakers)
+            : SpeakerEvidenceAttribution.attributeMerge(output, earlier: previous.speakerStatements, lineSpeakers: lineSpeakers)
         for engine in [addition.engine, rewrittenBy].compactMap(\.self) where !updated.engines.contains(engine) { updated.engines.append(engine) }
         if updated.fallbackReason == nil { updated.fallbackReason = addition.fallbackReason }
         return .updated(updated)

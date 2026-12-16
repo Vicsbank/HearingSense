@@ -9,13 +9,18 @@ public struct BufferedUtterance: Identifiable, Hashable, Sendable {
     public var end: Date
     /// The recognizer rated its own output as poor.
     public var isLowQuality: Bool
+    /// Who said it, as the diarization of a requested summary's audio numbered the voices
+    /// (1, 2, …). nil: not analysed (ordinary listening never is), or the audio did not clearly
+    /// show one speaker. A number, never a name.
+    public var speaker: Int?
 
-    public init(id: UUID = UUID(), text: String, start: Date, end: Date, isLowQuality: Bool = false) {
+    public init(id: UUID = UUID(), text: String, start: Date, end: Date, isLowQuality: Bool = false, speaker: Int? = nil) {
         self.id = id
         self.text = text
         self.start = start
         self.end = max(end, start)
         self.isLowQuality = isLowQuality
+        self.speaker = speaker
     }
 
     /// Words as `RecapText.words` counts them: a sentence without spaces (Chinese) is not one word.
@@ -58,6 +63,17 @@ public struct ConversationExcerpt: Hashable, Sendable {
     }
 
     public var missingDuration: TimeInterval { missing.reduce(0) { $0 + $1.duration } }
+
+    /// The excerpt with a speaker for each utterance (`speakers` in the utterances' order; nil
+    /// where the audio did not show one). A list of another length changes nothing.
+    public func labelled(speakers: [Int?]) -> ConversationExcerpt {
+        guard speakers.count == utterances.count else { return self }
+        var copy = self
+        for index in copy.utterances.indices { copy.utterances[index].speaker = speakers[index] }
+        return copy
+    }
+
+    public var hasSpeakers: Bool { utterances.contains { $0.speaker != nil } }
 }
 
 /// Rules of the rolling buffer.

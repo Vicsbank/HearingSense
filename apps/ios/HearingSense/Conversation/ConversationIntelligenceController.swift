@@ -1,4 +1,5 @@
 import ConversationUnderstanding
+import SpeakerDiarization
 import HearingSenseAudio
 import HearingSenseDomain
 import IslandPresentation
@@ -50,6 +51,7 @@ final class ConversationIntelligenceController {
             || (arguments.contains("--hs-w7-selftest") && !arguments.contains("--hs-w7-persist"))
             || (arguments.contains("--hs-w9-selftest") && !arguments.contains("--hs-w9-persist"))
             || arguments.contains("--hs-w9-runtime-probe")
+            || arguments.contains(DiarizationSelfTest.argument)
             || arguments.contains("--hs-w9-apple-draft-probe")
             || arguments.contains("--hs-w9-audit-synthetic-history")
             || arguments.contains("--hs-w9-install-cached-model")
@@ -134,12 +136,20 @@ final class ConversationIntelligenceController {
     /// that an update can be checked against them. Cleared with the temporary context.
     @ObservationIgnored private var recapTranscript = ""
     @ObservationIgnored private var log: (DiagnosticEventLog.Kind, String) -> Void = { _, _ in }
+    /// Speaker-diarization feature: the audio buffer, the analysis of a requested summary's audio
+    /// and the stored recordings.
+    @ObservationIgnored let summaryAudio: SummaryAudioService
+    /// The analysed audio of the recap that is about to be saved.
+    @ObservationIgnored private var pendingAudio: SummaryAudioService.Analysis?
+    /// Changes when a stored recording may have changed (the summary page reads it).
+    private(set) var audioRevision = 0
 
     /// - Parameter inMemory: no files are read or written (UI checks, previews).
     init(defaults: UserDefaults = .standard, inMemory: Bool = ConversationIntelligenceController.usesMemoryOnly,
-         summarizer: any ConversationSummarizing = SummarizationSetup.makeCoordinator())
+         summarizer: any ConversationSummarizing = SummarizationSetup.makeCoordinator(), analysesSpeakers: Bool = true)
     {
         self.defaults = defaults
+        summaryAudio = SummaryAudioService(storesAudio: !inMemory, allowsAnalysis: analysesSpeakers)
         coordinator = summarizer as? SummarizationCoordinator
         let policy = ConversationBufferPolicy.standard
         buffer = RollingConversationBuffer(policy: policy)
@@ -169,6 +179,8 @@ final class ConversationIntelligenceController {
         store = opened
         history = records
         storageError = problem
+        // Only with the complete list of summaries: a store that did not open says nothing.
+        if opened != nil { summaryAudio.removeOrphans(keeping: Set(records.map(\.id))) }
         Task { [weak self] in
             let isAvailable = await summarizer.isAvailable()
             self?.isLanguageModelAvailable = isAvailable
@@ -210,6 +222,7 @@ final class ConversationIntelligenceController {
 
     func setLogger(_ logger: @escaping (DiagnosticEventLog.Kind, String) -> Void) {
         log = logger
+        summaryAudio.setLogger { logger(.recognition, $0) }
     }
 
     func foregroundChanged(_ foreground: Bool) {
@@ -313,6 +326,7 @@ final class ConversationIntelligenceController {
         machine.setListening(true)
         machine.setContextAllowed(isTranscriptionOn)
         if isTranscriptionOn { buffer.begin(at: .now) }
+        summaryAudio.setBuffering(isTranscriptionOn)
     }
 
     /// Capture stopped: a continued session is finalized and every temporary text is deleted.
@@ -321,6 +335,8 @@ final class ConversationIntelligenceController {
         isSessionActive = false
         run(machine.process(.listeningStopped(at: .now)))
         clearTemporaryText()
+        summaryAudio.setBuffering(false)
+        summaryAudio.releaseModels()
         releaseModel()
         log(.recognition, "Conversation: \(recapsMade) summary request(s), \(updatesMade) update(s) this launch")
     }
@@ -330,6 +346,7 @@ final class ConversationIntelligenceController {
         guard isOn != isTranscriptionOn else { return }
         isTranscriptionOn = isOn
         applyContextPermission()
+        summaryAudio.setBuffering(isSessionActive && isOn)
         if !isOn { releaseModel() }
     }
 
@@ -339,6 +356,7 @@ final class ConversationIntelligenceController {
         run(machine.process(.contextRevoked(at: .now)))
         machine.setContextAllowed(isTranscriptionOn)
         clearTemporaryText()
+        summaryAudio.setBuffering(isSessionActive && isTranscriptionOn)
         if isSessionActive, isTranscriptionOn { buffer.begin(at: .now) }
     }
 
@@ -528,8 +546,14 @@ final class ConversationIntelligenceController {
                 let requestTranscript = recapEngine.transcript(of: excerpt)
                 run(machine.process(.excerptReady(at: .now)))
                 workTask?.cancel()
-                workTask = Task { [recapEngine] in
+                workTask = Task { [recapEngine, summaryAudio] in
                     var recap: ConversationRecap
+                    // Who said what: only now, for the audio this summary is written from. A
+                    // failed or missing analysis leaves the summary as it always was.
+                    self.summaryStage = "Telling the voices apart…"
+                    let audio = await summaryAudio.analyse(excerpt.utterances, continuing: false)
+                    guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
+                    let excerpt = audio?.labels.map { excerpt.labelled(speakers: $0.speakers) } ?? excerpt
                     do {
                         recap = try await SummaryRequest.$current.withValue(request) {
                             try await SummaryDeadline.run(seconds: request.remaining) { await recapEngine.recap(excerpt) }
@@ -554,6 +578,7 @@ final class ConversationIntelligenceController {
                         self.insertsNewRecord = true
                         self.recapTranscript = requestTranscript
                     }
+                    self.pendingAudio = recap.isSummary ? audio : nil
                     self.recapsMade += 1
                     self.lastRecapSeconds = recap.modelSeconds
                     self.lastEngineLabel = recap.engineLabel
@@ -591,7 +616,17 @@ final class ConversationIntelligenceController {
                 let earlier = recapTranscript
                 let request = beginRequest(.update)
                 insertsNewRecord = false
-                workTask = Task { [recapEngine] in
+                workTask = Task { [recapEngine, summaryAudio] in
+                    let audio = await summaryAudio.analyse(new, continuing: true)
+                    guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
+                    let heard = new
+                    let speakers = audio?.labels?.speakers ?? []
+                    let new = speakers.count == heard.count
+                        ? zip(heard, speakers).map { utterance, speaker in
+                            var labelled = utterance
+                            labelled.speaker = speaker
+                            return labelled
+                        } : heard
                     var result = try? await SummaryRequest.$current.withValue(request) {
                         try await SummaryDeadline.run(seconds: request.remaining) {
                             await recapEngine.updateResult(recap, earlierTranscript: earlier, new: new)
@@ -606,6 +641,7 @@ final class ConversationIntelligenceController {
                         result = .rejected
                     }
                     let updated = result?.recap
+                    self.pendingAudio = updated == nil ? nil : audio
                     if let updated {
                         self.updatesMade += 1
                         self.lastEngineLabel = updated.engineLabel
@@ -697,6 +733,12 @@ final class ConversationIntelligenceController {
                 persisted = ConversationRecord(recap: recap, at: now, status: status)
             }
             try store.save(persisted)
+            // The audio this summary (or this update of it) was written from, kept beside it.
+            if let audio = pendingAudio {
+                summaryAudio.store(audio, for: persisted.id)
+                audioRevision += 1
+            }
+            pendingAudio = nil
             currentRecordID = persisted.id
             insertsNewRecord = false
             history = (try? store.all()) ?? ([persisted] + history.filter { $0.id != persisted.id })
@@ -715,6 +757,8 @@ final class ConversationIntelligenceController {
         captions = []
         tentativeCaption = nil
         recapTranscript = ""
+        pendingAudio = nil
+        summaryAudio.clearTemporaryAudio()
         lastUtteranceIndex.removeAll()
         // Accepted summaries outlive temporary captions; the History record is the canonical copy.
     }
@@ -821,12 +865,16 @@ final class ConversationIntelligenceController {
             try? store.delete(id)
             if id == currentRecordID { currentRecordID = nil }
         }
+        summaryAudio.delete(ids)
+        audioRevision += 1
         refreshHistory()
     }
 
     /// Deletes every saved summary.
     func deleteAllHistory() {
         try? store?.deleteAll()
+        summaryAudio.deleteAll()
+        audioRevision += 1
         currentRecordID = nil
         refreshHistory()
         log(.recognition, "All saved summaries deleted by the user")
@@ -860,7 +908,7 @@ final class ConversationIntelligenceController {
                 + " · model preparation requested: \(isModelResident ? "yes" : "no")")
             engineLines.append("Qwen execution backend: \(SummarizationSetup.backendDescription)")
         }
-        return (engineLines + [
+        return (engineLines + [summaryAudio.reportText] + [
             "Conversation summaries (Window 7)",
             "Continuous semantic relevance inference: not part of this build · language model "
                 + "\(isLanguageModelAvailable ? "available" : "not available") (used only for summaries the user asks for)",

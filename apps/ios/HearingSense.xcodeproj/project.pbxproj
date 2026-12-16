@@ -20,6 +20,8 @@
 		4A5E10000000000000000072 /* ConversationUnderstanding in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000073 /* ConversationUnderstanding */; };
 		4A5E100000000000000000A2 /* ModelDelivery in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E100000000000000000A3 /* ModelDelivery */; };
 		4A5E10000000000000000091 /* QwenRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000092 /* QwenRuntime */; };
+		4A5E100000000000000000B1 /* SpeakerDiarization in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E100000000000000000B2 /* SpeakerDiarization */; };
+		4A5E100000000000000000B3 /* SpeakerDiarizationRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E100000000000000000B4 /* SpeakerDiarizationRuntime */; };
 		4A5E10000000000000000050 /* HearingSenseDomain in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000051 /* HearingSenseDomain */; };
 		4A5E10000000000000000052 /* IslandPresentation in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000053 /* IslandPresentation */; };
 		4A5E10000000000000000054 /* IslandViews in Frameworks */ = {isa = PBXBuildFile; productRef = 4A5E10000000000000000055 /* IslandViews */; };
@@ -99,6 +101,8 @@
 				4A5E10000000000000000072 /* ConversationUnderstanding in Frameworks */,
 				4A5E100000000000000000A2 /* ModelDelivery in Frameworks */,
 				4A5E10000000000000000091 /* QwenRuntime in Frameworks */,
+				4A5E100000000000000000B1 /* SpeakerDiarization in Frameworks */,
+				4A5E100000000000000000B3 /* SpeakerDiarizationRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -183,6 +187,8 @@
 				4A5E10000000000000000073 /* ConversationUnderstanding */,
 				4A5E100000000000000000A3 /* ModelDelivery */,
 				4A5E10000000000000000092 /* QwenRuntime */,
+				4A5E100000000000000000B2 /* SpeakerDiarization */,
+				4A5E100000000000000000B4 /* SpeakerDiarizationRuntime */,
 			);
 			productName = HearingSense;
 			productReference = 4A5E10000000000000000004 /* HearingSense.app */;
@@ -256,6 +262,7 @@
 			packageReferences = (
 				4A5E10000000000000000015 /* XCLocalSwiftPackageReference "../../packages/HearingSenseKit" */,
 				4A5E10000000000000000093 /* XCLocalSwiftPackageReference "../../packages/QwenRuntime" */,
+				4A5E100000000000000000B5 /* XCLocalSwiftPackageReference "../../packages/SpeakerDiarizationRuntime" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4A5E10000000000000000003 /* Products */;
@@ -613,6 +620,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../../packages/QwenRuntime;
 		};
+		4A5E100000000000000000B5 /* XCLocalSwiftPackageReference "../../packages/SpeakerDiarizationRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../packages/SpeakerDiarizationRuntime;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -679,6 +690,14 @@
 		4A5E10000000000000000092 /* QwenRuntime */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QwenRuntime;
+		};
+		4A5E100000000000000000B2 /* SpeakerDiarization */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SpeakerDiarization;
+		};
+		4A5E100000000000000000B4 /* SpeakerDiarizationRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SpeakerDiarizationRuntime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
