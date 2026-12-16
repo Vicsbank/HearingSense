@@ -226,6 +226,74 @@ public enum SummaryQualityEditor {
 
     private static let danglingEnds: Set<String> = ["and", "or", "but", "the", "a", "an", "of", "is", "are", "was", "were", "will", "would", "which", "whose", "because", "than"]
 
+    // MARK: Remarks on the recording (Window 10, rule of 2026-11-09)
+
+    /// Window 10, rule of 2026-11-09, narrowed to fixed shapes (the student's decision of
+    /// 2026-12-15): the statement as written is only a remark on the recording, which a recap never
+    /// shows. (The app's own caveats, `ConversationRecapEngine.caveats`, say that the beginning is
+    /// missing when listening began during the conversation, and how much speech could not be
+    /// transcribed when that reaches the policy's notice threshold; otherwise nothing is shown.)
+    /// Matched as a whole: lowercased, without its final "." or "!", spaces collapsed, after at most
+    /// one frame ("The transcript shows that …", `commentaryFrame`), it is one of `commentaryShapes`,
+    /// or two or three of them joined by ", and", " and" or ";". Every slot is a closed list: one
+    /// other word (a name, a person, a possessive, a plan, a fact), a question, a reworded remark, and
+    /// it is not one. A remark left in is accepted; a fact left out is not.
+    /// Not when a shape names the recording, the transcript, the audio or the conversation and one
+    /// utterance of `spokenLines` has a word of `talkedAbout` for it ("'s" taken off): the speakers
+    /// were talking about a recording, a video, a call, a chat … The speech, words and lines have no
+    /// such exemption. `spokenLines` is evaluated only when the statement has the shapes.
+    public static func isTranscriptCommentary(_ statement: String, spokenLines: @autoclosure () -> [String]) -> Bool {
+        var text = statement.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        while let last = text.last, ".!\u{2026} ".contains(last) { text.removeLast() }
+        guard text.range(of: commentaryPattern, options: .regularExpression) != nil else { return false }
+        let frame = text.range(of: "^" + commentaryFrame, options: .regularExpression)
+        let shapes = SummaryText.words(in: String(text[(frame?.upperBound ?? text.startIndex)...]))
+        let triggers = shapes.reduce(into: Set<String>()) { $0.formUnion(talkedAbout[$1] ?? []) }
+        guard !triggers.isEmpty else { return true }
+        return !spokenLines().contains { line in
+            SummaryText.words(in: line).contains { triggers.contains($0.hasSuffix("'s") ? String($0.dropLast(2)) : $0) }
+        }
+    }
+
+    /// Per noun of a shape, the words of an utterance that show the speakers were talking about it.
+    private static let talkedAbout: [String: Set<String>] = {
+        let media: Set<String> = [
+            "video", "videos", "clip", "clips", "footage", "voicemail", "voicemails", "memo", "memos", "tape", "tapes", "podcast",
+            "podcasts", "sound", "recorded", "record", "recorder", "captions", "subtitles", "transcription",
+        ]
+        return [
+            "recording": media.union(["recording", "recordings"]), "transcript": media.union(["transcript", "transcripts"]),
+            "audio": media.union(["audio", "audios"]),
+            "conversation": ["chat", "chats", "thread", "email", "emails", "message", "messages", "call", "calls", "text", "texts"],
+        ]
+    }()
+    /// At most one, in front of the shapes.
+    private static let commentaryFrame = #"the (?:transcript|recording) (?:mentions|notes|says|indicates|shows) that "#
+    private static let notMadeOut = #"(?:could not be|couldn't be|was not|were not|wasn't|weren't)"#
+    private static let seconds =
+        #"(?:about )?(?:\d{1,3}|a few|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"#
+        + #"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty) seconds? of"#
+    /// The fixed shapes, each a sequence of closed slots.
+    private static let commentaryShapes: [String] = [
+        // A part of the conversation or the recording missing: "The beginning of the conversation is missing."
+        #"(?:(?:the )?(?:beginning|start|first part|end|ending|last part|rest|middle)|part|parts|a part|some) of (?:the|this) "#
+            + #"(?:conversation|transcript|recording|audio) (?:is|was|are|were) (?:missing|cut off|not included)"#,
+        // Speech that could not be made out: "Some speech could not be transcribed.", "Part of the recording was inaudible."
+        // The speech or words only after "some" or a length ("part of the speech" is mostly a toast or a talk).
+        #"(?:(?:some|\#(seconds)) (?:speech|words|audio|conversation|recording)|(?:part of the|parts of the|some of the) "#
+            + #"(?:audio|conversation|recording)) (?:\#(notMadeOut) (?:transcribed|heard|understood)|(?:was|were) (?:inaudible|unintelligible|garbled))"#,
+        // The last line unclear and not transcribed: "The last line is unclear and could not be transcribed."
+        // ("The last sentence is unclear." alone is not one: a line of a contract may be unclear.)
+        #"the (?:last|final|first) (?:line|sentence|part) (?:is|was|contains|has) unclear "#
+            + #"(?:speech(?: (?:that|and) \#(notMadeOut) transcribed)?|(?:that|and) \#(notMadeOut) transcribed)"#,
+        #"the (?:last|final) line \#(notMadeOut) transcribed"#,
+    ]
+    private static let commentaryPattern: String = {
+        let shape = "(?:" + commentaryShapes.joined(separator: "|") + ")"
+        return "^(?:" + commentaryFrame + ")?" + shape + "(?:(?:, and |; | and )" + shape + "){0,2}$"
+    }()
+
     // MARK: Duplicates
 
     /// What a statement claims, for duplicate tests: its content stems and relation words, its

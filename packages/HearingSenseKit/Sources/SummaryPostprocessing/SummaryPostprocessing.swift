@@ -181,6 +181,12 @@ public enum ReasonCode: String, Hashable, Sendable, CaseIterable {
     /// (`DraftChanges`); the rest stays. A correction, never a report. When it cannot be cut cleanly
     /// the statement is removed as `superseded_value`.
     case removedOutdatedValue = "removed_outdated_value"
+    /// Window 10 (rule of 2026-11-09): a statement that is only a remark on the recording, in one of
+    /// a few fixed shapes ("The beginning of the conversation is missing.";
+    /// `SummaryQualityEditor.isTranscriptCommentary`), was left out and counted as filler. A report,
+    /// never a correction (like `empty_filler`). The app's own caveats name a missing beginning, and
+    /// missing speech that reaches the policy's notice threshold; otherwise nothing is shown.
+    case transcriptCommentary = "transcript_commentary"
 }
 
 /// What happened to one statement. `text` is the statement (speech-derived): in memory only,

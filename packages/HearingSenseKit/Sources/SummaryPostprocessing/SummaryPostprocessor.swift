@@ -10,6 +10,8 @@ import Foundation
 ///    spoken sentence; a statement that only says a topic came up is filler; a value that another
 ///    statement of the draft says was changed is cut ("at 7:30") or takes its statement
 ///    (`DraftChanges`);
+///    Window 10, rule of 2026-11-09: a statement that as written is only a remark on the recording,
+///    in a fixed shape, is filler too (`SummaryQualityEditor.isTranscriptCommentary`);
 ///    Window 10, when the caller passes the participants: a statement that says which participant
 ///    said, does or owns something (`SpeakerAttributionGuard`) is restated without the person (the
 ///    engine's restatement, checked) or left out (`unverifiable_speaker`), unless the checks below
@@ -528,6 +530,17 @@ struct Pass {
         {
             fillers += 1
             reports.append(StatementReport(text: tidy, isKeyPoint: isKeyPoint, verdict: .filler, reason: .emptyFiller))
+            return
+        }
+        // Window 10, rule of 2026-11-09: a statement that as written (before narration is taken out:
+        // "They said that …" is about what was said) is only a remark on the recording, in a fixed
+        // shape ("The beginning of the conversation is missing."), is never shown (the app's own caveats
+        // name a missing beginning, and missing speech that reaches the policy's notice threshold;
+        // otherwise nothing). Filler: a report, not a correction. The utterances are joined (an
+        // autoclosure) only when the shapes matched.
+        if SummaryQualityEditor.isTranscriptCommentary(raw, spokenLines: spoken.map { $0.joined(separator: " ") }) {
+            fillers += 1
+            reports.append(StatementReport(text: tidy, isKeyPoint: isKeyPoint, verdict: .filler, reason: .transcriptCommentary))
             return
         }
         corrections += edit.codes.map(\.rawValue)
