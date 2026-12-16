@@ -34,10 +34,9 @@ Decisions behind all of this: [`../decisions.md`](../decisions.md). Device evide
 4. **Store screenshots**: covered from the Simulator in both needed sizes (`SCREENSHOTS.md`);
    the summary and history pictures show invented sample data, and a "Listening" home screen from
    the iPhone is still missing. No longer a blocker.
-5. **Public URLs**: pages written in `site/` (privacy policy, support, index) with a Pages
-   workflow (`.github/workflows/pages.yml`); the app links them from Settings > About. Not live:
-   they need a push and Settings > Pages > Source = "GitHub Actions" on the repository (the
-   student's step). Addresses: `https://vicsbank.github.io/HearingSense/privacy/` and `/support/`.
+5. ~~Public URLs~~ **done**: pages written in `site/` (privacy policy, support, index) with a Pages
+   workflow (`.github/workflows/pages.yml`); the app links them from Settings > About. Live since
+   2026-12-15 (Pages source: GitHub Actions; every push that changes `site/` redeploys). Addresses: `https://vicsbank.github.io/HearingSense/privacy/` and `/support/`.
    Contact on both pages is the repository's issue tracker; an e-mail address can be added.
 6. **Account-holder details**: review contact (phone, e-mail). Copyright line done (2026-12-15); policy contact is the issue tracker.
 7. ~~Nothing is committed.~~ Committed and pushed on 2026-12-13 (`5da6167`).
