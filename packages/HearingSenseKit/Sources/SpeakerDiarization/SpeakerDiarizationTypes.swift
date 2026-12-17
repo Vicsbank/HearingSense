@@ -67,7 +67,7 @@ public enum SpeakerTurns {
 
     /// The timeline cut at every turn boundary: who is talking in each piece (pieces with nobody
     /// are left out).
-    static func activity(_ turns: [SpeakerTurn]) -> [(start: TimeInterval, end: TimeInterval, speakers: Set<Int>)] {
+    public static func activity(_ turns: [SpeakerTurn]) -> [(start: TimeInterval, end: TimeInterval, speakers: Set<Int>)] {
         let cuts = Set(turns.flatMap { [$0.start, $0.end] }).sorted()
         var pieces: [(start: TimeInterval, end: TimeInterval, speakers: Set<Int>)] = []
         for (start, end) in zip(cuts, cuts.dropFirst()) where end > start {

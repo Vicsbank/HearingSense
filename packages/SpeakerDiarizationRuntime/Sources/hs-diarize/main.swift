@@ -25,6 +25,8 @@ var arguments = Array(CommandLine.arguments.dropFirst())
 let modelsPath = option("--models")
 let referencePath = option("--reference")
 let scriptPath = option("--script")
+let backgroundPath = option("--background")
+let margin = option("--background-margin").flatMap(Double.init)
 let wordShare = option("--word-share").flatMap(Double.init)
 let step = option("--step").flatMap(Double.init)
 let threshold = option("--threshold").flatMap(Double.init)
@@ -32,6 +34,10 @@ let maximumSpeakers = option("--max-speakers").flatMap(Int.init)
 let minimumSegment = option("--min-segment").flatMap(Double.init)
 let warmStartFa = option("--fa").flatMap(Double.init)
 let warmStartFb = option("--fb").flatMap(Double.init)
+// `--engine sortformer-offline|sortformer-high --sortformer <compiled model>`: Sortformer instead of
+// the app's pipeline, for comparison.
+let engine = option("--engine") ?? "pyannote"
+let sortformerPath = option("--sortformer")
 let asJSON = arguments.contains("--json")
 arguments.removeAll { $0 == "--json" }
 guard let audioPath = arguments.first else { fail("usage: hs-diarize <audio file> [--models <folder>] [--reference <turns.json>] [--step 0.2] [--threshold 0.6] [--json]") }
@@ -57,7 +63,14 @@ configuration.maximumSpeakers = maximumSpeakers
 if let minimumSegment { configuration.minimumSegmentSeconds = minimumSegment }
 if let warmStartFa { configuration.warmStartFa = warmStartFa }
 if let warmStartFb { configuration.warmStartFb = warmStartFb }
-let diarizer = FluidAudioDiarizer(modelsDirectory: models, configuration: configuration)
+let diarizer: any SpeakerDiarizing
+if engine == "pyannote" {
+    diarizer = FluidAudioDiarizer(modelsDirectory: models, configuration: configuration)
+} else {
+    guard let sortformerPath, let mode = SortformerSpeakerDiarizer.Mode(rawValue: engine == "sortformer-high" ? "high-context" : "offline")
+    else { fail("--engine \(engine) needs --sortformer <compiled model>") }
+    diarizer = SortformerSpeakerDiarizer(modelURL: URL(fileURLWithPath: sortformerPath), mode: mode)
+}
 let loadBegan = Date()
 try await diarizer.prepare()
 let loadSeconds = Date().timeIntervalSince(loadBegan)
@@ -72,7 +85,9 @@ var report: [String: Any] = [
 ]
 // Level of each voice relative to the loudest (the foreground / background cue).
 let levels = SpeakerPresence.levels(samples: samples, sampleRate: SpeakerDiarizationAudio.sampleRate, turns: turns)
-let background = SpeakerPresence.background(levels)
+var presence = SpeakerPresence.Policy.standard
+if let margin { presence.backgroundMargin = margin }
+let background = SpeakerPresence.background(levels, policy: presence)
 var levelLines: [String] = []
 var referenceOf: [Int: Int] = [:]
 if let referencePath {
@@ -86,6 +101,60 @@ if let referencePath {
     report["reference_speech_seconds"] = score.referenceSpeech
     report["reference_overlap_seconds"] = SpeakerTurns.overlapSeconds(reference)
     report["reference_speakers"] = SpeakerTurns.speakers(in: reference).count
+    // Without a script: each reference turn of a second or more stands for an utterance (real
+    // recordings here have no transcript), with a "word" every 0.3 s.
+    if scriptPath == nil {
+        // `--background`: a JSON array of the reference speakers who are not in the conversation.
+        // Their turns count only where the conversation is silent for most of the turn: under
+        // the conversation's own speech nobody would hear (or transcribe) them.
+        let backgroundSpeakers = Set(try backgroundPath.map { try JSONDecoder().decode([Int].self, from: Data(contentsOf: URL(fileURLWithPath: $0))) } ?? [])
+        let front = reference.filter { !backgroundSpeakers.contains($0.speaker) }
+        if !backgroundSpeakers.isEmpty {
+            // By time: what the diarizer reports while only background speakers talk, and
+            // while only the conversation talks. Voices are tagged: reference 2n, hypothesis 2n+1.
+            let tagged = reference.map { SpeakerTurn(speaker: $0.speaker * 2, start: $0.start, end: $0.end) }
+                + turns.map { SpeakerTurn(speaker: $0.speaker * 2 + 1, start: $0.start, end: $0.end) }
+            var backOnly = 0.0, backHeardAsFront = 0.0, backHeardAsBack = 0.0, frontOnly = 0.0, frontHeardAsBack = 0.0
+            for piece in SpeakerTurns.activity(tagged) {
+                let length = piece.end - piece.start
+                let referenceActive = piece.speakers.filter { $0 % 2 == 0 }.map { $0 / 2 }
+                let voices = piece.speakers.filter { $0 % 2 == 1 }.map { $0 / 2 }
+                guard !referenceActive.isEmpty else { continue }
+                if referenceActive.allSatisfy(backgroundSpeakers.contains) {
+                    backOnly += length
+                    if voices.contains(where: { !background.contains($0) }) { backHeardAsFront += length }
+                    else if !voices.isEmpty { backHeardAsBack += length }
+                } else if !referenceActive.contains(where: backgroundSpeakers.contains) {
+                    frontOnly += length
+                    if !voices.isEmpty, voices.allSatisfy(background.contains) { frontHeardAsBack += length }
+                }
+            }
+            report["background_time"] = ["back_only": backOnly, "back_as_front": backHeardAsFront, "back_as_back": backHeardAsBack,
+                                         "front_only": frontOnly, "front_as_back": frontHeardAsBack]
+        }
+        let lines = reference.filter { turn in
+            guard turn.end - turn.start >= 1 else { return false }
+            guard backgroundSpeakers.contains(turn.speaker) else { return true }
+            let covered = SpeakerTurns.activity(front.compactMap { other -> SpeakerTurn? in
+                let lower = max(other.start, turn.start), upper = min(other.end, turn.end)
+                return upper > lower ? SpeakerTurn(speaker: 0, start: lower, end: upper) : nil
+            }).reduce(0) { $0 + $1.end - $1.start }
+            return covered <= 0.3 * (turn.end - turn.start)
+        }
+            .map { AlignmentEvaluation.ScriptLine(speaker: $0.speaker, start: $0.start, end: $0.end, text: "") }
+        let words = lines.map { line in
+            stride(from: line.start, to: line.end, by: 0.3).map { (start: $0, end: min($0 + 0.3, line.end)) }
+        }
+        let assigned = SpeakerAligner.assign(utterances: lines.map { (start: $0.start, end: $0.end) }, words: words, turns: turns)
+        let tally = AlignmentEvaluation.tally(assigned, script: lines, mapping: score.mapping)
+        report["turn_tally"] = ["utterances": tally.utterances, "right": tally.right, "wrong": tally.wrong, "unassigned": tally.unassigned]
+        // Per reference speaker: where its utterances went (hypothesis voice, 0 for none).
+        var destinations: [String: [String: Int]] = [:]
+        for (line, assignment) in zip(lines, assigned) {
+            destinations[String(line.speaker), default: [:]][String(assignment.speaker ?? 0), default: 0] += 1
+        }
+        report["turn_destinations"] = destinations
+    }
     // `--script`: a JSON array of {"speaker", "start", "end", "text"}; how many of its lines the
     // alignment gives to the right speaker, judged as whole lines and word by word.
     if let scriptPath {
@@ -108,6 +177,11 @@ for level in levels {
                              level.decibels, level.relativeDecibels, background.contains(level.speaker) ? "  BACKGROUND" : ""))
 }
 report["levels"] = levelLines
+report["voices"] = levels.map { level -> [String: Any] in
+    ["voice": level.speaker, "reference": referenceOf[level.speaker] ?? 0, "solo_seconds": level.soloSeconds,
+     "seconds": turns.filter { $0.speaker == level.speaker }.reduce(0) { $0 + $1.end - $1.start },
+     "relative_db": level.relativeDecibels, "background": background.contains(level.speaker)]
+}
 if asJSON {
     print(String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]), as: UTF8.self))
 } else {

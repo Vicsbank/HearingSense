@@ -20,8 +20,11 @@ public enum SpeakerPresence {
     }
 
     public struct Policy: Hashable, Sendable {
-        /// A voice this much quieter than the loudest one is in the background.
-        public var backgroundMargin = 12.0
+        /// A voice this much quieter than the loudest one is in the background. On one distant
+        /// microphone (AMI table array, three rooms) the people of a conversation were within
+        /// 4 dB of each other and a group mixed in 10 dB below them measured 5 to 7 dB below;
+        /// 4 dB and less marked real participants (docs/DIARIZATION_V2_NOTES.md).
+        public var backgroundMargin = 5.0
         /// A voice with less solo speech than this is not judged (it stays foreground).
         public var minimumSoloSeconds: TimeInterval = 2
         /// Length of the pieces whose levels are taken.
