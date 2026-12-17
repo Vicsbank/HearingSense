@@ -104,8 +104,64 @@ given only to voices marked as background ("lost"), summed over the three meetin
   thin and was chosen on three rooms. Reverberation and direction were not tried.
 - With the headset mix the rule cannot work (10–18 dB between participants).
 
+## iPhone 17 (physical device, 2026-12-17; Debug build, one run, microphone off)
+
+Engines side by side (`--hs-diarization-selftest --hs-diarization-engines`), twelve table-microphone
+windows of 180 s (six plain, six with the 10 dB background). Error rates and counts are the Mac's.
+
+| | pyannote community-1 | Sortformer high context, palettized |
+|---|---|---|
+| Model load | 1.1 s | 12.3–13.3 s (also on the second launch) |
+| 180 s of audio | 2.1–2.4 s | 1.4 s (2.5 s the first time) |
+| Memory footprint, peak | 606 MB | 576 MB |
+| Memory after release | 195 MB | 557 MB (not given back) |
+| Plain windows: right / wrong / no speaker | 84 / 27 / 27 | 91 / 11 / 36 |
+| Plain windows: DER | 25.3 % | 32.6 % |
+| Background leak with the 5 dB rule | 72.6 of 166.9 s | 57.4 of 166.9 s |
+| Conversation lost to the rule | 0.5 of 270.9 s | 0.0 of 270.9 s |
+
+The whole path with Sortformer (`--hs-diarization-selftest`; the earlier six recordings, the
+summary by Qwen3.5-4B, word times spread over the script lines):
+
+| Recording | Diarization + alignment | Request to saved summary | DER (pyannote before) | Utterances right / wrong / none (before) |
+|---|---|---|---|---|
+| `turns` | 1.90 s | 19.1 s | 9.9 % (35.5 %) | 41 / 2 / 0 (29 / 14 / 0) |
+| `turns_voices_b` | 2.11 s | 20.6 s | 3.5 % (12.5 %) | 43 / 0 / 0 (38 / 3 / 2) |
+| `crosstalk` | 1.32 s | 20.4 s | 5.7 % (38.3 %) | 28 / 0 / 27 (22 / 12 / 21) |
+| `crosstalk_voices_b` | 1.74 s | 18.2 s | 5.5 % (35.8 %) | 33 / 0 / 23 (26 / 13 / 17) |
+| `ami_calm` (headset mix) | 1.65 s | – | 41.0 % (14.2 %) | – |
+| `ami_crosstalk` (headset mix) | 1.58 s | – | 34.3 % (24.8 %) | – |
+
+- On the synthetic dialogues Sortformer keeps the three voices apart: 2 of 147 named utterances
+  go to the wrong voice, against 42 of 154. Synthetic voices may suit it unusually well.
+- On real meetings it names the wrong voice less often too (table above), but misses much more
+  speech (41 s and 64 s of the two headset excerpts), hence the higher DER and more utterances
+  without a speaker.
+- With three voices found, fewer summary statements get a speaker (1 or 2 of 10, before 3 to 7):
+  a statement is named only when its evidence lines have at most two voices, and the earlier
+  count rested on two voices merged into one.
+- No background voice was marked in these six recordings (there is none in them).
+
+## In the app (this branch)
+
+- `SummaryAudioService` uses Sortformer when `SortformerNvidiaHigh_v2.1.mlmodelc` is in the models
+  bundle (Debug builds also look in `Documents/diarization-models`), else the pyannote pipeline.
+  The model is not in the bundle and not in Git: as committed, the app still runs pyannote.
+- `SpeakerLabeler` marks voices 5 dB or more below the loudest voice of the stretch as background
+  (`SpeakerPresence`); their utterances are left out of the excerpt before the summary is written
+  (never all of them). Either engine.
+
+## Open before Sortformer could ship
+
+- License: the Core ML repository is tagged CC BY 4.0, but its base model
+  `nvidia/diar_streaming_sortformer_4spk-v2.1` is under the NVIDIA Open Model License. The v2
+  weights (`SortformerNvidiaHigh_v2`, not downloaded) may differ. The student has to decide.
+- App size +104 MB; 12 s model load at every launch; memory not given back after release.
+- Four speaker slots.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
   (the AMI word annotations, not downloaded) or the synthetic scripts.
-- Nothing of v2 is wired into the app or measured on the iPhone.
+- The background rule has not been tried with a real phone microphone (automatic gain, a phone on a table).
+- A caveat on the summary when utterances were left out.

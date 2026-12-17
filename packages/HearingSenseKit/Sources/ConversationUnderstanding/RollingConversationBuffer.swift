@@ -80,6 +80,16 @@ public struct ConversationExcerpt: Hashable, Sendable {
     }
 
     public var hasSpeakers: Bool { utterances.contains { $0.speaker != nil } }
+
+    /// The excerpt without the utterances flagged in `isBackground` (in the utterances' order):
+    /// speech of a voice that is not part of the conversation. A list of another length, or one
+    /// that would leave nothing, changes nothing.
+    public func leavingOut(_ isBackground: [Bool]) -> ConversationExcerpt {
+        guard isBackground.count == utterances.count, isBackground.contains(true), isBackground.contains(false) else { return self }
+        var copy = self
+        copy.utterances = zip(utterances, isBackground).filter { !$0.1 }.map(\.0)
+        return copy
+    }
 }
 
 /// Rules of the rolling buffer.

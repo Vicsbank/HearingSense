@@ -125,3 +125,24 @@ struct UnclearSpeakerTests {
         #expect(SpeakerStatementText.unclear(keyPoints: keyPoints, statements: []).isEmpty)
     }
 }
+
+@Suite("Background utterances left out of the excerpt")
+struct BackgroundUtteranceTests {
+    private func excerpt(_ texts: [String]) -> ConversationExcerpt {
+        let origin = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let utterances = texts.enumerated().map { index, text in
+            BufferedUtterance(text: text, start: origin.addingTimeInterval(Double(index) * 4), end: origin.addingTimeInterval(Double(index) * 4 + 3))
+        }
+        return ConversationExcerpt(utterances: utterances, missing: [], windowStart: origin, windowEnd: origin.addingTimeInterval(120),
+                                   startsAtBoundary: false, isTruncatedAtStart: false)
+    }
+
+    @Test("Flagged utterances go; a wrong list or one that leaves nothing changes nothing")
+    func leavingOut() {
+        let whole = excerpt(["The fair opens at nine.", "I already paid that bill.", "We need two tables."])
+        #expect(whole.leavingOut([false, true, false]).utterances.map(\.text) == ["The fair opens at nine.", "We need two tables."])
+        #expect(whole.leavingOut([true, true, true]) == whole)
+        #expect(whole.leavingOut([false, true]) == whole)
+        #expect(whole.leavingOut([false, false, false]) == whole)
+    }
+}

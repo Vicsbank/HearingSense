@@ -554,7 +554,8 @@ final class ConversationIntelligenceController {
                     self.summaryStage = "Telling the voices apart…"
                     let audio = await summaryAudio.analyse(excerpt.utterances, continuing: false)
                     guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
-                    let excerpt = audio?.labels.map { excerpt.labelled(speakers: $0.speakers) } ?? excerpt
+                    // Utterances of a background voice (much quieter than the conversation) are left out.
+                    let excerpt = audio?.labels.map { excerpt.labelled(speakers: $0.speakers).leavingOut($0.isBackground) } ?? excerpt
                     do {
                         recap = try await SummaryRequest.$current.withValue(request) {
                             try await SummaryDeadline.run(seconds: request.remaining) { await recapEngine.recap(excerpt) }
@@ -622,12 +623,16 @@ final class ConversationIntelligenceController {
                     guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
                     let heard = new
                     let speakers = audio?.labels?.speakers ?? []
-                    let new = speakers.count == heard.count
+                    let isBackground = audio?.labels?.isBackground ?? []
+                    let labelled = speakers.count == heard.count
                         ? zip(heard, speakers).map { utterance, speaker in
                             var labelled = utterance
                             labelled.speaker = speaker
                             return labelled
                         } : heard
+                    // Utterances of a background voice are left out, unless nothing would remain.
+                    let kept = isBackground.count == labelled.count ? zip(labelled, isBackground).filter { !$0.1 }.map(\.0) : labelled
+                    let new = kept.isEmpty ? labelled : kept
                     var result = try? await SummaryRequest.$current.withValue(request) {
                         try await SummaryDeadline.run(seconds: request.remaining) {
                             await recapEngine.updateResult(recap, earlierTranscript: earlier, new: new)

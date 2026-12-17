@@ -113,3 +113,40 @@ final class ScriptedDiarizer: SpeakerDiarizing, @unchecked Sendable {
         #expect(try AudioResampler.resampled([], from: 48000, to: 16000).isEmpty)
     }
 }
+
+@Suite("Background voices in the labels")
+struct SpeakerLabelerBackgroundTests {
+    private let origin = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    /// 0–4 s loud, 4–8 s loud, 8–12 s twenty times quieter, at 16 kHz.
+    private var clip: ConversationAudioBuffer.Clip {
+        let samples = (0 ..< 12 * 16000).map { index -> Int16 in
+            let amplitude = index < 8 * 16000 ? 12000.0 : 600.0
+            return Int16(amplitude * sin(Double(index) * 0.2))
+        }
+        return ConversationAudioBuffer.Clip(samples: samples, sampleRate: 16000, start: origin)
+    }
+
+    private var utterances: [(start: Date, end: Date)] {
+        [(0.2, 3.8), (4.2, 7.8), (8.2, 11.8)].map { (start: origin.addingTimeInterval($0.0), end: origin.addingTimeInterval($0.1)) }
+    }
+
+    @Test("A much quieter voice is background, and its utterances are flagged")
+    func quietVoiceIsFlagged() async throws {
+        let diarizer = ScriptedDiarizer([SpeakerTurn(speaker: 1, start: 0, end: 4), SpeakerTurn(speaker: 2, start: 4, end: 8),
+                                         SpeakerTurn(speaker: 3, start: 8, end: 12)])
+        let labels = try await SpeakerLabeler.label(utterances: utterances, clip: clip, diarizer: diarizer)
+        #expect(labels.speakers == [1, 2, 3])
+        #expect(labels.backgroundSpeakers == [3])
+        #expect(labels.isBackground == [false, false, true])
+        #expect(labels.diagnosticSummary.contains("1 background voice(s) with 1 utterance(s)"))
+    }
+
+    @Test("Without a presence policy nobody is background")
+    func notJudged() async throws {
+        let diarizer = ScriptedDiarizer([SpeakerTurn(speaker: 1, start: 0, end: 8), SpeakerTurn(speaker: 2, start: 8, end: 12)])
+        let labels = try await SpeakerLabeler.label(utterances: utterances, clip: clip, diarizer: diarizer, presence: nil)
+        #expect(labels.backgroundSpeakers.isEmpty)
+        #expect(labels.isBackground == [false, false, false])
+    }
+}

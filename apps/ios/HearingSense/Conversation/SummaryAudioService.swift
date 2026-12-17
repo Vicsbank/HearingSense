@@ -27,7 +27,9 @@ final class SummaryAudioService {
 
     let buffer = ConversationAudioBuffer(capacitySeconds: SummaryAudioService.bufferSeconds)
     let tap: ConversationAudioTap
-    private let diarizer: FluidAudioDiarizer?
+    private let diarizer: (any SpeakerDiarizing)?
+    /// Which diarizer is in use (for the diagnostics report).
+    private(set) var engineLabel = "none"
     private let archive: SummaryAudioArchive?
     /// Turns of this conversation's earlier analyses, so that "Speaker 1" stays the same voice.
     private var earlierTurns: [SpeakerTurn] = []
@@ -44,12 +46,35 @@ final class SummaryAudioService {
         return url
     }
 
+    /// The Sortformer model, where the app has one: in the models bundle, or (Debug builds, for
+    /// measurements) in `Documents/diarization-models`. Without it the pyannote pipeline is used.
+    static var sortformerModel: URL? {
+        let name = "SortformerNvidiaHigh_v2.1.mlmodelc"
+        var candidates = [Bundle.main.url(forResource: modelsBundleName, withExtension: "bundle")?.appendingPathComponent(name)]
+        #if DEBUG
+        candidates.append(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("diarization-models/" + name))
+        #endif
+        return candidates.compactMap { $0 }.first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("coremldata.bin").path)
+            || FileManager.default.fileExists(atPath: $0.appendingPathComponent("model0").path) }
+    }
+
     /// - Parameters:
     ///   - storesAudio: false for UI checks and previews (nothing is read or written).
     ///   - allowsAnalysis: false while model inference is prohibited (device test mode).
     init(storesAudio: Bool, allowsAnalysis: Bool = true) {
         tap = ConversationAudioTap(buffer: buffer)
-        diarizer = allowsAnalysis ? Self.bundledModelsDirectory.map { FluidAudioDiarizer(modelsDirectory: $0) } : nil
+        if !allowsAnalysis {
+            diarizer = nil
+        } else if let sortformer = Self.sortformerModel {
+            diarizer = SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext)
+            engineLabel = "Sortformer high context"
+        } else if let models = Self.bundledModelsDirectory {
+            diarizer = FluidAudioDiarizer(modelsDirectory: models)
+            engineLabel = "pyannote community-1"
+        } else {
+            diarizer = nil
+        }
         archive = storesAudio ? (try? SummaryAudioArchive.defaultDirectory()).map { SummaryAudioArchive(directory: $0) } : nil
     }
 
@@ -160,7 +185,7 @@ final class SummaryAudioService {
 
     var reportText: String {
         let status = buffer.status
-        return "Speaker analysis: \(canAnalyse ? "models in the app" : "not available"), \(analysesMade) made, \(analysesFailed) failed"
+        return "Speaker analysis: \(canAnalyse ? engineLabel : "not available"), \(analysesMade) made, \(analysesFailed) failed"
             + "; audio buffer \(status.isEnabled ? "on" : "off"), \(String(format: "%.0f", status.bufferedSeconds)) s in memory"
             + "; recordings stored this launch \(partsStored), on disk \((archive?.totalBytes ?? 0) / 1024) KB"
             + (lastSummary.map { "; last: \($0)" } ?? "")

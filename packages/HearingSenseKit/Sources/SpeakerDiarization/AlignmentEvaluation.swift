@@ -72,4 +72,61 @@ public enum AlignmentEvaluation {
         }
         return tally
     }
+
+    /// For recordings without a transcript: every reference turn of a second or more stands for
+    /// an utterance. Turns of `background` speakers count only where the other speakers are
+    /// silent for most of the turn (under the conversation's speech nobody would hear them).
+    public static func turnLines(reference: [SpeakerTurn], background: Set<Int> = []) -> [ScriptLine] {
+        let front = reference.filter { !background.contains($0.speaker) }
+        return reference.filter { turn in
+            guard turn.end - turn.start >= 1 else { return false }
+            guard background.contains(turn.speaker) else { return true }
+            let covered = SpeakerTurns.activity(front.compactMap { other -> SpeakerTurn? in
+                let lower = max(other.start, turn.start), upper = min(other.end, turn.end)
+                return upper > lower ? SpeakerTurn(speaker: 0, start: lower, end: upper) : nil
+            }).reduce(0) { $0 + $1.end - $1.start }
+            return covered <= 0.3 * (turn.end - turn.start)
+        }.map { ScriptLine(speaker: $0.speaker, start: $0.start, end: $0.end, text: "") }
+    }
+
+    /// A "word" every `step` seconds of a line.
+    public static func evenWords(of line: ScriptLine, step: TimeInterval = 0.3) -> [(start: TimeInterval, end: TimeInterval)] {
+        stride(from: line.start, to: line.end, by: step).map { (start: $0, end: min($0 + step, line.end)) }
+    }
+
+    /// What the diarizer reports while only background speakers talk and while only the
+    /// conversation talks, in seconds.
+    public struct BackgroundTime: Hashable, Sendable {
+        /// Only background speakers talk.
+        public var backgroundOnly: TimeInterval = 0
+        /// … and a voice not marked as background is reported (speech there would be summarized).
+        public var leaked: TimeInterval = 0
+        /// Only the conversation's speakers talk.
+        public var conversationOnly: TimeInterval = 0
+        /// … and only voices marked as background are reported.
+        public var lost: TimeInterval = 0
+    }
+
+    public static func backgroundTime(reference: [SpeakerTurn], hypothesis: [SpeakerTurn], background: Set<Int>,
+                                      marked: Set<Int>) -> BackgroundTime
+    {
+        // Reference speakers are tagged 2n, hypothesis voices 2n + 1.
+        let tagged = reference.map { SpeakerTurn(speaker: $0.speaker * 2, start: $0.start, end: $0.end) }
+            + hypothesis.map { SpeakerTurn(speaker: $0.speaker * 2 + 1, start: $0.start, end: $0.end) }
+        var time = BackgroundTime()
+        for piece in SpeakerTurns.activity(tagged) {
+            let length = piece.end - piece.start
+            let speakers = piece.speakers.filter { $0 % 2 == 0 }.map { $0 / 2 }
+            let voices = piece.speakers.filter { $0 % 2 == 1 }.map { $0 / 2 }
+            guard !speakers.isEmpty else { continue }
+            if speakers.allSatisfy(background.contains) {
+                time.backgroundOnly += length
+                if voices.contains(where: { !marked.contains($0) }) { time.leaked += length }
+            } else if !speakers.contains(where: background.contains) {
+                time.conversationOnly += length
+                if !voices.isEmpty, voices.allSatisfy(marked.contains) { time.lost += length }
+            }
+        }
+        return time
+    }
 }

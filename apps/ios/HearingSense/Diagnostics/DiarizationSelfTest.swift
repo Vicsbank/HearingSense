@@ -40,6 +40,10 @@ enum DiarizationSelfTest {
     }
 
     static func run() async {
+        if DiarizationEngineComparison.isRequested {
+            await DiarizationEngineComparison.run()
+            return
+        }
         var lines: [String] = []
         func note(_ line: String) { lines.append(line) }
         guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
@@ -71,7 +75,15 @@ enum DiarizationSelfTest {
         }
         write()
 
-        let diarizer = FluidAudioDiarizer(modelsDirectory: models)
+        // The engine the app would use: Sortformer where its model is present, else pyannote.
+        let diarizer: any SpeakerDiarizing
+        if let sortformer = SummaryAudioService.sortformerModel {
+            diarizer = SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext)
+            note("Engine: Sortformer high context (palettized)")
+        } else {
+            diarizer = FluidAudioDiarizer(modelsDirectory: models)
+            note("Engine: pyannote community-1")
+        }
         let loadBegan = Date()
         do {
             try await diarizer.prepare()
@@ -165,6 +177,7 @@ enum DiarizationSelfTest {
             let bySentence = SpeakerAligner.assign(utterances: script.map { (start: $0.start, end: $0.end) }, turns: hypothesis)
             note("by sentence: " + AlignmentEvaluation.tally(bySentence, script: script, mapping: score.mapping).text)
             note("by word:     " + AlignmentEvaluation.tally(labels.assignments, script: script, mapping: score.mapping).text)
+            note("background voices: \(labels.backgroundSpeakers.count); utterances left out of the summary: \(labels.isBackground.count(where: { $0 }))")
 
             // 4. The summary, with the real engines and checks.
             var rolling = RollingConversationBuffer(policy: bufferPolicy)
@@ -179,7 +192,7 @@ enum DiarizationSelfTest {
                 continue
             }
             let recapBegan = Date()
-            let recap = await engine.recap(excerpt.labelled(speakers: labels.speakers))
+            let recap = await engine.recap(excerpt.labelled(speakers: labels.speakers).leavingOut(labels.isBackground))
             let recapSeconds = Date().timeIntervalSince(recapBegan)
             let statements = recap.summary.split(whereSeparator: { ".!?".contains($0) }).count + recap.keyPoints.count
             note("summary: \(recap.isSummary ? "written" : "none (\(recap.source.rawValue))") by \(recap.engineLabel ?? "no engine")"

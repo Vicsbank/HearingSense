@@ -11,8 +11,14 @@ public struct SpeakerLabels: Sendable, Equatable {
     public var audioSeconds: TimeInterval
     /// Wall time the analysis took (resampling and the diarizer).
     public var processingSeconds: TimeInterval
+    /// Voices that are probably not part of the conversation (much quieter than its loudest
+    /// voice: someone across the room). Their utterances are left out of the summary.
+    public var backgroundSpeakers: Set<Int>
 
-    public init(assignments: [SpeakerAssignment], turns: [SpeakerTurn], audioSeconds: TimeInterval, processingSeconds: TimeInterval) {
+    public init(assignments: [SpeakerAssignment], turns: [SpeakerTurn], audioSeconds: TimeInterval, processingSeconds: TimeInterval,
+                backgroundSpeakers: Set<Int> = [])
+    {
+        self.backgroundSpeakers = backgroundSpeakers
         self.assignments = assignments
         self.turns = turns
         self.audioSeconds = audioSeconds
@@ -20,6 +26,8 @@ public struct SpeakerLabels: Sendable, Equatable {
     }
 
     public var speakers: [Int?] { assignments.map(\.speaker) }
+    /// Per utterance: said by a background voice.
+    public var isBackground: [Bool] { assignments.map { $0.speaker.map(backgroundSpeakers.contains) ?? false } }
     public var speakerCount: Int { SpeakerTurns.speakers(in: turns).count }
     public var assignedCount: Int { assignments.count(where: { $0.outcome == .assigned }) }
 
@@ -29,6 +37,7 @@ public struct SpeakerLabels: Sendable, Equatable {
         let silent = assignments.count(where: { $0.outcome == .noSpeakerHeard })
         return "\(speakerCount) speaker(s), \(turns.count) turn(s), \(assignedCount) of \(assignments.count) utterance(s) assigned"
             + " (\(mixed) mixed, \(silent) without a speaker), "
+            + "\(backgroundSpeakers.count) background voice(s) with \(isBackground.count(where: { $0 })) utterance(s), "
             + "\(Self.format(SpeakerTurns.overlapSeconds(turns))) s of overlapping talk, audio \(Self.format(audioSeconds)) s, "
             + "analysis \(Self.format(processingSeconds)) s"
     }
@@ -58,7 +67,8 @@ public enum SpeakerLabeler {
     public static func label(utterances: [(start: Date, end: Date)], words: [[DateInterval]] = [],
                              clip: ConversationAudioBuffer.Clip,
                              diarizer: any SpeakerDiarizing, earlier: [SpeakerTurn] = [],
-                             policy: SpeakerAlignmentPolicy = .standard) async throws -> SpeakerLabels
+                             policy: SpeakerAlignmentPolicy = .standard,
+                             presence: SpeakerPresence.Policy? = .standard) async throws -> SpeakerLabels
     {
         guard clip.duration >= minimumAudioSeconds else { throw Failure.audioTooShort }
         let began = ContinuousClock.now
@@ -71,9 +81,18 @@ public enum SpeakerLabeler {
         let spans = utterances.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) }
         let wordSpans = words.map { $0.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) } }
         let assignments = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
+        // Voices much quieter than the loudest one of this stretch (nil: not judged).
+        var background: Set<Int> = []
+        if let presence {
+            let local = turns.map { SpeakerTurn(speaker: $0.speaker, start: $0.start - offset, end: $0.end - offset) }
+            background = SpeakerPresence.background(
+                SpeakerPresence.levels(samples: samples, sampleRate: SpeakerDiarizationAudio.sampleRate, turns: local, policy: presence),
+                policy: presence)
+        }
         let elapsed = began.duration(to: .now)
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-        return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds)
+        return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds,
+                             backgroundSpeakers: background)
     }
 }
 
