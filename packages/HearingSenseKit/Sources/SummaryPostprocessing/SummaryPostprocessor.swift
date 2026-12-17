@@ -15,15 +15,18 @@ import Foundation
 ///    Window 10, when the caller passes the participants: a statement that says which participant
 ///    said, does or owns something (`SpeakerAttributionGuard`) is restated without the person (the
 ///    engine's restatement, checked) or left out (`unverifiable_speaker`), unless the checks below
-///    would remove it for what else it says;
+///    would remove it for what else it says; Window 10 (2026-12-16): before it is left out, its
+///    parts that do not say who stand in its place when they form a sentence of their own
+///    (`removed_speaker_part`), and go through the checks below;
 /// 2. grounding (`ClaimGrounder`, with `CorrectionResolver`): supported / unsupported / uncertain;
 /// 3. duplicates: a statement that adds nothing to a kept one is dropped;
 /// 4. privacy (`PrivacyCopyFilter`): a copy of a spoken sentence is kept (short, within limits),
 ///    restated (the engine's restatement, checked) or left out.
 ///
 /// Invariants: no text is produced that was not in the input (statements, or restatements the
-/// caller passes in) apart from deletions, reserved history labels and checked cardinal digit
-/// spellings; only clearly unsupported statements are removed;
+/// caller passes in) apart from deletions, reserved history labels, checked cardinal digit
+/// spellings, and the "; " and capital letter that join the parts kept of a statement that said
+/// who; only clearly unsupported statements are removed;
 /// equivalent spellings of a value are equal; reports and corrections hold reason codes and
 /// counts, never transcript text; the result depends only on the input.
 public struct SummaryPostprocessor: Sendable {
@@ -574,10 +577,17 @@ struct Pass {
             analyzed = AnalyzedText(cut, normalizer: normalizer)
             corrections.append(ReasonCode.removedOutdatedValue.rawValue)
         }
-        // Window 10: who said, does or owns what cannot be checked (no speaker labels).
-        if let speakers, notedSpeaker(in: text, isKeyPoint: isKeyPoint, speakers: speakers) != nil {
-            resolveSpeaker(text, analyzed: analyzed, isKeyPoint: isKeyPoint, draftNames: draftNames, speakers: speakers)
-            return
+        // Window 10: who said, does or owns what cannot be checked (no speaker labels). Window 10
+        // (2026-12-16): when only some parts said who, the rest goes on through the checks below.
+        if let speakers {
+            let carried = isKeyPoint ? keyPointPerson : summaryPerson
+            if notedSpeaker(in: text, isKeyPoint: isKeyPoint, speakers: speakers) != nil {
+                guard let rest = resolveSpeaker(text, analyzed: analyzed, isKeyPoint: isKeyPoint, draftNames: draftNames,
+                                                speakers: speakers, afterAttribution: carried != false)
+                else { return }
+                text = rest
+                analyzed = AnalyzedText(rest, normalizer: normalizer)
+            }
         }
         let grounding = grounder.ground(analyzed, draftNames: draftNames)
         let evidence = mapped(grounding.evidenceLines)
@@ -669,13 +679,20 @@ struct Pass {
     /// participants' names are not in the lines it is held against); otherwise a restatement
     /// without the person takes its place when it passes every check, or it is left out
     /// (`unverifiable_speaker`) and offered for restating.
+    ///
+    /// Window 10 (2026-12-16): before it is left out, its parts that do not say who are kept when
+    /// they stand as a sentence of their own and are not unsupported
+    /// (`SpeakerAttributionGuard.withoutReferringParts`, `removed_speaker_part`); that rest is
+    /// returned, and the caller checks it like any statement (grounding, duplicates, copies). The
+    /// statement is still offered for restating: a restatement that passes takes the rest's place
+    /// on the next check. Returns nil when the statement was dealt with here.
     private mutating func resolveSpeaker(_ text: String, analyzed: AnalyzedText, isKeyPoint: Bool, draftNames: Set<String>,
-                                         speakers: SpeakerAttributionGuard)
+                                         speakers: SpeakerAttributionGuard, afterAttribution: Bool) -> String?
     {
         let grounding = grounder.ground(analyzed, draftNames: draftNames)
         if grounding.verdict == .unsupported, grounding.reason != .inventedName {
             remove(text, isKeyPoint: isKeyPoint, reason: grounding.reason, evidence: mapped(grounding.evidenceLines))
-            return
+            return nil
         }
         if let answer = restatements[text] {
             // Narration around the answer ("Someone said that …") is taken out like in a draft, and
@@ -694,7 +711,7 @@ struct Pass {
                         duplicates += 1
                         reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .duplicate,
                                                        reason: .duplicateStatement, evidenceLines: evidence))
-                        return
+                        return nil
                     }
                     restated += 1
                     corrections.append(ReasonCode.restatedSpeaker.rawValue)
@@ -704,7 +721,7 @@ struct Pass {
                     if check.verdict == .uncertain { appendUncertain(candidate) }
                     reports.append(StatementReport(text: candidate, isKeyPoint: isKeyPoint, verdict: .restated, reason: .restatedSpeaker,
                                                    evidenceLines: evidence))
-                    return
+                    return nil
                 }
             }
         }
@@ -712,9 +729,17 @@ struct Pass {
         if !speakerRequests.contains(where: { $0.statement == text }), let prompt = speakers.neutralized(text) {
             speakerRequests.append(SpeakerRestatementRequest(statement: text, prompt: prompt))
         }
+        // Window 10 (2026-12-16): the parts that do not say who, when they stand on their own.
+        if let rest = speakers.withoutReferringParts(text, afterAttribution: afterAttribution),
+           grounder.ground(AnalyzedText(rest, normalizer: normalizer), draftNames: draftNames).verdict != .unsupported
+        {
+            corrections.append(ReasonCode.removedSpeakerPart.rawValue)
+            return rest
+        }
         speakerRemoved += 1
         corrections.append(ReasonCode.unverifiableSpeaker.rawValue)
         reports.append(StatementReport(text: text, isKeyPoint: isKeyPoint, verdict: .unsupported, reason: .unverifiableSpeaker))
+        return nil
     }
 
     /// A kept statement that already says everything `signature` says. A key point shorter than

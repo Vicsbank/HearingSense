@@ -150,3 +150,27 @@ struct SpeakerLabelerBackgroundTests {
         #expect(labels.isBackground == [false, false, false])
     }
 }
+
+@Suite("Alignment against the conversation's voices only")
+struct SpeakerLabelerForegroundTests {
+    private let origin = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    @Test("A quiet voice that talks on and on does not take the speaker from the conversation's utterances")
+    func backgroundTalksOver() async throws {
+        // Loud for 0–8 s (speakers 1 and 2), then quiet for 8–14 s where only voice 3 talks; voice 3
+        // is also reported all through the first 8 s.
+        let samples = (0 ..< 14 * 16000).map { index -> Int16 in Int16((index < 8 * 16000 ? 12000.0 : 600.0) * sin(Double(index) * 0.2)) }
+        let clip = ConversationAudioBuffer.Clip(samples: samples, sampleRate: 16000, start: origin)
+        let diarizer = ScriptedDiarizer([SpeakerTurn(speaker: 1, start: 0, end: 4), SpeakerTurn(speaker: 2, start: 4, end: 8),
+                                         SpeakerTurn(speaker: 3, start: 1.9, end: 3.7), SpeakerTurn(speaker: 3, start: 5.9, end: 7.7),
+                                         SpeakerTurn(speaker: 3, start: 8, end: 14)])
+        let utterances = [(0.2, 3.8), (4.2, 7.8), (9.0, 13.0)].map { (start: origin.addingTimeInterval($0.0), end: origin.addingTimeInterval($0.1)) }
+        let labels = try await SpeakerLabeler.label(utterances: utterances, clip: clip, diarizer: diarizer)
+        #expect(labels.backgroundSpeakers == [3])
+        #expect(labels.speakers == [1, 2, 3])
+        #expect(labels.isBackground == [false, false, true])
+        // Without the background rule the first two are two voices at once.
+        let plain = try await SpeakerLabeler.label(utterances: utterances, clip: clip, diarizer: diarizer, presence: nil)
+        #expect(plain.speakers[0] == nil && plain.speakers[1] == nil)
+    }
+}

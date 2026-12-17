@@ -78,8 +78,9 @@ enum DiarizationSelfTest {
         // The engine the app would use: Sortformer where its model is present, else pyannote.
         let diarizer: any SpeakerDiarizing
         if let sortformer = SummaryAudioService.sortformerModel {
-            diarizer = SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext)
-            note("Engine: Sortformer high context (palettized)")
+            diarizer = FusedSpeakerDiarizer(primary: SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext),
+                                            secondary: FluidAudioDiarizer(modelsDirectory: models))
+            note("Engine: Sortformer high context (palettized) + pyannote community-1, fused")
         } else {
             diarizer = FluidAudioDiarizer(modelsDirectory: models)
             note("Engine: pyannote community-1")

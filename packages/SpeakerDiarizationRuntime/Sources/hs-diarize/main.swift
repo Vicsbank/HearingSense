@@ -70,6 +70,13 @@ if let warmStartFb { configuration.warmStartFb = warmStartFb }
 let diarizer: any SpeakerDiarizing
 if engine == "pyannote" {
     diarizer = FluidAudioDiarizer(modelsDirectory: models, configuration: configuration)
+} else if engine == "fused" {
+    // Sortformer high context decides who is who; the pyannote pipeline fills in what it missed.
+    guard let sortformerPath else { fail("--engine fused needs --sortformer <compiled model>") }
+    var fusion = SpeakerFusion.Policy()
+    if arguments.contains("--no-new-speakers") { fusion.newSpeakerSeconds = nil }
+    diarizer = FusedSpeakerDiarizer(primary: SortformerSpeakerDiarizer(modelURL: URL(fileURLWithPath: sortformerPath), mode: .highContext),
+                                    secondary: FluidAudioDiarizer(modelsDirectory: models, configuration: configuration), policy: fusion)
 } else {
     guard let sortformerPath, let mode = SortformerSpeakerDiarizer.Mode(rawValue: engine == "sortformer-high" ? "high-context" : "offline")
     else { fail("--engine \(engine) needs --sortformer <compiled model>") }
@@ -203,8 +210,12 @@ if let referencePath {
         // recognizer does not end an utterance there): words right / wrong / without a speaker.
         let joinGap = option("--join-gap").flatMap(Double.init) ?? 0.6
         let joinedLines = AlignmentEvaluation.joined(script, maximumGap: joinGap)
-        let whole = AlignmentEvaluation.wordTally(joinedLines, turns: turns, mapping: score.mapping, cut: false, policy: policy)
-        let cut = AlignmentEvaluation.wordTally(joinedLines, turns: turns, mapping: score.mapping, cut: true, policy: policy)
+        // `--front-only`: the turns of background voices (by level) are left out before the words
+        // are given to speakers, as the app does.
+        let aligned = arguments.contains("--front-only") ? turns.filter { !background.contains($0.speaker) } : turns
+        report["background_voices"] = background.count
+        let whole = AlignmentEvaluation.wordTally(joinedLines, turns: aligned, mapping: score.mapping, cut: false, policy: policy)
+        let cut = AlignmentEvaluation.wordTally(joinedLines, turns: aligned, mapping: score.mapping, cut: true, policy: policy)
         report["joined"] = ["utterances": joinedLines.count, "with_change": joinedLines.count(where: \.hasChange),
                             "whole": [whole.right, whole.wrong, whole.none], "cut": [cut.right, cut.wrong, cut.none]]
     }

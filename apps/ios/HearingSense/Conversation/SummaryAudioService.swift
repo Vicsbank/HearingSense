@@ -66,9 +66,11 @@ final class SummaryAudioService {
         tap = ConversationAudioTap(buffer: buffer)
         if !allowsAnalysis {
             diarizer = nil
-        } else if let sortformer = Self.sortformerModel {
-            diarizer = SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext)
-            engineLabel = "Sortformer high context"
+        } else if let sortformer = Self.sortformerModel, let models = Self.bundledModelsDirectory {
+            // Sortformer decides who is who; the pyannote pipeline fills in speech it missed.
+            diarizer = FusedSpeakerDiarizer(primary: SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext),
+                                            secondary: FluidAudioDiarizer(modelsDirectory: models))
+            engineLabel = "Sortformer high context + pyannote community-1"
         } else if let models = Self.bundledModelsDirectory {
             diarizer = FluidAudioDiarizer(modelsDirectory: models)
             engineLabel = "pyannote community-1"

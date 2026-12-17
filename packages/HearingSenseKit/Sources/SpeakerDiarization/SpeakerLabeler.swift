@@ -90,10 +90,6 @@ public enum SpeakerLabeler {
         turns = SpeakerContinuity.renumbered(turns, matching: earlier)
         let spans = utterances.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) }
         let wordSpans = words.map { $0.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) } }
-        let assignments = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
-        let pieces = spans.indices.map { index in
-            index < wordSpans.count ? SpeakerAligner.pieces(words: wordSpans[index], turns: turns, policy: policy) : []
-        }
         // The listener's number after the renumbering (turns keep their order).
         let listener = heard.listener.flatMap { number in relative.firstIndex { $0.speaker == number } }.map { turns[$0].speaker }
         // Voices much quieter than the loudest one of this stretch (nil: not judged).
@@ -105,6 +101,17 @@ public enum SpeakerLabeler {
                 policy: presence)
             // The listener is part of the conversation, however quietly the microphone hears them.
             if let listener { background.remove(listener) }
+        }
+        // An utterance of a background voice keeps that voice (it is left out later). Everything
+        // else is aligned against the conversation's voices alone: a distant voice that talks on
+        // and on would otherwise make the conversation's words look like two people at once.
+        let all = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
+        let front = background.isEmpty ? turns : turns.filter { !background.contains($0.speaker) }
+        let assignments = background.isEmpty ? all : zip(all, SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: front,
+                                                                                    policy: policy))
+            .map { whole, conversation in whole.speaker.map(background.contains) == true ? whole : conversation }
+        let pieces = spans.indices.map { index in
+            index < wordSpans.count ? SpeakerAligner.pieces(words: wordSpans[index], turns: front, policy: policy) : []
         }
         let elapsed = began.duration(to: .now)
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18

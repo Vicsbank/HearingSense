@@ -258,6 +258,76 @@ On real table-microphone meetings Sortformer names the wrong voice less often (1
 accurate enough for three or four people in a reverberant room. No engine switch is recommended
 on this evidence; the cuts at speaker changes help with either engine.
 
+## Fusion, foreground-only alignment and the summary checks (2026-12-17)
+
+### Two engines joined (`SpeakerFusion`, `FusedSpeakerDiarizer`)
+
+Sortformer decides who is who; the pyannote pipeline fills in speech Sortformer did not report. A
+pyannote voice is tied to the Sortformer speaker it talks at the same time as (by time, not by
+voice-print embeddings); a voice that is two Sortformer speakers at once fills nothing; a voice
+Sortformer never heard becomes a speaker of its own after 4 s. With the Sortformer model in the
+bundle the app uses this.
+
+| Six table-microphone windows | right / wrong / none | DER |
+|---|---|---|
+| pyannote | 84 / 27 / 27 | 25.3 % |
+| Sortformer | 91 / 11 / 36 | 32.6 % |
+| fused | 92 / 11 / 35 | 22.5 % |
+
+The same on the Mac and on the iPhone 17. The utterances without a speaker are mostly two voices
+at once, which filling in missed speech does not change. On the scripted dialogues the fusion
+changes nothing. On the `_far_bg10` windows it lets more background through than Sortformer alone
+(leak 71.8 against 57.4 of 166.9 s): what pyannote adds is also the distant group's speech.
+
+iPhone 17 (Debug, one run): 4.1 s for 180 s of audio (pyannote 2.4 s, Sortformer 1.4 s). With both
+model sets loaded the footprint peaked at 1020 MB, so the engines now run one after the other with
+a release between; the footprint read between recordings was then 171 MB at most, but that reading
+does not catch the peak inside a run (about one engine's, 580–610 MB; not measured). After release
+33 MB within 10 s.
+
+### Words aligned against the conversation's voices only
+
+With a distant group talking, Sortformer's words of the conversation came out as "two voices at
+once": all 314 unassigned words of `turns` were the conversation's, none the group's. Now the
+voices marked as background (5 dB rule) are taken out of the turns before utterances and cuts are
+decided (`SpeakerLabeler`; `hs-diarize --front-only`). Words right / wrong / none, Sortformer:
+
+| Simulation | before | after |
+|---|---|---|
+| `turns`, distant talk −12 dB, no gain | 110 / 94 / 351 | 333 / 174 / 48 |
+| `crosstalk`, distant talk −12 dB, no gain | 34 / 22 / 520 | 253 / 181 / 142 |
+| `turns`, distant talk, automatic gain | 133 / 108 / 314 | 133 / 108 / 314 (no voice marked) |
+| `crosstalk`, distant talk, automatic gain | 34 / 22 / 520 | 263 / 181 / 132 |
+
+It stands and falls with the level rule. The app records in the default session mode, which
+applies automatic gain; `AudioSessionPolicy.builtInMicMeasurement` exists (experimental). The
+switch was not made: it changes the input of everything else in the app and needs a microphone
+test on the phone, which needs the student's word.
+
+### The listener's voice with the fused engine
+
+No gain: 58 of 113 of the listener's utterances recognized, 4 of 190 of the others' taken for
+theirs (Sortformer alone 61 and 3).
+
+### Summary checks (Apple model, `hs-semantic-eval recap`, Mac)
+
+The fall from 13/13 came from the deterministic checks removing true statements: "we" as the
+speakers said it counted as naming a participant; a correction said in one line ("nine thirty, not
+nine fifteen") counted as a value mismatch; a denial was read as a flip because of a nearby
+question; a statement followed by a who-question counted as question only; and one clause naming
+"the person with …" took the whole one-sentence summary with it, which then blocked the promotion
+of a key point. Fixed in `SummaryPostprocessing` (tests: `EvaluationFalsePositiveTests`).
+
+| | before | after |
+|---|---|---|
+| dev: summaries, facts, negations | 2/3, 8/13, 2/3 | 3/3, 13/13, 3/3 |
+| held-out (read only, not tuned on) | 2/5, 10/26 | 2/5, 10/26, negations 1/4 |
+
+The held-out scenes still fail (`unverifiable_speaker`, `copied_from_transcript`,
+`invented_value`); more dev scenes of those kinds are needed before the rules are touched again.
+Known gap, not fixed: against scene c02 a statement with the "not" dropped ("take it together with
+grapefruit juice") is probably still accepted.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech

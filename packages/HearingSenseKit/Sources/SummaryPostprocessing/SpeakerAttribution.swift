@@ -16,7 +16,8 @@ import Foundation
 //   text the model and the checks read;
 // - `SpeakerAttributionGuard`: a statement that names such a participant, a speaker role ("the
 //   speaker", "the listener", "the other person"), says "I", "you" or "we", or continues one of
-//   these with "he" or "she", is restated without the person or left out (`SummaryPostprocessor`).
+//   these with "he" or "she", is restated without the person, kept without its parts that say who
+//   (Window 10, 2026-12-16: `withoutReferringParts`), or left out (`SummaryPostprocessor`).
 
 // MARK: - Address terms in the transcript
 
@@ -337,7 +338,10 @@ public struct SpeakerRestatementRequest: Hashable, Sendable {
 ///   loudspeaker; "the person at the front desk");
 /// - "I", "me", "my", "you", "your", "we", "us", "our", "let's" and their contractions ("a thank
 ///   you note" and "the US" excepted): a recap is read by someone who was not part of the
-///   conversation, and the transcript cannot show whose "I" it was;
+///   conversation, and the transcript cannot show whose "I" it was. Window 10 (2026-12-16): not a
+///   "we" or "our" that only passes on what one spoken sentence said in those words (`isRelayed`:
+///   "we will be back at school by three" for "And we'll be back at school by three."): it says
+///   no more about who than the speech did. "I", "you", "us" and "let's" never are;
 /// - "he", "she", "his", "her" … with no named person before it in the statement, unless the
 ///   statements before it last named a person talked about (`afterAttribution` false): with the
 ///   participant's name or role taken out, such a pronoun still points at one of the people
@@ -367,6 +371,16 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
     /// The words of each transcript line (lower-cased), for the role words the conversation itself uses.
     let spokenLines: [[String]]
     let spokenWords: Set<String>
+    /// Window 10 (2026-12-16): the spoken sentences that say "we" or "our" and ask nothing, for
+    /// `isRelayed`. Speech-derived: in memory only.
+    let relaySentences: [RelaySentence]
+
+    /// A spoken sentence with "we" or "our": its words lower-cased with "we'll", "won't" … spelled
+    /// out, and the sentence as the grounding reads it.
+    struct RelaySentence: Hashable, Sendable {
+        let words: [String]
+        let text: AnalyzedText
+    }
 
     /// - Parameter transcriptLines: the lines the recap is checked against (already without the
     ///   address terms).
@@ -400,6 +414,19 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
         spokenWords = Set(lines.joined())
         // A capitalized word that also starts sentences counts when it is never written in lower case.
         mentionedNames = inside.union(capitalized.subtracting(lowercase)).subtracting(participants)
+        var relay: [RelaySentence] = []
+        for text in transcriptLines {
+            let tokens = SpeakerScan.tokens(in: text)
+            for sentence in Self.sentences(in: tokens) {
+                let words = tokens[sentence].filter(\.isWord).flatMap { Self.spelledOut($0.lowered) }
+                guard words.contains(where: SpeakerWords.relayedWords.contains) else { continue }
+                let span = tokens[sentence.lowerBound].range.lowerBound ..< tokens[sentence.upperBound - 1].range.upperBound
+                let analyzed = AnalyzedText(String(text[span]), isSpeech: true)
+                guard !analyzed.isQuestion else { continue }
+                relay.append(RelaySentence(words: words, text: analyzed))
+            }
+        }
+        relaySentences = relay
     }
 
     /// How `statement` refers to a participant; nil when it does not.
@@ -408,7 +435,7 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
     ///   person before it in the statement refers to a participant. False: it may refer to that
     ///   named person.
     public func reference(in statement: String, afterAttribution: Bool = false) -> Reference? {
-        let found = mentions(in: SpeakerScan.tokens(in: statement), strictPronouns: afterAttribution)
+        let found = mentions(in: statement, tokens: SpeakerScan.tokens(in: statement), strictPronouns: afterAttribution)
         return Reference.allCases.first { kind in found.contains { $0.reference == kind } }
     }
 
@@ -425,7 +452,7 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
     /// "Dr. someone", and the statement is left out instead.
     public func neutralized(_ statement: String) -> String? {
         let tokens = SpeakerScan.tokens(in: statement)
-        let found = mentions(in: tokens, strictPronouns: true)
+        let found = mentions(in: statement, tokens: tokens, strictPronouns: true)
         guard !found.isEmpty else { return statement }
         guard !found.contains(where: \.isAfterTitle) else { return nil }
         var result = ""
@@ -464,7 +491,7 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
         guard problem == .restatementLostContent else { return problem }
         let tokens = SpeakerScan.tokens(in: original)
         var attribution = Set<Int>()
-        for mention in mentions(in: tokens, strictPronouns: true) { attribution.formUnion(mention.tokens) }
+        for mention in mentions(in: original, tokens: tokens, strictPronouns: true) { attribution.formUnion(mention.tokens) }
         let content = Set(tokens.indices.filter { tokens[$0].isWord && !attribution.contains($0) && !Lexicon.stopWords.contains(tokens[$0].lowered) }
             .map { Lexicon.stem(tokens[$0].lowered) })
         guard !content.isEmpty else { return nil }
@@ -483,7 +510,7 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
     func agentChanged(_ candidate: String, of original: String) -> Bool {
         let tokens = SpeakerScan.tokens(in: original)
         var verbs: Set<String> = []
-        for mention in mentions(in: tokens, strictPronouns: true) where isSubject(mention, in: tokens) {
+        for mention in mentions(in: original, tokens: tokens, strictPronouns: true) where isSubject(mention, in: tokens) {
             var position = mention.tokens.upperBound
             while position < tokens.count, tokens[position].isWord, SpeakerWords.auxiliaries.contains(tokens[position].lowered) {
                 position += 1
@@ -532,9 +559,9 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
         var isAfterTitle = false
     }
 
-    /// Every reference to a participant, in order. `strictPronouns`: "he"/"she" … with no named
-    /// person before it in the statement is one.
-    func mentions(in tokens: [SpeakerToken], strictPronouns: Bool) -> [Mention] {
+    /// Every reference to a participant, in order. `tokens` are those of `statement`.
+    /// `strictPronouns`: "he"/"she" … with no named person before it in the statement is one.
+    func mentions(in statement: String, tokens: [SpeakerToken], strictPronouns: Bool) -> [Mention] {
         var result: [Mention] = []
         var named = false
         var index = 0
@@ -559,7 +586,9 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
                 index = role.tokens.upperBound
                 continue
             } else if isFirstOrSecondPerson(at: index, in: tokens) {
-                result.append(Mention(tokens: index ..< index + 1, reference: .firstOrSecondPerson))
+                if !isRelayed(at: index, in: tokens, statement: statement) {
+                    result.append(Mention(tokens: index ..< index + 1, reference: .firstOrSecondPerson))
+                }
             } else if strictPronouns, !named, SpeakerWords.genderedPronouns.contains(token.lowered) {
                 result.append(Mention(tokens: index ..< index + 1, reference: .unresolvedPronoun))
             } else if isNamedPerson(token) {
@@ -639,6 +668,230 @@ public struct SpeakerAttributionGuard: Hashable, Sendable {
         if token.lowered == "us", token.original == "US" { return false }
         if token.lowered == "you", index > 0, tokens[index - 1].isWord, tokens[index - 1].lowered == "thank" { return false }
         return true
+    }
+
+    // MARK: A "we" passed on (Window 10, 2026-12-16)
+
+    /// The "we" or "our" at `index` passes on what one spoken sentence said in those words, so it
+    /// says no more about who than the speech did. Narrow and fail closed, all of these:
+    /// - it is "we" (also "we'll", "we're", "we've", "we'd") or "our"; never "I", "you", "us",
+    ///   "let's" or "ours";
+    /// - its clause (`clauseRange`) asks nothing, and one spoken sentence that asks nothing holds
+    ///   every content word and every value of it; every hedge or condition word of that sentence
+    ///   ("if", "maybe", "might", "think" …, `SpeakerWords.relayQualifiers`) is in the clause too;
+    /// - that sentence has the same word, with the same words after it up to and including the
+    ///   first that is no auxiliary (`verbGroup`), contractions spelled out: "we will be back" for
+    ///   "we'll be back", but not for "we might be back" or "we will not be back"; "our bus" for "our
+    ///   bus", not for "your bus".
+    /// Two sentences never make one ("we" from one and the rest from another). Whether the clause
+    /// is true is not decided here: the grounding checks it like any statement.
+    private func isRelayed(at index: Int, in tokens: [SpeakerToken], statement: String) -> Bool {
+        guard !relaySentences.isEmpty, SpeakerWords.relayedForms.contains(tokens[index].lowered) else { return false }
+        let clause = Self.clauseRange(around: index, in: tokens)
+        var words: [String] = []
+        var position = 0
+        for current in clause where tokens[current].isWord {
+            if current == index { position = words.count }
+            words += Self.spelledOut(tokens[current].lowered)
+        }
+        guard position < words.count, SpeakerWords.relayedWords.contains(words[position]) else { return false }
+        let word = words[position]
+        let group = Self.verbGroup(after: position, in: words)
+        guard !group.isEmpty else { return false }
+        let span = tokens[clause.lowerBound].range.lowerBound ..< tokens[clause.upperBound - 1].range.upperBound
+        let text = AnalyzedText(String(statement[span]))
+        guard !text.isQuestion else { return false }
+        let present = Set(words)
+        return relaySentences.contains { sentence in
+            guard text.contentStemSet.isSubset(of: sentence.text.contentStemSet),
+                  text.values.allSatisfy({ value in sentence.text.values.contains { $0.isCompatible(with: value) } }),
+                  sentence.words.allSatisfy({ !SpeakerWords.relayQualifiers.contains($0) || present.contains($0) })
+            else { return false }
+            return sentence.words.indices.contains { at in
+                sentence.words[at] == word && Self.verbGroup(after: at, in: sentence.words) == group
+            }
+        }
+    }
+
+    /// The clause around `index`: between ",", ";", ":", sentence ends, brackets and dashes, and
+    /// "and", "but", "or", "so", "yet", within its sentence.
+    static func clauseRange(around index: Int, in tokens: [SpeakerToken]) -> Range<Int> {
+        func isBoundary(_ position: Int) -> Bool {
+            let token = tokens[position]
+            if token.kind == .mark { return SpeakerWords.clauseMarks.contains(token.original) && !isDecimalPoint(at: position, in: tokens) }
+            return SpeakerWords.coordinators.contains(token.lowered)
+        }
+        var start = index
+        while start > 0, !(tokens[start].isWord && tokens[start].startsSentence), !isBoundary(start - 1) { start -= 1 }
+        var end = index + 1
+        while end < tokens.count, !(tokens[end].isWord && tokens[end].startsSentence), !isBoundary(end) { end += 1 }
+        return start ..< end
+    }
+
+    /// The words after `position` up to and including the first that is no auxiliary ("will",
+    /// "be", "not", "never" …): "we will be back" → "will", "be", "back"; "our bus" → "bus".
+    static func verbGroup(after position: Int, in words: [String]) -> [String] {
+        var group: [String] = []
+        var next = position + 1
+        while next < words.count {
+            group.append(words[next])
+            if !SpeakerWords.auxiliaries.contains(words[next]) { break }
+            next += 1
+        }
+        return group
+    }
+
+    /// A word lower-cased, with a contraction spelled out ("we'll" → "we", "will"; "won't" →
+    /// "will", "not").
+    static func spelledOut(_ word: String) -> [String] {
+        SpeakerWords.relayedContractions[word] ?? EnglishNormalizer.expandedContraction(word)
+    }
+
+    /// The sentences of a text (token ranges): a new one at each word that opens a sentence.
+    static func sentences(in tokens: [SpeakerToken]) -> [Range<Int>] {
+        var result: [Range<Int>] = []
+        var start = 0
+        for index in tokens.indices where index > 0 {
+            guard index > start, tokens[index].isWord, tokens[index].startsSentence, !isDecimalPoint(at: index - 1, in: tokens) else { continue }
+            result.append(start ..< index)
+            start = index
+        }
+        if start < tokens.count { result.append(start ..< tokens.count) }
+        return result
+    }
+
+    /// The mark at `position` is the point of a number written with digits ("2.5"): no sentence or
+    /// clause ends there.
+    static func isDecimalPoint(at position: Int, in tokens: [SpeakerToken]) -> Bool {
+        guard position > 0, position + 1 < tokens.count, tokens[position].kind == .mark, tokens[position].original == "." else { return false }
+        let before = tokens[position - 1], after = tokens[position + 1]
+        return before.isWord && after.isWord && before.original.allSatisfy(\.isNumber) && after.original.allSatisfy(\.isNumber)
+            && before.range.upperBound == tokens[position].range.lowerBound && tokens[position].range.upperBound == after.range.lowerBound
+    }
+
+    // MARK: The parts without the person (Window 10, 2026-12-16)
+
+    /// `statement` without its parts that refer to a participant, when what is left stands as a
+    /// sentence of its own; nil when nothing can be kept that way (then the statement is restated
+    /// or left out, as before). "The room is booked for Saturday; the other person has the data on
+    /// a laptop, but the graphs are not finished." → "The room is booked for Saturday; the graphs
+    /// are not finished."
+    ///
+    /// Narrow and fail closed:
+    /// - a part ends at ";", at the end of a sentence, or before a "but", "yet" or ", and" that
+    ///   joins two clauses (`joinsClauses`); a part that holds a reference goes whole, with the
+    ///   word that joined it;
+    /// - a part that goes may not hold a hedge or a condition ("not sure", "think", "if" …,
+    ///   `SpeakerWords.qualifyingWords`): what is kept could depend on it;
+    /// - every part kept has at least three words, opens with a subject of its own and has a verb
+    ///   (`opensClause`), and has no word that may point into a part that went ("it", "they",
+    ///   "she", "this", "also", "instead" …, `SpeakerWords.anaphoric`) and no bracket or quote;
+    /// - the parts kept are joined with "; " in their order, with the first letter and the closing
+    ///   mark of the statement; the result refers to no participant (`reference`, strict) and is no
+    ///   fragment.
+    /// Deletions only, apart from that "; " and the case of a first letter. Whether the rest is true
+    /// is not decided here: the caller checks it like any statement.
+    /// - Parameter afterAttribution: as for `reference`.
+    public func withoutReferringParts(_ statement: String, afterAttribution: Bool = true) -> String? {
+        let tokens = SpeakerScan.tokens(in: statement)
+        let found = mentions(in: statement, tokens: tokens, strictPronouns: afterAttribution)
+        guard !found.isEmpty, !found.contains(where: \.isAfterTitle) else { return nil }
+        // Where each part starts, and where its own words start (after a joining word).
+        var bounds: [(start: Int, words: Int)] = [(0, 0)]
+        for index in tokens.indices {
+            let token = tokens[index]
+            if token.kind == .mark {
+                let endsSentence = SpeakerWords.sentenceEnds.contains(token.original) && index + 1 < tokens.count
+                    && tokens[index + 1].isWord && tokens[index + 1].startsSentence && !Self.isDecimalPoint(at: index, in: tokens)
+                if token.original == ";" || endsSentence { bounds.append((index + 1, index + 1)) }
+            } else if Self.joinsClauses(at: index, in: tokens) {
+                bounds.append((index, index + 1))
+            }
+        }
+        var parts: [Range<Int>] = []
+        for (position, bound) in bounds.enumerated() {
+            var lower = bound.words
+            var upper = position + 1 < bounds.count ? bounds[position + 1].start : tokens.count
+            while lower < upper, tokens[lower].kind == .mark, SpeakerWords.closingMarks.contains(tokens[lower].original) { lower += 1 }
+            while upper > lower, tokens[upper - 1].kind == .mark, SpeakerWords.closingMarks.contains(tokens[upper - 1].original) { upper -= 1 }
+            if lower < upper { parts.append(lower ..< upper) }
+        }
+        let referring = parts.map { part in found.contains { $0.tokens.overlaps(part) } }
+        guard referring.contains(true), referring.contains(false) else { return nil }
+        var kept: [String] = []
+        for (part, refers) in zip(parts, referring) {
+            let words = tokens[part].filter(\.isWord)
+            if refers {
+                if words.contains(where: { SpeakerWords.qualifyingWords.contains($0.lowered) }) { return nil }
+                continue
+            }
+            guard words.count >= 3, Self.opensClause(at: part.lowerBound, in: tokens, before: part.upperBound),
+                  !tokens[part].contains(where: { $0.kind == .mark && SpeakerWords.enclosingMarks.contains($0.original) }),
+                  !part.contains(where: { Self.isAnaphoric(at: $0, in: tokens) })
+            else { return nil }
+            var text = String(statement[tokens[part.lowerBound].range.lowerBound ..< tokens[part.upperBound - 1].range.upperBound])
+            // A later part that opened a sentence ("The graphs …") goes on after "; " in lower case.
+            if !kept.isEmpty, Lexicon.stopWords.contains(words[0].lowered), let initial = text.first {
+                text = initial.lowercased() + text.dropFirst()
+            }
+            kept.append(text)
+        }
+        var result = kept.joined(separator: "; ")
+        if statement.first?.isUppercase == true, let initial = result.first { result = initial.uppercased() + result.dropFirst() }
+        if let last = tokens.last, last.kind == .mark, SpeakerWords.sentenceEnds.contains(last.original) { result += last.original }
+        guard reference(in: result, afterAttribution: true) == nil, !SummaryQualityEditor.isIncompleteFragment(result) else { return nil }
+        return result
+    }
+
+    /// The "but" or "yet", or "and" after a comma, at `index` joins two clauses: a verb
+    /// (`SpeakerWords.finiteVerbs`) stands before it since the last ";" or sentence end, and a
+    /// clause with a subject of its own follows (`opensClause`).
+    static func joinsClauses(at index: Int, in tokens: [SpeakerToken]) -> Bool {
+        let token = tokens[index]
+        guard token.isWord, index > 0, index + 1 < tokens.count else { return false }
+        let afterComma = tokens[index - 1].kind == .mark && tokens[index - 1].original == ","
+        guard token.lowered == "but" || token.lowered == "yet" || (token.lowered == "and" && afterComma) else { return false }
+        var back = index - 1
+        while back >= 0 {
+            let previous = tokens[back]
+            if previous.kind == .mark, previous.original == ";" || SpeakerWords.sentenceEnds.contains(previous.original) { return false }
+            if previous.isWord, previous.startsSentence, !SpeakerWords.finiteVerbs.contains(previous.lowered) { return false }
+            if previous.isWord, SpeakerWords.finiteVerbs.contains(previous.lowered) { break }
+            back -= 1
+        }
+        guard back >= 0 else { return false }
+        return opensClause(at: index + 1, in: tokens, before: tokens.count)
+    }
+
+    /// The words from `position` open a clause with a subject of its own: a first word that can
+    /// begin a subject ("the", "there", "no", a noun, a name, a number; no verb, no auxiliary), then
+    /// a verb (`SpeakerWords.finiteVerbs`) among the next five words, with no mark between.
+    static func opensClause(at position: Int, in tokens: [SpeakerToken], before end: Int) -> Bool {
+        guard position < end, tokens[position].isWord else { return false }
+        let first = tokens[position].lowered
+        guard !SpeakerWords.finiteVerbs.contains(first), !SpeakerWords.auxiliaries.contains(first),
+              SpeakerWords.subjectOpeners.contains(first) || !Lexicon.stopWords.contains(first)
+        else { return false }
+        var next = position + 1
+        while next < min(end, position + 6) {
+            guard tokens[next].isWord else { return false }
+            if SpeakerWords.finiteVerbs.contains(tokens[next].lowered) { return true }
+            next += 1
+        }
+        return false
+    }
+
+    /// The word at `index` may point at something said in another part: "it", "they", "she",
+    /// "this", "also", "instead" … (`SpeakerWords.anaphoric`), and "there" unless "is", "are" …
+    /// follow it ("there is no cafeteria").
+    static func isAnaphoric(at index: Int, in tokens: [SpeakerToken]) -> Bool {
+        let token = tokens[index]
+        guard token.isWord else { return false }
+        if token.lowered == "there" {
+            let next = index + 1 < tokens.count && tokens[index + 1].isWord ? tokens[index + 1].lowered : ""
+            return !SpeakerWords.existentialVerbs.contains(next)
+        }
+        return SpeakerWords.anaphoric.contains(token.lowered)
     }
 
     /// A name of a person talked about: capitalized and name-like, not a participant, and inside
@@ -887,6 +1140,57 @@ enum SpeakerWords {
         "today", "tonight", "tomorrow", "yesterday", "now", "later", "again", "too", "back", "soon", "first", "last",
         "next", "home", "there", "here", "know",
     ]
+
+    // `SpeakerAttributionGuard.isRelayed` (Window 10, 2026-12-16).
+    /// The forms of "we" and "our" a recap may pass on from the speech.
+    static let relayedForms: Set<String> = ["we", "we'll", "we're", "we've", "we'd", "our"]
+    /// The same, spelled out.
+    static let relayedWords: Set<String> = ["we", "our"]
+    static let relayedContractions: [String: [String]] = [
+        "we'll": ["we", "will"], "we're": ["we", "are"], "we've": ["we", "have"], "we'd": ["we", "would"],
+    ]
+    /// Words of a spoken sentence that make what it says less than certain or conditional: the
+    /// clause that passes it on has to keep them.
+    static let relayQualifiers: Set<String> = Lexicon.modalHedgeWords.union(["may", "whether", "should", "hope", "hopefully"])
+    /// Marks that end a clause.
+    static let clauseMarks: Set<String> = [",", ";", ":", ".", "!", "?", "(", ")", "[", "]", "\u{2014}", "\u{2013}"]
+    /// Words that join two clauses.
+    static let coordinators: Set<String> = ["and", "but", "or", "so", "yet"]
+
+    // `SpeakerAttributionGuard.withoutReferringParts` (Window 10, 2026-12-16).
+    /// Words of a part that goes which may make what is kept less than certain or conditional.
+    static let qualifyingWords: Set<String> = Lexicon.modalHedgeWords.union(Lexicon.epistemicWords).union([
+        "may", "whether", "should", "doubt", "doubts", "wonder", "wonders", "wondered", "believe", "believes", "hope", "hopes",
+        "hoped", "assume", "assumes", "suppose", "supposes", "unclear", "unless",
+    ])
+    /// Verbs that show a part is a clause: forms of "be", "have", "do", the modals, and a few verbs
+    /// recaps use for times and places. A part with another verb only is not kept on its own.
+    static let finiteVerbs: Set<String> = [
+        "is", "are", "was", "were", "am", "has", "have", "had", "does", "do", "did", "will", "would", "can", "could", "must",
+        "should", "may", "might", "shall", "cannot", "isn't", "aren't", "wasn't", "weren't", "hasn't", "haven't", "hadn't",
+        "doesn't", "don't", "didn't", "won't", "wouldn't", "can't", "couldn't", "shouldn't", "mustn't", "it's", "there's",
+        "that's", "they're", "they'll", "it'll", "needs", "goes", "comes", "happens", "begins", "arrives", "meets", "leaves",
+        "starts", "opens", "closes", "costs", "lasts", "takes", "ends",
+    ]
+    /// Words that can begin a subject although they are stop words.
+    static let subjectOpeners: Set<String> = [
+        "the", "a", "an", "there", "there's", "some", "no", "each", "every", "all", "any", "most", "many", "everyone",
+        "everybody", "nobody", "nothing", "everything", "one",
+    ]
+    /// Words that may point at something said in another part.
+    static let anaphoric: Set<String> = [
+        "it", "its", "it's", "itself", "they", "them", "their", "theirs", "they're", "they'll", "they've", "they'd",
+        "themselves", "he", "him", "his", "she", "her", "hers", "he's", "she's", "he'll", "she'll", "he'd", "she'd",
+        "himself", "herself", "this", "these", "those", "such", "same", "also", "too", "either", "neither", "both", "other",
+        "another", "others", "then", "instead", "again", "former", "latter", "rest",
+    ]
+    /// Words after which "there" says that something exists ("there is no cafeteria").
+    static let existentialVerbs: Set<String> = [
+        "is", "are", "was", "were", "will", "won't", "isn't", "aren't", "wasn't", "weren't", "has", "have", "had", "may",
+        "might", "must", "should", "could", "would", "can", "can't",
+    ]
+    /// Brackets and quotes: a part that holds one is not kept on its own.
+    static let enclosingMarks: Set<String> = ["(", ")", "[", "]", "\"", "\u{201C}", "\u{201D}"]
 
     static func followsObject(_ token: SpeakerToken) -> Bool {
         Lexicon.stopWords.contains(token.lowered) || objectFollowers.contains(token.lowered)

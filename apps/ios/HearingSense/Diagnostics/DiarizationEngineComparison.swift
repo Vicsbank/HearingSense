@@ -61,6 +61,11 @@ enum DiarizationEngineComparison {
         let sortformer = documents.appendingPathComponent("diarization-models/SortformerNvidiaHigh_v2.1.mlmodelc")
         if FileManager.default.fileExists(atPath: sortformer.path) {
             engines.append(("Sortformer high context, palettized", SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext)))
+            if let models = SummaryAudioService.bundledModelsDirectory {
+                engines.append(("Fused: Sortformer + pyannote (the app's with the model present)",
+                                FusedSpeakerDiarizer(primary: SortformerSpeakerDiarizer(modelURL: sortformer, mode: .highContext),
+                                                     secondary: FluidAudioDiarizer(modelsDirectory: models))))
+            }
         }
         note("Memory at the start: \(megabytes()) MB")
         write()

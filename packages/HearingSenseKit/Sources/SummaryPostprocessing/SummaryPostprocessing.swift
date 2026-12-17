@@ -162,6 +162,11 @@ public enum ReasonCode: String, Hashable, Sendable, CaseIterable {
     /// Window 10: a restatement gives the action a participant was the subject of to a person
     /// talked about, or to the subject of the clause before it.
     case restatementChangedAgent = "restatement_changed_agent"
+    /// Window 10 (2026-12-16): such a statement had no acceptable restatement, and its parts that
+    /// said who (a clause between ";" or after "but" / ", and") were cut; the rest, a sentence of its
+    /// own, was checked like any statement and stands in its place
+    /// (`SpeakerAttributionGuard.withoutReferringParts`). A correction, never a report.
+    case removedSpeakerPart = "removed_speaker_part"
     /// Window 10: an AM/PM the recap put on a clock time said without one was taken out of a
     /// statement or the title (`UnsaidMeridiemRepair`); the statement stays. A correction, never a report.
     case removedUnsaidMeridiem = "removed_unsaid_meridiem"
@@ -228,8 +233,10 @@ public struct PostprocessingOutput: Hashable, Sendable {
     public var copiedNeedingRestatement: [String] = []
     /// Window 10: statements left out because they said which participant said, does or owns
     /// something (`SpeakerAttributionGuard`), each once, with what the model is asked to restate
-    /// (the statement without the person). In memory only, for the engine's restating step; never
-    /// logged or stored.
+    /// (the statement without the person). Also such a statement of which only the parts without
+    /// the person were kept (`removed_speaker_part`): a restatement that passes the checks takes
+    /// the place of those parts on the next check. In memory only, for the engine's restating step;
+    /// never logged or stored.
     public var speakerNeedingRestatement: [SpeakerRestatementRequest] = []
     /// Statements kept although the checks could not decide. For an optional model verifier.
     public var uncertainStatements: [String] = []
@@ -246,7 +253,8 @@ public struct PostprocessingOutput: Hashable, Sendable {
     /// Window 10: statements left out only because they said who did something
     /// (`ReasonCode.unverifiableSpeaker`), counted apart from `removedCount`: the model is known not
     /// to be able to say who did what, so this says nothing about whether the rest of its draft
-    /// can be trusted.
+    /// can be trusted. A statement whose other parts were kept (`removed_speaker_part`) is not one
+    /// of them: it is judged like any statement.
     public var speakerRemovedCount = 0
     /// Statements judged for what they say: all but duplicates, filler and the statements left out
     /// only for saying who (`speakerRemovedCount`). What `removedCount` is a share of.

@@ -266,7 +266,21 @@ public struct ClaimGrounder: Sendable {
             let conflicting = lines[bestLine].values.contains { $0.sharesKind(with: value) && !$0.isCompatible(with: value) }
             // The value is what that utterance's value was later changed to: the same slot.
             let correctedToIt = corrections.contains { correction in
-                correction.oldLine == bestLine && resolver.finalValue(of: correction, in: corrections).isCompatible(with: value)
+                guard resolver.finalValue(of: correction, in: corrections).isCompatible(with: value) else { return false }
+                if correction.oldLine == bestLine { return true }
+                // Window 10 (2026-12-16): a later utterance that rejects the value that utterance
+                // said ("the bus leaves at nine thirty, not nine fifteen") changed it too, although
+                // the correction names its own line as the old one. Only for the same matter: every
+                // content word of the correction (its topic) was said in that utterance, and every
+                // value of the kind that utterance said is the rejected one. A correction with a word
+                // of its own ("the museum shop opens at nine thirty, not nine fifteen") is about
+                // something else and changes nothing.
+                guard let old = correction.oldValue, correction.newLine > bestLine,
+                      correction.newLine - bestLine <= configuration.correctionLookback,
+                      !correction.topic.isEmpty, correction.topic.isSubset(of: lines[bestLine].contentStemSet)
+                else { return false }
+                let said = lines[bestLine].values.filter { $0.sharesKind(with: value) && !$0.isCompatible(with: value) }
+                return !said.isEmpty && said.allSatisfy { $0.isCompatible(with: old) }
             }
             if correctedToIt { continue }
             if conflicting {
@@ -322,7 +336,21 @@ public struct ClaimGrounder: Sendable {
             // test?" — "Not in this round."): the clause reports that "no".
             for stem in content where statement.negatedStems.contains(stem) && !wasAskedAndDenied(stem) {
                 let nearby = max(0, bestWindow.range.lowerBound - 1) ..< min(lines.count, bestWindow.range.upperBound + 1)
-                if nearby.contains(where: { lines[$0].markedStems.contains(stem) && !lines[$0].negatedStems.contains(stem) }) {
+                // Window 10 (2026-12-16): when an utterance of the evidence itself denies the word,
+                // plainly and with every other content word of the clause ("do not take it together
+                // with grapefruit juice"), only a requirement of that same matter (an utterance with
+                // those words too) contradicts the clause; "How long do I need to take it?" next to
+                // it is about taking it at all.
+                let others = content.filter { $0 != stem }
+                let saidSo = !others.isEmpty && bestWindow.range.contains(where: { line in
+                    lines[line].negatedStems.contains(stem) && !lines[line].affirmedStems.contains(stem)
+                        && !lines[line].conditionallyNegatedStems.contains(stem) && others.allSatisfy(lines[line].contentStemSet.contains)
+                })
+                let required = nearby.contains(where: { line in
+                    lines[line].markedStems.contains(stem) && !lines[line].negatedStems.contains(stem)
+                        && (!saidSo || others.allSatisfy(lines[line].contentStemSet.contains))
+                })
+                if required {
                     return GroundingResult(verdict: .unsupported, reason: .negationFlip, evidenceLines: Array(nearby))
                 }
             }
@@ -392,10 +420,16 @@ public struct ClaimGrounder: Sendable {
 
         if !content.isEmpty, coverage < configuration.minimumLocalSupport, uncertain == nil { uncertain = .weakLocalSupport }
 
-        // Supported only by a question that nobody answered with a yes.
+        // Supported only by a question that nobody answered with a yes. Window 10 (2026-12-16): not
+        // by an utterance that states it before an open question about something else
+        // (`statesBeforeOpenQuestion`).
         if uncertain == nil, !reportsQuestion, !content.isEmpty {
             let supporting = bestWindow.range.filter { !lines[$0].contentStemSet.isDisjoint(with: content) }
-            if !supporting.isEmpty, supporting.allSatisfy({ lines[$0].isYesNoQuestion && !isAnsweredYes($0) }) { uncertain = .questionOnly }
+            if !supporting.isEmpty, supporting.allSatisfy({
+                lines[$0].isYesNoQuestion && !isAnsweredYes($0) && !statesBeforeOpenQuestion(lines[$0], content: content, values: values)
+            }) {
+                uncertain = .questionOnly
+            }
         }
 
         if let uncertain { return GroundingResult(verdict: .uncertain, reason: uncertain, evidenceLines: evidence) }
@@ -721,6 +755,50 @@ public struct ClaimGrounder: Sendable {
         let lines = transcript.lines
         guard index + 1 < lines.count else { return false }
         return lines[index + 1].startsWithAffirmation
+    }
+
+    /// Window 10 (2026-12-16): `line` states the clause in a sentence of its own and then asks an
+    /// open question about something else ("Okay, the hall on Monday at nine. Who is bringing the
+    /// chairs?"). A sentence that is no question holds a content word or a value of the clause, and
+    /// every question sentence opens with an open question word ("who", "when" …, not "what about")
+    /// and holds none of them. A yes/no question ("… Monday at nine. Is that okay?") or a question
+    /// about the clause itself still leaves the clause open.
+    private func statesBeforeOpenQuestion(_ line: AnalyzedText, content: [String], values: [NormalizedValue]) -> Bool {
+        let tokens = line.tokens
+        var sentences: [Range<Int>] = []
+        var start = 0
+        for (index, token) in tokens.enumerated() where token.kind == .punctuation && ".!?".contains(token.text) {
+            if isAbbreviationPeriod(at: index, in: tokens) { continue }
+            if start < index { sentences.append(start ..< index + 1) }
+            start = index + 1
+        }
+        if start < tokens.count { sentences.append(start ..< tokens.count) }
+        guard sentences.count >= 2 else { return false }
+        let stems = Set(content)
+        let openers: Set<String> = ["what", "when", "where", "who", "whom", "whose", "why", "how", "which"]
+        var states = false
+        for sentence in sentences {
+            let words = sentence.filter { tokens[$0].kind == .word }.map { tokens[$0].text }
+            let asks = tokens[sentence.upperBound - 1].kind == .punctuation && tokens[sentence.upperBound - 1].text == "?"
+            guard let first = words.firstIndex(where: { !Lexicon.leadingFillers.contains($0) }) else {
+                // No word ("204?"): a question about a value cannot be told apart.
+                if asks { return false }
+                continue
+            }
+            let opener = words[first]
+            let proposes = (opener == "what" || opener == "how") && first + 1 < words.count && words[first + 1] == "about"
+            let holds = !Set(line.contentStems(in: sentence)).isDisjoint(with: stems)
+                || line.values.contains { said in
+                    sentence.contains(said.tokenRange.lowerBound) && values.contains { $0.isCompatible(with: said) }
+                }
+            if asks || Lexicon.questionOpeners.contains(opener) || openers.contains(opener) || proposes {
+                // A question: open, and about something else.
+                guard openers.contains(opener), !proposes, !holds else { return false }
+            } else if holds {
+                states = true
+            }
+        }
+        return states
     }
 
     private func bestEvidenceLine(for content: [String], in window: EvidenceWindow) -> Int? {

@@ -837,7 +837,10 @@ public struct ConversationRecapEngine: Sendable {
         // statement that passed the same checks, then stands as the summary. The same when a remark
         // on the recording was left out next to removed sentences: before that rule the remark kept
         // such a draft alive, and its key points must not be lost to the rule (the removed share is
-        // still checked below). A summary whose sentences were all removed for what they said
+        // still checked below). Window 10 (2026-12-16): the same when a summary sentence was left
+        // out only for saying which participant said or did something (`unverifiable_speaker`):
+        // that says nothing about what the draft says, and is not counted in the removed share
+        // either (`judgedCount`). A summary whose sentences were all removed for what they said
         // (unsupported, copied, duplicate) still leaves the draft rejected.
         var summary = output.summary
         var keyPoints = output.keyPoints
@@ -846,7 +849,9 @@ public struct ConversationRecapEngine: Sendable {
         // grounding's evidence lines, after the checks; the model never saw a speaker.
         var attributed = SpeakerEvidenceAttribution.attribute(output, lineSpeakers: lineSpeakers)
         if summary.isEmpty, !keyPoints.isEmpty,
-           output.reports.allSatisfy({ $0.isKeyPoint || $0.verdict == .filler })
+           output.reports.allSatisfy({
+               $0.isKeyPoint || $0.verdict == .filler || $0.reason == ReasonCode.unverifiableSpeaker.rawValue
+           })
             || output.reports.contains(where: { !$0.isKeyPoint && $0.reason == ReasonCode.transcriptCommentary.rawValue })
         {
             let promoted = keyPoints.removeFirst()
