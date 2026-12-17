@@ -151,13 +151,35 @@ summary by Qwen3.5-4B, word times spread over the script lines):
   (`SpeakerPresence`); their utterances are left out of the excerpt before the summary is written
   (never all of them). Either engine.
 
-## Open before Sortformer could ship
+## Sortformer in the app (the student's decisions of 2026-12-17)
 
-- License: the Core ML repository is tagged CC BY 4.0, but its base model
-  `nvidia/diar_streaming_sortformer_4spk-v2.1` is under the NVIDIA Open Model License. The v2
-  weights (`SortformerNvidiaHigh_v2`, not downloaded) may differ. The student has to decide.
-- App size +104 MB; 12 s model load at every launch; memory not given back after release.
-- Four speaker slots.
+Size (+104 MB), the first load of 12–13 s and four speaker slots are accepted; the licence had to
+be settled and the memory given back.
+
+- **Licence.** The Core ML repository's CC BY 4.0 tag fits the v2 weights only
+  (`nvidia/diar_streaming_sortformer_4spk-v2`: CC BY 4.0). The v2.1 weights used here
+  (`nvidia/diar_streaming_sortformer_4spk-v2.1`) are under the NVIDIA Open Model License
+  (version of 2025-10-24): commercial use and distribution of the model and of derivative models
+  are allowed; whoever distributes it gives recipients a copy of the agreement and a "Notice" text
+  file with the line "Licensed by NVIDIA Corporation under the NVIDIA Open Model License". Done:
+  `tools/licenses/` (agreement text from NVIDIA's PDF, Notice), both copied into the models bundle
+  beside the model, and the agreement in the app's acknowledgements. The agreement is revocable,
+  ends on patent litigation against NVIDIA, and asks for use in line with NVIDIA's Trustworthy AI
+  terms; this is a reading of the text, not legal advice.
+- **Models bundle.** `SortformerNvidiaHigh_v2.1.mlmodelc`, `Sortformer-NOTICE.txt` and
+  `NVIDIA-Open-Model-License.txt` go into `SpeakerDiarizationModels.bundle` (not in Git). With the
+  model there the app uses Sortformer, without it the pyannote pipeline.
+- **Memory.** `SortformerSpeakerDiarizer.release()` now calls the diarizer's own clean-up. iPhone 17
+  (Debug, one run): footprint after release 567 MB at once, 65 MB after 3 s, 56 MB after 10 s
+  (pyannote: 81, 53, 35 MB). The earlier "557 MB after release" was read at once; whether the
+  clean-up call or only the waiting made the difference was not separated.
+- **Load.** First load after launch 12.1–12.5 s; a second load in the same launch 0.17 s
+  (pyannote 1.25 s and 0.13 s). So the app loads the models once in the background when listening
+  starts and releases them, loads them again for each summary and releases them after it; a
+  summary asked for during the first load waits and shows "Getting the voice model ready…".
+  This path was built but not yet exercised by hand on the phone (the self-test loads on its own).
+- **Whole path again** (iPhone 17, model from the bundle): request to saved summary 18.3–20.6 s,
+  diarization + alignment 1.3–2.1 s; accuracy as in the table above.
 
 ## Accuracy work of 2026-12-16/17 (Mac; forward-only inference)
 

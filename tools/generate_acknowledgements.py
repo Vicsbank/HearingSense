@@ -55,7 +55,18 @@ speaker-diarization-community-1 pipeline (pyannote segmentation, WeSpeaker speak
 PLDA scoring from Brno University of Technology's VBx), licensed under the Creative Commons
 Attribution 4.0 International licence (https://creativecommons.org/licenses/by/4.0/). The models
 are used unchanged.
+
+Where the app also carries the Sortformer speaker model: Streaming Sortformer 4spk v2.1 by NVIDIA
+(nvidia/diar_streaming_sortformer_4spk-v2.1), in the Core ML conversion by Fluid Inference
+(FluidInference/diar-streaming-sortformer-coreml, "NVIDIA High v2.1", palettized). Licensed by
+NVIDIA Corporation under the NVIDIA Open Model License; the agreement is reproduced at the end of
+this text.
 """
+
+# Licence texts kept in the repository (models, not code packages): (title, file under tools/licenses).
+MODEL_LICENSES = [
+    ("NVIDIA Open Model License Agreement (Sortformer speaker model)", "NVIDIA-Open-Model-License.txt"),
+]
 
 
 def main() -> int:
@@ -74,6 +85,9 @@ def main() -> int:
             title = name if index == 0 else f"{name} ({file.split('.')[0]})"
             text = path.read_text(encoding="utf-8").strip()
             parts.append(f"## {title}\n\n{text}\n")
+    for title, file in MODEL_LICENSES:
+        text = (ROOT / "tools" / "licenses" / file).read_text(encoding="utf-8").strip()
+        parts.append(f"## {title}\n\n{text}\n")
     OUTPUT.write_text("\n".join(parts), encoding="utf-8")
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size} bytes, {len(COMPONENTS)} components)")
     return 0

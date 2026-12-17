@@ -69,6 +69,9 @@ public actor SortformerSpeakerDiarizer: SpeakerDiarizing {
     }
 
     public func release() async {
+        // The diarizer's own clean-up drops the Core ML models and its buffers; without it they
+        // stayed in memory after the references here were gone.
+        streaming?.diarizer.cleanup()
         offline = nil
         streaming = nil
     }

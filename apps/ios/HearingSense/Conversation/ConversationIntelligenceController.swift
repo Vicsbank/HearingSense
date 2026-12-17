@@ -551,7 +551,9 @@ final class ConversationIntelligenceController {
                     var recap: ConversationRecap
                     // Who said what: only now, for the audio this summary is written from. A
                     // failed or missing analysis leaves the summary as it always was.
-                    self.summaryStage = "Telling the voices apart…"
+                    self.summaryStage = summaryAudio.isWarmingUp
+                        ? "Getting the voice model ready. This takes a few seconds the first time after the app is opened…"
+                        : "Telling the voices apart…"
                     let audio = await summaryAudio.analyse(excerpt.utterances, continuing: false)
                     guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
                     // Utterances of a background voice (much quieter than the conversation) are left out.

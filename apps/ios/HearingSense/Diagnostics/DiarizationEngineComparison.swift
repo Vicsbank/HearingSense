@@ -140,7 +140,20 @@ enum DiarizationEngineComparison {
                 + "none \(totals.unassigned); with background: leak \(format(totals.leaked)) of \(format(totals.backgroundOnly)) s, "
                 + "lost \(format(totals.lost)) of \(format(totals.conversationOnly)) s; peak memory \(peak) MB")
             await engine.diarizer.release()
-            note("memory after release: \(megabytes()) MB")
+            var readings = ["at once \(megabytes()) MB"]
+            for wait in [3, 7] {
+                try? await Task.sleep(for: .seconds(wait))
+                readings.append("after \(wait == 3 ? 3 : 10) s \(megabytes()) MB")
+            }
+            note("memory after release: " + readings.joined(separator: ", "))
+            // A second load in the same launch (what a summary after a release has to wait for).
+            let again = Date()
+            if (try? await engine.diarizer.prepare()) != nil {
+                note("loaded again in \(format(Date().timeIntervalSince(again))) s; memory \(megabytes()) MB")
+                await engine.diarizer.release()
+                try? await Task.sleep(for: .seconds(3))
+                note("memory after the second release (3 s): \(megabytes()) MB")
+            }
             write()
         }
         note("")

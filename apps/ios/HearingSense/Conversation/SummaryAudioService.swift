@@ -86,6 +86,7 @@ final class SummaryAudioService {
 
     func setBuffering(_ isOn: Bool) {
         buffer.setEnabled(isOn)
+        if isOn { warmUpOnce() }
         if !isOn { forgetConversation() }
     }
 
@@ -97,6 +98,25 @@ final class SummaryAudioService {
     }
 
     func forgetConversation() { earlierTurns = [] }
+
+    /// The first load of the models after the app was opened takes long (Sortformer: 12–13 s on
+    /// an iPhone 17), a later one in the same launch a fraction of a second. So they are loaded
+    /// once in the background when listening starts and released again at once; a summary asked
+    /// for before that is done waits for it (`isWarmingUp`, for the hint on screen).
+    private var warmUp: Task<Void, Never>?
+    private(set) var isWarmingUp = false
+
+    private func warmUpOnce() {
+        guard warmUp == nil, let diarizer else { return }
+        isWarmingUp = true
+        warmUp = Task { [weak self] in
+            await Task.detached(priority: .utility) {
+                try? await diarizer.prepare()
+                await diarizer.release()
+            }.value
+            self?.isWarmingUp = false
+        }
+    }
 
     func releaseModels() {
         guard let diarizer else { return }
@@ -112,6 +132,9 @@ final class SummaryAudioService {
         else { return nil }
         guard let diarizer else { return Analysis(clip: clip, labels: nil) }
         let earlier = continuing ? earlierTurns : []
+        await warmUp?.value
+        // The models are held only for the analysis (some 300–550 MB); a reload takes 0.2 s.
+        defer { releaseModels() }
         do {
             let labels = try await Task.detached(priority: .userInitiated) {
                 try await diarizer.prepare()
