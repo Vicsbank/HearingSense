@@ -224,6 +224,11 @@ and a slow automatic gain. A rough model, not a measured room. Same two dialogue
   Whether the app's microphone path applies such gain depends on the audio session mode
   (`AudioSessionPolicy`: default or measurement) and has to be checked on the phone.
 
+- Tried and dropped: a cue that does not depend on gain, the swing of a voice's level over 20 ms
+  steps (90th minus 10th percentile). Conversation voices 9.4–14.7 dB, background voices
+  6.8–14.6 dB on the same windows: no separation. (The mixed-in group was recorded at a similar
+  distance in its own room, so this set cannot show a reverberation cue either way.)
+
 ### What this means
 
 On real table-microphone meetings Sortformer names the wrong voice less often (11 against 27 of
