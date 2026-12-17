@@ -24,6 +24,10 @@ var arguments = Array(CommandLine.arguments.dropFirst())
 }
 let modelsPath = option("--models")
 let referencePath = option("--reference")
+// `--enroll <audio>`: a recording of one speaker's voice, put in front of the audio so that the
+// speaker is recognized in it; `--me <reference speaker>` says who that is, for scoring.
+let enrollPath = option("--enroll")
+let meReference = option("--me").flatMap(Int.init)
 let scriptPath = option("--script")
 let backgroundPath = option("--background")
 let margin = option("--background-margin").flatMap(Double.init)
@@ -75,7 +79,17 @@ let loadBegan = Date()
 try await diarizer.prepare()
 let loadSeconds = Date().timeIntervalSince(loadBegan)
 let began = Date()
-let turns = try await diarizer.diarize(samples)
+var enrollment: [Float] = []
+if let enrollPath {
+    let file = try AVAudioFile(forReading: URL(fileURLWithPath: enrollPath))
+    guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else { fail("Cannot read the enrollment.") }
+    try file.read(into: buffer)
+    guard let channels = buffer.floatChannelData else { fail("Unsupported sample format.") }
+    let mono = (0 ..< Int(buffer.frameLength)).map { Int16(max(-32768, min(32767, (channels[0][$0] * 32767).rounded()))) }
+    enrollment = try AudioResampler.resampled(mono, from: file.processingFormat.sampleRate, to: SpeakerDiarizationAudio.sampleRate)
+}
+let enrolled = try await EnrolledVoice.diarize(samples, enrollment: enrollment, diarizer: diarizer)
+let turns = enrolled.turns
 let seconds = Date().timeIntervalSince(began)
 
 var report: [String: Any] = [
@@ -154,6 +168,23 @@ if let referencePath {
             destinations[String(line.speaker), default: [:]][String(assignment.speaker ?? 0), default: 0] += 1
         }
         report["turn_destinations"] = destinations
+        // The enrolled speaker: of their utterances, how many are recognized as theirs; and how
+        // many of the others' are taken for theirs.
+        if let meReference {
+            var mine = 0, mineAsMe = 0, mineAsOther = 0, others = 0, othersAsMe = 0
+            for (line, assignment) in zip(lines, assigned) {
+                let isMe = assignment.speaker != nil && assignment.speaker == enrolled.listener
+                if line.speaker == meReference {
+                    mine += 1
+                    if isMe { mineAsMe += 1 } else if assignment.speaker != nil { mineAsOther += 1 }
+                } else {
+                    others += 1
+                    if isMe { othersAsMe += 1 }
+                }
+            }
+            report["me"] = ["found": enrolled.listener != nil, "mine": mine, "mine_as_me": mineAsMe, "mine_as_other": mineAsOther,
+                            "others": others, "others_as_me": othersAsMe]
+        }
     }
     // `--script`: a JSON array of {"speaker", "start", "end", "text"}; how many of its lines the
     // alignment gives to the right speaker, judged as whole lines and word by word.
