@@ -555,7 +555,7 @@ final class ConversationIntelligenceController {
                     let audio = await summaryAudio.analyse(excerpt.utterances, continuing: false)
                     guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
                     // Utterances of a background voice (much quieter than the conversation) are left out.
-                    let excerpt = audio?.labels.map { excerpt.labelled(speakers: $0.speakers).leavingOut($0.isBackground) } ?? excerpt
+                    let excerpt = audio?.labels.map { excerpt.labelled(speakers: $0.speakers, pieces: $0.excerptPieces, background: $0.backgroundSpeakers) } ?? excerpt
                     do {
                         recap = try await SummaryRequest.$current.withValue(request) {
                             try await SummaryDeadline.run(seconds: request.remaining) { await recapEngine.recap(excerpt) }
@@ -622,17 +622,10 @@ final class ConversationIntelligenceController {
                     let audio = await summaryAudio.analyse(new, continuing: true)
                     guard !Task.isCancelled, self.activeRequest?.id == request.id else { return }
                     let heard = new
-                    let speakers = audio?.labels?.speakers ?? []
-                    let isBackground = audio?.labels?.isBackground ?? []
-                    let labelled = speakers.count == heard.count
-                        ? zip(heard, speakers).map { utterance, speaker in
-                            var labelled = utterance
-                            labelled.speaker = speaker
-                            return labelled
-                        } : heard
-                    // Utterances of a background voice are left out, unless nothing would remain.
-                    let kept = isBackground.count == labelled.count ? zip(labelled, isBackground).filter { !$0.1 }.map(\.0) : labelled
-                    let new = kept.isEmpty ? labelled : kept
+                    // Speakers, cuts where the speaker changes, background voices left out.
+                    let new = audio?.labels.map {
+                        ConversationExcerpt.labelled(heard, speakers: $0.speakers, pieces: $0.excerptPieces, background: $0.backgroundSpeakers)
+                    } ?? heard
                     var result = try? await SummaryRequest.$current.withValue(request) {
                         try await SummaryDeadline.run(seconds: request.remaining) {
                             await recapEngine.updateResult(recap, earlierTranscript: earlier, new: new)

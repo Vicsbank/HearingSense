@@ -53,6 +53,66 @@ public enum AlignmentEvaluation {
         }
     }
 
+    /// Script lines joined as a recognizer would hear them: it does not end an utterance when
+    /// another person takes over without a pause. Each word keeps its true speaker.
+    public struct JoinedLine: Sendable {
+        public var words: [(start: TimeInterval, end: TimeInterval)] = []
+        public var speakers: [Int] = []
+        public var start: TimeInterval { words.first?.start ?? 0 }
+        public var end: TimeInterval { words.last?.end ?? 0 }
+        public var hasChange: Bool { Set(speakers).count > 1 }
+    }
+
+    /// Consecutive lines whose pause is at most `maximumGap` become one utterance (at most
+    /// `maximumLines` lines; a line that starts before the one before it ends is not joined).
+    public static func joined(_ script: [ScriptLine], maximumGap: TimeInterval, maximumLines: Int = 3) -> [JoinedLine] {
+        var all: [JoinedLine] = []
+        var count = 0
+        var lastEnd = -TimeInterval.infinity
+        for line in script.sorted(by: { $0.start < $1.start }) {
+            let words = spreadWords(of: line)
+            guard !words.isEmpty else { continue }
+            let gap = line.start - lastEnd
+            if !all.isEmpty, count < maximumLines, gap >= 0, gap <= maximumGap {
+                all[all.count - 1].words += words
+                all[all.count - 1].speakers += [Int](repeating: line.speaker, count: words.count)
+                count += 1
+            } else {
+                all.append(JoinedLine(words: words, speakers: [Int](repeating: line.speaker, count: words.count)))
+                count = 1
+            }
+            lastEnd = line.end
+        }
+        return all
+    }
+
+    /// Words given to the right speaker, to a wrong one, and to nobody.
+    public struct WordTally: Hashable, Sendable {
+        public var right = 0, wrong = 0, none = 0
+        public var text: String { "words \(right + wrong + none): right \(right), wrong \(wrong), without a speaker \(none)" }
+    }
+
+    /// - Parameter cut: with the cuts of `SpeakerAligner.pieces`, or every utterance as a whole.
+    public static func wordTally(_ lines: [JoinedLine], turns: [SpeakerTurn], mapping: [Int: Int], cut: Bool,
+                                 policy: SpeakerAlignmentPolicy = .standard) -> WordTally
+    {
+        var tally = WordTally()
+        for line in lines {
+            var given = [Int?](repeating: nil, count: line.words.count)
+            let pieces = cut ? SpeakerAligner.pieces(words: line.words, turns: turns, policy: policy) : []
+            if pieces.isEmpty {
+                let whole = SpeakerAligner.assign(words: line.words, turns: turns, policy: policy).speaker
+                given = [Int?](repeating: whole, count: line.words.count)
+            } else {
+                for piece in pieces { for index in piece.words { given[index] = piece.speaker } }
+            }
+            for (speaker, truth) in zip(given, line.speakers) {
+                if let speaker { if mapping[speaker] == truth { tally.right += 1 } else { tally.wrong += 1 } } else { tally.none += 1 }
+            }
+        }
+        return tally
+    }
+
     /// - Parameter mapping: hypothesis speaker → script speaker (`DiarizationScore.mapping`).
     public static func tally(_ assignments: [SpeakerAssignment], script: [ScriptLine], mapping: [Int: Int]) -> Tally {
         var tally = Tally()

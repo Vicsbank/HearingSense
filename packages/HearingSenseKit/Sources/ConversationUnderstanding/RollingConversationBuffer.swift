@@ -81,6 +81,48 @@ public struct ConversationExcerpt: Hashable, Sendable {
 
     public var hasSpeakers: Bool { utterances.contains { $0.speaker != nil } }
 
+    /// The utterances with their speakers, cut where the speaker changes inside one, and without
+    /// what background voices said.
+    /// - Parameters:
+    ///   - speakers: per utterance (nil: none clearly heard). Another length: nothing is labelled.
+    ///   - pieces: per utterance, word ranges with their speakers where it is to be cut (empty:
+    ///     not cut). A cut is made only when the utterance has a time for each of its words.
+    ///   - background: voices whose speech is left out; never everything.
+    public static func labelled(_ utterances: [BufferedUtterance], speakers: [Int?],
+                                pieces: [[(words: Range<Int>, speaker: Int)]] = [], background: Set<Int> = []) -> [BufferedUtterance]
+    {
+        guard speakers.count == utterances.count else { return utterances }
+        var all: [BufferedUtterance] = []
+        for (index, utterance) in utterances.enumerated() {
+            let cuts = index < pieces.count ? pieces[index] : []
+            let tokens = utterance.text.split(whereSeparator: \.isWhitespace)
+            let isCuttable = cuts.count >= 2 && tokens.count == utterance.wordSpans.count
+                && cuts.first?.words.lowerBound == 0 && cuts.last?.words.upperBound == tokens.count
+                && zip(cuts, cuts.dropFirst()).allSatisfy { $0.words.upperBound == $1.words.lowerBound && !$0.words.isEmpty }
+            guard isCuttable else {
+                var whole = utterance
+                whole.speaker = speakers[index]
+                all.append(whole)
+                continue
+            }
+            for cut in cuts {
+                let spans = Array(utterance.wordSpans[cut.words])
+                all.append(BufferedUtterance(text: tokens[cut.words].joined(separator: " "), start: spans.first?.start ?? utterance.start,
+                                             end: spans.last?.end ?? utterance.end, isLowQuality: utterance.isLowQuality,
+                                             speaker: cut.speaker, wordSpans: spans))
+            }
+        }
+        let kept = all.filter { utterance in utterance.speaker.map { !background.contains($0) } ?? true }
+        return kept.isEmpty ? all : kept
+    }
+
+    /// The excerpt labelled, cut and filtered as `labelled(_:speakers:pieces:background:)` does.
+    public func labelled(speakers: [Int?], pieces: [[(words: Range<Int>, speaker: Int)]], background: Set<Int>) -> ConversationExcerpt {
+        var copy = self
+        copy.utterances = Self.labelled(utterances, speakers: speakers, pieces: pieces, background: background)
+        return copy
+    }
+
     /// The excerpt without the utterances flagged in `isBackground` (in the utterances' order):
     /// speech of a voice that is not part of the conversation. A list of another length, or one
     /// that would leave nothing, changes nothing.

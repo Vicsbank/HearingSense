@@ -14,10 +14,16 @@ public struct SpeakerLabels: Sendable, Equatable {
     /// Voices that are probably not part of the conversation (much quieter than its loudest
     /// voice: someone across the room). Their utterances are left out of the summary.
     public var backgroundSpeakers: Set<Int>
+    /// Per utterance: where the speaker changes inside it (word ranges; empty: not cut).
+    public var pieces: [[SpeakerAligner.Piece]]
+    /// The listener's own voice, where an enrollment recording was given and heard in this stretch.
+    public var listener: Int?
 
     public init(assignments: [SpeakerAssignment], turns: [SpeakerTurn], audioSeconds: TimeInterval, processingSeconds: TimeInterval,
-                backgroundSpeakers: Set<Int> = [])
+                backgroundSpeakers: Set<Int> = [], pieces: [[SpeakerAligner.Piece]] = [], listener: Int? = nil)
     {
+        self.pieces = pieces
+        self.listener = listener
         self.backgroundSpeakers = backgroundSpeakers
         self.assignments = assignments
         self.turns = turns
@@ -62,25 +68,34 @@ public enum SpeakerLabeler {
     ///   - words: per utterance, when each of its words was spoken (empty where unknown; an empty
     ///     array for "no word times at all"). With word times the alignment votes word by word.
     ///   - clip: the buffered audio of that stretch (`ConversationAudioBuffer.clip`).
+    ///   - enrollment: a recording of the listener's own voice at `SpeakerDiarizationAudio.sampleRate`
+    ///     (empty: none); the voice it matches is reported as `listener`.
     ///   - earlier: turns of an earlier analysis of this conversation (seconds since the reference
     ///     date); their speaker numbers are kept where the audio overlaps.
     public static func label(utterances: [(start: Date, end: Date)], words: [[DateInterval]] = [],
                              clip: ConversationAudioBuffer.Clip,
                              diarizer: any SpeakerDiarizing, earlier: [SpeakerTurn] = [],
                              policy: SpeakerAlignmentPolicy = .standard,
-                             presence: SpeakerPresence.Policy? = .standard) async throws -> SpeakerLabels
+                             presence: SpeakerPresence.Policy? = .standard,
+                             enrollment: [Float] = []) async throws -> SpeakerLabels
     {
         guard clip.duration >= minimumAudioSeconds else { throw Failure.audioTooShort }
         let began = ContinuousClock.now
         let samples = try AudioResampler.resampled(clip.samples, from: clip.sampleRate, to: SpeakerDiarizationAudio.sampleRate)
         try Task.checkCancellation()
-        let relative = try await diarizer.diarize(samples)
+        let heard = try await EnrolledVoice.diarize(samples, enrollment: enrollment, diarizer: diarizer)
+        let relative = heard.turns
         let offset = clip.start.timeIntervalSinceReferenceDate
         var turns = relative.map { SpeakerTurn(speaker: $0.speaker, start: $0.start + offset, end: $0.end + offset) }
         turns = SpeakerContinuity.renumbered(turns, matching: earlier)
         let spans = utterances.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) }
         let wordSpans = words.map { $0.map { (start: $0.start.timeIntervalSinceReferenceDate, end: $0.end.timeIntervalSinceReferenceDate) } }
         let assignments = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
+        let pieces = spans.indices.map { index in
+            index < wordSpans.count ? SpeakerAligner.pieces(words: wordSpans[index], turns: turns, policy: policy) : []
+        }
+        // The listener's number after the renumbering (turns keep their order).
+        let listener = heard.listener.flatMap { number in relative.firstIndex { $0.speaker == number } }.map { turns[$0].speaker }
         // Voices much quieter than the loudest one of this stretch (nil: not judged).
         var background: Set<Int> = []
         if let presence {
@@ -88,11 +103,13 @@ public enum SpeakerLabeler {
             background = SpeakerPresence.background(
                 SpeakerPresence.levels(samples: samples, sampleRate: SpeakerDiarizationAudio.sampleRate, turns: local, policy: presence),
                 policy: presence)
+            // The listener is part of the conversation, however quietly the microphone hears them.
+            if let listener { background.remove(listener) }
         }
         let elapsed = began.duration(to: .now)
         let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds,
-                             backgroundSpeakers: background)
+                             backgroundSpeakers: background, pieces: pieces, listener: listener)
     }
 }
 

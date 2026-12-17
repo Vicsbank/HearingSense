@@ -192,7 +192,7 @@ enum DiarizationSelfTest {
                 continue
             }
             let recapBegan = Date()
-            let recap = await engine.recap(excerpt.labelled(speakers: labels.speakers).leavingOut(labels.isBackground))
+            let recap = await engine.recap(excerpt.labelled(speakers: labels.speakers, pieces: labels.excerptPieces, background: labels.backgroundSpeakers))
             let recapSeconds = Date().timeIntervalSince(recapBegan)
             let statements = recap.summary.split(whereSeparator: { ".!?".contains($0) }).count + recap.keyPoints.count
             note("summary: \(recap.isSummary ? "written" : "none (\(recap.source.rawValue))") by \(recap.engineLabel ?? "no engine")"

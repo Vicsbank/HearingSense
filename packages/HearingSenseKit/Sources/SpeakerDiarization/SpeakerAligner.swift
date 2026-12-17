@@ -96,6 +96,73 @@ public enum SpeakerAligner {
         return SpeakerAssignment(speaker: leader.key, outcome: .assigned, dominance: dominance, overlapSeconds: overlap)
     }
 
+    /// A run of an utterance's words said by one speaker.
+    public struct Piece: Hashable, Sendable {
+        public var words: Range<Int>
+        public var speaker: Int
+
+        public init(words: Range<Int>, speaker: Int) {
+            self.words = words
+            self.speaker = speaker
+        }
+    }
+
+    /// Where the speaker changes inside an utterance: the recognizer does not end an utterance
+    /// when another person takes over, so one "sentence" can hold an answer and its question.
+    ///
+    /// Each word goes to the speaker who clearly talks through it. Words without one join the
+    /// run before them, a run of fewer than `minimumRun` words joins its longer neighbour, and
+    /// the utterance is cut only when two or more runs remain and each is clearly its speaker's.
+    /// - Returns: the pieces in order, covering all words; empty when the utterance is not cut
+    ///   (one speaker, or nothing clear enough: the whole-utterance rule then decides).
+    public static func pieces(words: [(start: TimeInterval, end: TimeInterval)], turns: [SpeakerTurn],
+                              policy: SpeakerAlignmentPolicy = .standard, minimumRun: Int = 3, minimumShare: Double = 0.6) -> [Piece]
+    {
+        guard words.count >= 2 * minimumRun else { return [] }
+        var word = policy
+        word.padding = 0
+        let voted = words.map { assign(start: $0.start, end: $0.end, turns: turns, policy: word).speaker }
+        guard Set(voted.compactMap { $0 }).count >= 2 else { return [] }
+        // Words without a speaker take the one before them (the first ones, the one after).
+        var filled = voted
+        var last: Int?
+        for index in filled.indices { if let speaker = filled[index] { last = speaker } else { filled[index] = last } }
+        last = nil
+        for index in filled.indices.reversed() { if let speaker = filled[index] { last = speaker } else { filled[index] = last } }
+        var runs: [Piece] = []
+        for (index, speaker) in filled.enumerated() {
+            guard let speaker else { return [] }
+            if let run = runs.last, run.speaker == speaker { runs[runs.count - 1].words = run.words.lowerBound ..< index + 1 }
+            else { runs.append(Piece(words: index ..< index + 1, speaker: speaker)) }
+        }
+        // The shortest run below the minimum joins its longer neighbour, until none is left.
+        while runs.count > 1, let shortest = runs.indices.min(by: { runs[$0].words.count < runs[$1].words.count }),
+              runs[shortest].words.count < minimumRun
+        {
+            let before = shortest > 0 ? shortest - 1 : nil, after = shortest + 1 < runs.count ? shortest + 1 : nil
+            let target = [before, after].compactMap { $0 }.max { runs[$0].words.count < runs[$1].words.count }!
+            let lower = min(runs[shortest].words.lowerBound, runs[target].words.lowerBound)
+            let upper = max(runs[shortest].words.upperBound, runs[target].words.upperBound)
+            runs[target].words = lower ..< upper
+            runs.remove(at: shortest)
+            // Neighbours of one speaker become one run.
+            var joined: [Piece] = []
+            for run in runs {
+                if let previous = joined.last, previous.speaker == run.speaker {
+                    joined[joined.count - 1].words = previous.words.lowerBound ..< run.words.upperBound
+                } else { joined.append(run) }
+            }
+            runs = joined
+        }
+        guard runs.count >= 2 else { return [] }
+        // Each piece must be clearly its speaker's: enough of its words were heard as theirs.
+        for run in runs {
+            let own = voted[run.words].count(where: { $0 == run.speaker })
+            guard own >= minimumRun, Double(own) >= minimumShare * Double(run.words.count) else { return [] }
+        }
+        return runs
+    }
+
     static func assign(start: TimeInterval, end: TimeInterval, turns: [SpeakerTurn], policy: SpeakerAlignmentPolicy)
         -> SpeakerAssignment
     {

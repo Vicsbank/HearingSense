@@ -146,3 +146,44 @@ struct BackgroundUtteranceTests {
         #expect(whole.leavingOut([false, false, false]) == whole)
     }
 }
+
+@Suite("Utterances cut where the speaker changes")
+struct UtteranceCutTests {
+    private let origin = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    private func utterance(_ text: String, at start: TimeInterval, timed: Bool = true) -> BufferedUtterance {
+        let count = text.split(separator: " ").count
+        let spans = (0 ..< count).map { DateInterval(start: origin.addingTimeInterval(start + Double($0) * 0.4), duration: 0.4) }
+        return BufferedUtterance(text: text, start: origin.addingTimeInterval(start), end: origin.addingTimeInterval(start + Double(count) * 0.4),
+                                 wordSpans: timed ? spans : [])
+    }
+
+    @Test("A cut gives each part its words, times and speaker")
+    func cut() {
+        let one = utterance("we meet at the north gate is that before nine", at: 0)
+        let result = ConversationExcerpt.labelled([one], speakers: [nil], pieces: [[(words: 0 ..< 6, speaker: 1), (words: 6 ..< 10, speaker: 2)]])
+        #expect(result.map(\.text) == ["we meet at the north gate", "is that before nine"])
+        #expect(result.map(\.speaker) == [1, 2])
+        #expect(abs(result[1].start.timeIntervalSince(origin) - 2.4) < 1e-6)
+        #expect(result[1].wordSpans.count == 4)
+    }
+
+    @Test("Without a time for each word, or with ranges that do not cover the words, nothing is cut")
+    func notCut() {
+        let untimed = utterance("we meet at the north gate is that before nine", at: 0, timed: false)
+        let pieces = [[(words: 0 ..< 6, speaker: 1), (words: 6 ..< 10, speaker: 2)]]
+        #expect(ConversationExcerpt.labelled([untimed], speakers: [1], pieces: pieces).map(\.text) == [untimed.text])
+        let timed = utterance("we meet at the north gate is that before nine", at: 0)
+        let gap = [[(words: 0 ..< 5, speaker: 1), (words: 6 ..< 10, speaker: 2)]]
+        let result = ConversationExcerpt.labelled([timed], speakers: [1], pieces: gap)
+        #expect(result.count == 1 && result[0].speaker == 1)
+    }
+
+    @Test("A background voice's part of a cut utterance is left out; never everything")
+    func background() {
+        let one = utterance("we meet at the north gate is that before nine", at: 0)
+        let pieces = [[(words: 0 ..< 6, speaker: 1), (words: 6 ..< 10, speaker: 2)]]
+        #expect(ConversationExcerpt.labelled([one], speakers: [nil], pieces: pieces, background: [2]).map(\.text) == ["we meet at the north gate"])
+        #expect(ConversationExcerpt.labelled([one], speakers: [nil], pieces: pieces, background: [1, 2]).count == 2)
+    }
+}

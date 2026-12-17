@@ -199,6 +199,14 @@ if let referencePath {
         let byWord = SpeakerAligner.assign(utterances: spans, words: script.map(AlignmentEvaluation.spreadWords), turns: turns, policy: policy)
         report["by_sentence"] = AlignmentEvaluation.tally(bySentence, script: script, mapping: score.mapping).text
         report["by_word"] = AlignmentEvaluation.tally(byWord, script: script, mapping: score.mapping).text
+        // Lines joined where the next person takes over within `--join-gap` seconds (the
+        // recognizer does not end an utterance there): words right / wrong / without a speaker.
+        let joinGap = option("--join-gap").flatMap(Double.init) ?? 0.6
+        let joinedLines = AlignmentEvaluation.joined(script, maximumGap: joinGap)
+        let whole = AlignmentEvaluation.wordTally(joinedLines, turns: turns, mapping: score.mapping, cut: false, policy: policy)
+        let cut = AlignmentEvaluation.wordTally(joinedLines, turns: turns, mapping: score.mapping, cut: true, policy: policy)
+        report["joined"] = ["utterances": joinedLines.count, "with_change": joinedLines.count(where: \.hasChange),
+                            "whole": [whole.right, whole.wrong, whole.none], "cut": [cut.right, cut.wrong, cut.none]]
     }
 }
 for level in levels {

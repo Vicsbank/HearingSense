@@ -191,3 +191,8 @@ final class SummaryAudioService {
             + (lastSummary.map { "; last: \($0)" } ?? "")
     }
 }
+
+extension SpeakerLabels {
+    /// `pieces` in the form the excerpt takes.
+    var excerptPieces: [[(words: Range<Int>, speaker: Int)]] { pieces.map { $0.map { (words: $0.words, speaker: $0.speaker) } } }
+}
