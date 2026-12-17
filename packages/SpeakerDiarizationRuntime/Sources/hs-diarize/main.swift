@@ -70,9 +70,15 @@ var report: [String: Any] = [
     "speakers": SpeakerTurns.speakers(in: turns).count, "overlap_seconds": SpeakerTurns.overlapSeconds(turns),
     "turns": turns.map { ["speaker": $0.speaker, "start": $0.start, "end": $0.end] },
 ]
+// Level of each voice relative to the loudest (the foreground / background cue).
+let levels = SpeakerPresence.levels(samples: samples, sampleRate: SpeakerDiarizationAudio.sampleRate, turns: turns)
+let background = SpeakerPresence.background(levels)
+var levelLines: [String] = []
+var referenceOf: [Int: Int] = [:]
 if let referencePath {
     let reference = try JSONDecoder().decode([SpeakerTurn].self, from: Data(contentsOf: URL(fileURLWithPath: referencePath)))
     let score = DiarizationScore.score(hypothesis: turns, reference: reference)
+    referenceOf = score.mapping
     report["der"] = score.errorRate
     report["missed_seconds"] = score.missed
     report["false_alarm_seconds"] = score.falseAlarm
@@ -95,6 +101,13 @@ if let referencePath {
         report["by_word"] = AlignmentEvaluation.tally(byWord, script: script, mapping: score.mapping).text
     }
 }
+for level in levels {
+    let seconds = turns.filter { $0.speaker == level.speaker }.reduce(0) { $0 + $1.end - $1.start }
+    levelLines.append(String(format: "voice %d%@: %.1f s (%.1f s alone), %.1f dB, %+.1f dB to the loudest%@", level.speaker,
+                             referenceOf[level.speaker].map { " (reference speaker \($0))" } ?? "", seconds, level.soloSeconds,
+                             level.decibels, level.relativeDecibels, background.contains(level.speaker) ? "  BACKGROUND" : ""))
+}
+report["levels"] = levelLines
 if asJSON {
     print(String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]), as: UTF8.self))
 } else {
@@ -107,5 +120,6 @@ if asJSON {
                      report["missed_seconds"] as! Double, report["false_alarm_seconds"] as! Double, report["confusion_seconds"] as! Double,
                      report["reference_speech_seconds"] as! Double))
     }
+    for line in levelLines { print(line) }
     for key in ["by_sentence", "by_word"] { if let text = report[key] as? String { print("\(key): \(text)") } }
 }
