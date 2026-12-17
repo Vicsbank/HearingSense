@@ -159,6 +159,78 @@ summary by Qwen3.5-4B, word times spread over the script lines):
 - App size +104 MB; 12 s model load at every launch; memory not given back after release.
 - Four speaker slots.
 
+## Accuracy work of 2026-12-16/17 (Mac; forward-only inference)
+
+The student's decisions: recognize the listener's own voice; align by word and cut an utterance
+where the speaker changes; do not show "maybe speaker 2" to the user; no phone recordings yet,
+simulate real rooms instead; the summaries themselves must get better too.
+
+### The listener's own voice (`EnrolledVoice`)
+
+Ten seconds of the listener's voice are put in front of the audio and both are diarized as one
+piece; the voice heard in the enrollment part is the listener in the rest. No voice-print model,
+any engine. `SpeakerLabels.listener` carries it; the listener is never marked as background.
+Not in the app's interface yet (no enrollment screen, nothing stored, summaries do not say "You").
+
+Test (`tools/diarization_test/make_enrollment.py`): six table-microphone windows, each speaker in
+turn enrolled with 10 s of their headset audio from outside the window; reference turns of 1 s or
+more stand for utterances.
+
+| | pyannote | Sortformer high context |
+|---|---|---|
+| Listener found | 9 of 12 | 11 of 12 |
+| Listener's utterances recognized as theirs | 67 of 113 | 61 of 113 |
+| … given to another voice | 28 | 31 |
+| Other people's utterances taken for the listener's | 16 of 190 | 3 of 190 |
+
+With Sortformer, what is called the listener's is nearly always theirs (61 of 64), but almost half
+of what the listener says is missed, and in two windows all of it (the voice is merged with
+another one). Not good enough to show yet.
+
+### Utterances cut where the speaker changes (`SpeakerAligner.pieces`)
+
+The recognizer does not end an utterance when the next person answers without a pause. Each word
+goes to the voice heard through it; runs under three words join a neighbour; the utterance is cut
+when two or more clear runs remain. In the app: `ConversationExcerpt.labelled(speakers:pieces:background:)`.
+
+Test: script lines joined when the next starts within 0.6 s (up to three lines), words counted
+(`hs-diarize --script … --join-gap`); word times are spread over the line, not a recognizer's.
+
+| Recording, engine | Whole utterance: right / wrong / none | Cut: right / wrong / none |
+|---|---|---|
+| `turns`, pyannote | 57 / 77 / 421 | 378 / 177 / 0 |
+| `turns`, Sortformer | 25 / 31 / 499 | 527 / 28 / 0 |
+| `crosstalk`, pyannote | 166 / 82 / 328 | 257 / 141 / 178 |
+| `crosstalk`, Sortformer | 110 / 0 / 466 | 271 / 0 / 305 |
+
+### Simulated rooms (`tools/diarization_test/simulate_room.swift`)
+
+Reverberation (decaying-noise impulse response), room noise, another recording as distant talk,
+and a slow automatic gain. A rough model, not a measured room. Same two dialogues, words with cuts:
+
+| Condition | `turns` pyannote | `turns` Sortformer | `crosstalk` pyannote | `crosstalk` Sortformer |
+|---|---|---|---|---|
+| clean | 378 / 177 / 0 | 527 / 28 / 0 | 257 / 141 / 178 | 271 / 0 / 305 |
+| light (RT60 0.4 s, noise −25 dB) | 377 / 178 / 0 | 378 / 177 / 0 | 210 / 149 / 217 | 210 / 126 / 240 |
+| hard (RT60 0.8 s, far, noise −15 dB, gain) | 363 / 192 / 0 | 378 / 177 / 0 | 200 / 139 / 237 | 210 / 115 / 251 |
+| distant talk −12 dB, RT60 0.5 s, gain | 376 / 179 / 0 | 133 / 108 / 314 | 223 / 150 / 203 | 34 / 22 / 520 |
+
+- Sortformer's lead on these dialogues is gone with light reverberation: it then merges the two
+  similar synthetic voices as pyannote does. The clean result does not carry over.
+- With other people talking in the room Sortformer breaks down (its four slots go to them);
+  pyannote hardly changes.
+- The 5 dB background rule does not survive automatic gain: on the six `_far_bg10` windows the
+  leak rises from 72.6 to 131.6 of 166.9 s (pyannote) and from 57.3 to 98.7 s (Sortformer).
+  Whether the app's microphone path applies such gain depends on the audio session mode
+  (`AudioSessionPolicy`: default or measurement) and has to be checked on the phone.
+
+### What this means
+
+On real table-microphone meetings Sortformer names the wrong voice less often (11 against 27 of
+138) but leaves more without one, and it fails with a second group in the room. Neither engine is
+accurate enough for three or four people in a reverberant room. No engine switch is recommended
+on this evidence; the cuts at speaker changes help with either engine.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
