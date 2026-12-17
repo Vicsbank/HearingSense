@@ -38,6 +38,7 @@ enum DiarizationMicTest {
             lock.withLock { samples.append(contentsOf: piece) }
         }
         func take() -> [Float] { lock.withLock { defer { samples = [] }; return samples } }
+        var count: Int { lock.withLock { samples.count } }
     }
 
     static func run() async {
@@ -98,12 +99,21 @@ enum DiarizationMicTest {
             + (session.isInputGainSettable ? String(format: "%.2f (settable)", session.inputGain) : "not settable"))
         note("recording…")
         write()
-        try? await Task.sleep(for: .seconds(seconds))
+        // Progress every ten seconds, so that a recording that stands still is seen from outside.
+        let began = Date()
+        while Date().timeIntervalSince(began) < seconds {
+            try? await Task.sleep(for: .seconds(10))
+            lines.removeAll { $0.hasPrefix("progress:") }
+            note("progress: \(Int(Date().timeIntervalSince(began))) s on the clock, \(format(Double(collector.count) / rate)) s of audio, "
+                + "app \(UIApplication.shared.applicationState == .active ? "in front" : "not in front")")
+            write()
+        }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         try? session.setActive(false, options: [.notifyOthersOnDeactivation])
         let recorded = collector.take()
         note("recorded \(format(Double(recorded.count) / rate)) s")
+        write()
         let mono = recorded.map { Int16(max(-32768, min(32767, ($0 * 32767).rounded()))) }
         guard let samples = try? AudioResampler.resampled(mono, from: rate, to: SpeakerDiarizationAudio.sampleRate), !samples.isEmpty else {
             note("FAILED: no audio.")
