@@ -40,6 +40,7 @@ enum DiarizationSelfTest {
     }
 
     static func run() async {
+        if DiarizationMicTest.isRequested { await DiarizationMicTest.run(); return }
         if DiarizationEngineComparison.isRequested {
             await DiarizationEngineComparison.run()
             return
