@@ -29,7 +29,9 @@ enum DiarizationMicTest {
     }
 
     /// Samples from the input tap (the tap runs on an audio thread).
-    private final class Collector: @unchecked Sendable {
+    /// Not on the main actor: the tap calls it from an audio thread (a main-actor closure there
+    /// stops the app).
+    private nonisolated final class Collector: @unchecked Sendable {
         private let lock = NSLock()
         private var samples: [Float] = []
         func append(_ buffer: AVAudioPCMBuffer) {
@@ -88,7 +90,7 @@ enum DiarizationMicTest {
             try session.setActive(true)
             let format = engine.inputNode.outputFormat(forBus: 0)
             rate = format.sampleRate
-            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in collector.append(buffer) }
+            engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: format, block: Self.tap(into: collector))
             try engine.start()
         } catch {
             note("NOT RUN: the microphone could not be started (\(type(of: error))).")
@@ -99,6 +101,17 @@ enum DiarizationMicTest {
             + (session.isInputGainSettable ? String(format: "%.2f (settable)", session.inputGain) : "not settable"))
         note("recording…")
         write()
+        // A second progress file written off the main actor: tells a blocked main thread from a
+        // suspended app.
+        let side = documents.appendingPathComponent("hearing-sense-diarization-mictest-side.txt")
+        let sideTask = Task.detached {
+            let start = Date()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                try? "side: \(Int(Date().timeIntervalSince(start))) s, \(collector.count) samples\n".write(to: side, atomically: true, encoding: .utf8)
+            }
+        }
+        defer { sideTask.cancel() }
         // Progress every ten seconds, so that a recording that stands still is seen from outside.
         let began = Date()
         while Date().timeIntervalSince(began) < seconds {
@@ -137,7 +150,7 @@ enum DiarizationMicTest {
             await diarizer.release()
             // The delay of the recording against the reference: the offset with the lowest error.
             var best = (offset: 0.0, score: DiarizationScore.score(hypothesis: turns, reference: reference))
-            for step in stride(from: 0.0, through: 15.0, by: 0.25) {
+            for step in stride(from: 0.0, through: 45.0, by: 0.25) {
                 let shifted = turns.map { SpeakerTurn(speaker: $0.speaker, start: $0.start - step, end: $0.end - step) }
                 let score = DiarizationScore.score(hypothesis: shifted, reference: reference)
                 if score.errorRate < best.score.errorRate { best = (step, score) }
@@ -163,6 +176,10 @@ enum DiarizationMicTest {
         note("")
         note("done")
         write()
+    }
+
+    private nonisolated static func tap(into collector: Collector) -> @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void {
+        { buffer, _ in collector.append(buffer) }
     }
 
     private static func format(_ value: Double) -> String { String(format: "%.2f", value) }

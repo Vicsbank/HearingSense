@@ -328,6 +328,21 @@ The held-out scenes still fail (`unverifiable_speaker`, `copied_from_transcript`
 Known gap, not fixed: against scene c02 a statement with the "not" dropped ("take it together with
 grapefruit juice") is probably still accepted.
 
+### Microphone test of the level rule (iPhone 17, 2026-12-17): no result yet
+
+`--hs-diarization-mictest measurement` (Debug): the phone records in measurement mode while a
+`_far_bg10` window is played once from the Mac's loudspeaker; audio in memory only, levels and
+counts in the report. Authorized by the student in chat for this test.
+
+- First pass: no result. The tap's closure ran as main-actor code on the audio thread and the app
+  stopped when recording began (fixed: collector and tap are `nonisolated`).
+- Second pass (played at 0.4 of full volume): recorded 217 s, but nothing can be concluded. The
+  playback arrived at about −50 dBFS and the diarizers found 2 and 1 of 7 voices; a louder voice
+  that is not the playback's was in the room (the student was on a phone call nearby); and the
+  delay search stopped at 15 s although the playback began about 25 s in (now 45 s).
+- For a usable pass: playback near full volume, the phone close to the loudspeaker, nobody talking
+  in the room.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
