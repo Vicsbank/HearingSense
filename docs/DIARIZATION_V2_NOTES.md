@@ -357,6 +357,26 @@ counts in the report. Authorized by the student in chat for this test.
   about −50 dBFS and most voices were not found, so the error rates say little about the engines.
   Not measured: the default mode on the phone (the comparison), more than one window, live voices.
 
+- Fourth pass, the comparison (physical iPhone 17, **default mode**, same window, same volume
+  and placement, 215.8 s recorded, playback began 11.0 s in):
+
+  | engine | voices found | background voice against the loudest | background leak | conversation lost | DER |
+  |---|---|---|---|---|---|
+  | pyannote community-1 | 4 of 7 | −4.8 dB (49.9 s alone): not marked | 40.6 of 56.6 s | 0.0 of 31.0 s | 53.2 % |
+  | Sortformer high context | 4 of 7 | −20.0 dB to a 2.2 s loud sound that is not in the playback | 0.0 of 56.6 s | 29.5 of 31.0 s | 61.8 % |
+
+  Measurement against default, pyannote's turns: the background voice is 8.5 dB below the
+  loudest voice in measurement mode and 4.8 dB in default mode; the leak is 8.5 s against
+  40.6 s. The default mode's processing takes away about 4 dB of the difference, enough to
+  switch the rule off. The default mode's input is about 18 dB louder (−32 against −50 dBFS).
+
+  A flaw of the rule seen with Sortformer's turns in default mode: one short loud sound
+  (2.2 s alone, 15 dB above the conversation, no reference speaker) became "the loudest voice"
+  and every real voice was marked background (29.5 of 31.0 s of conversation lost). The
+  reference level must not come from a voice with so little speech.
+
+  One window and one pass per mode; loudspeaker playback, not live voices.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
