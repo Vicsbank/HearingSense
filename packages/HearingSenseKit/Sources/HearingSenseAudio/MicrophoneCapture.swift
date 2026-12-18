@@ -42,6 +42,7 @@ public final class MicrophoneCapture: @unchecked Sendable {
         var consumers: [any AudioStreamConsumer] = []
         var tickHandler: TickHandler?
         var throughput = CaptureThroughput()
+        var gain = InputGain.none
     }
 
     // Mutable state touched by the tap thread lives behind this lock. `engine` and
@@ -70,6 +71,12 @@ public final class MicrophoneCapture: @unchecked Sendable {
 
     public func setTickHandler(_ handler: TickHandler?) {
         shared.withLock { $0.tickHandler = handler }
+    }
+
+    /// A fixed gain applied to every captured buffer before the level is measured and before
+    /// the consumers read it.
+    public func setInputGain(_ gain: InputGain) {
+        shared.withLock { $0.gain = gain }
     }
 
     public func addConsumer(_ consumer: any AudioStreamConsumer) {
@@ -137,6 +144,12 @@ public final class MicrophoneCapture: @unchecked Sendable {
     private nonisolated func makeTapBlock() -> AVAudioNodeTapBlock {
         let shared = self.shared
         return { buffer, time in
+            let gain = shared.withLock { $0.gain }
+            if !gain.isIdentity, let channels = buffer.floatChannelData {
+                for channel in 0 ..< Int(buffer.format.channelCount) {
+                    gain.apply(to: UnsafeMutableBufferPointer(start: channels[channel], count: Int(buffer.frameLength)))
+                }
+            }
             guard let level = LevelMeter.measure(buffer) else { return }
             let tick = CaptureTick(level: level,
                                    frameCount: Int(buffer.frameLength),

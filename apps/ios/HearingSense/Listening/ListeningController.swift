@@ -618,6 +618,8 @@ final class ListeningController {
             }
             log.append(.session, "Session active (playAndRecord, \(policy.mode.rawValue), "
                 + "\(policy.options.map(\.rawValue).joined(separator: ", "))); preferred input: \(describe(input))")
+            capture.setInputGain(policy.inputGain)
+            if !policy.inputGain.isIdentity { log.append(.session, "Fixed input gain: \(policy.inputGain.decibels) dB") }
             log.append(.session, "Activation steps: \(audioSession.lastTrace.summary)")
             recognition.sessionWillStart()
             speech.sessionWillStart()

@@ -36,9 +36,11 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
     public let options: [Option]
     public let preferredInput: PreferredInput
     public let isExperimental: Bool
+    /// Applied to the captured samples before anything reads them (`InputGain`).
+    public let inputGain: InputGain
 
     public init(id: String, title: String, summary: String, mode: Mode, options: [Option],
-                preferredInput: PreferredInput, isExperimental: Bool) {
+                preferredInput: PreferredInput, isExperimental: Bool, inputGain: InputGain = .none) {
         self.id = id
         self.title = title
         self.summary = summary
@@ -46,6 +48,7 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
         self.options = options
         self.preferredInput = preferredInput
         self.isExperimental = isExperimental
+        self.inputGain = inputGain
     }
 
     public var categoryName: String { "playAndRecord" }
@@ -63,15 +66,20 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
         preferredInput: .builtInMicrophone,
         isExperimental: false)
 
+    /// The same routing with the system's input processing off (no automatic gain) and a fixed
+    /// gain in its place: the default mode's input measured about 18 dB louder on the iPhone 17
+    /// (one loudspeaker pass per mode, 2026-12-17). Keeps the level difference between near and
+    /// far voices that the background rule of the speaker labels needs.
     public static let builtInMicMeasurement = AudioSessionPolicy(
         id: "builtin-mic-measurement",
-        title: "iPhone mic, measurement mode",
-        summary: "Same routing as the recommended policy but with minimal input processing "
-            + "(no automatic gain). Test whether other audio keeps playing.",
+        title: "iPhone mic, fixed gain",
+        summary: "Records from the iPhone's built-in microphone without automatic gain, with a "
+            + "fixed gain of 18 dB. Other apps keep playing; Bluetooth output stays on A2DP.",
         mode: .measurement,
         options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker],
         preferredInput: .builtInMicrophone,
-        isExperimental: true)
+        isExperimental: true,
+        inputGain: InputGain(decibels: 18))
 
     public static let bluetoothHFP = AudioSessionPolicy(
         id: "bluetooth-hfp",
