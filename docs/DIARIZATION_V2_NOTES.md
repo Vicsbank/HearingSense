@@ -377,6 +377,20 @@ counts in the report. Authorized by the student in chat for this test.
 
   One window and one pass per mode; loudspeaker playback, not live voices.
 
+### After the microphone test (2026-12-17)
+
+- `SpeakerPresence`: the reference level comes from the loudest voice with at least 5 % of all
+  solo speech (`minimumReferenceShare`), so a short loud sound no longer makes every voice
+  background. Two tests.
+- `InputGain` and the policy "iPhone mic, fixed gain" (`builtin-mic-measurement`): measurement
+  mode with a constant 18 dB and a soft limit, applied in `MicrophoneCapture` before the level
+  meter and every consumer. The default mode stays the recommended policy; the fixed-gain policy
+  is selectable in the app (marked "test").
+- Not validated with the fixed-gain policy, and needed before it becomes the default: sound
+  warnings (the classifier and the −60 dBFS quiet threshold were tuned on the default mode's
+  input), live transcription, and whether media keeps playing unchanged on AirPods. The
+  Simulator does not reproduce the phone's input processing, so none of this can be shown there.
+
 ## Not done yet
 
 - Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
