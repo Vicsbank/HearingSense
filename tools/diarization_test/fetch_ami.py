@@ -8,8 +8,10 @@ SHA-256 below; a file that is already there and correct is kept.
 
     python3 tools/diarization_test/fetch_ami.py [--from <base URL or folder>]
 
-The corpus mirror is not always reachable. `--from` takes another place that holds the same nine
-files side by side (for example a GitHub release asset unpacked into a folder, or its URL).
+The files are taken from this repository's release `test-data-ami-v1` (unchanged copies, put there
+because the corpus mirror is not always reachable; it answered 503 on 2026-12-17), and from the
+corpus mirror and the pyannote repository when the release cannot be reached. `--from` takes
+another folder or base URL that holds the same nine files side by side.
 Then: prepare_ami_excerpts.py, prepare_ami_farfield.py and make_enrollment.py cut the test signals.
 """
 from __future__ import annotations
@@ -21,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 DESTINATION = Path(__file__).resolve().parents[2] / "data/downloads/ami"
+RELEASE = "https://github.com/Vicsbank/HearingSense/releases/download/test-data-ami-v1/{name}"
 MIRROR = "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/{meeting}/audio/{name}"
 TURNS = "https://raw.githubusercontent.com/pyannote/AMI-diarization-setup/main/only_words/rttms/test/{name}"
 
@@ -50,12 +53,20 @@ def is_right(path: Path, size: int, digest: str) -> bool:
     return path.is_file() and path.stat().st_size == size and sha256(path) == digest
 
 
-def source(name: str, other: str | None) -> str:
+def sources(name: str, other: str | None) -> list[str]:
     if other:
-        return other.rstrip("/") + "/" + name
-    if name.endswith(".rttm"):
-        return TURNS.format(name=name)
-    return MIRROR.format(meeting=name.split(".")[0], name=name)
+        return [other.rstrip("/") + "/" + name]
+    origin = TURNS.format(name=name) if name.endswith(".rttm") else MIRROR.format(meeting=name.split(".")[0], name=name)
+    return [RELEASE.format(name=name), origin]
+
+
+def fetch(place: str, part: Path) -> None:
+    if "://" in place:
+        request = urllib.request.Request(place, headers={"User-Agent": "hearing-sense-data-fetch"})
+        with urllib.request.urlopen(request, timeout=300) as response, part.open("wb") as output:
+            shutil.copyfileobj(response, output)
+    else:
+        shutil.copyfile(place, part)
 
 
 def main() -> int:
@@ -67,29 +78,25 @@ def main() -> int:
         if is_right(target, size, digest):
             print(f"  have {name}")
             continue
-        place = source(name, other)
         part = target.with_suffix(target.suffix + ".part")
-        try:
-            if "://" in place:
-                request = urllib.request.Request(place, headers={"User-Agent": "hearing-sense-data-fetch"})
-                with urllib.request.urlopen(request, timeout=300) as response, part.open("wb") as output:
-                    shutil.copyfileobj(response, output)
-            else:
-                shutil.copyfile(place, part)
-        except OSError as error:
-            print(f"  FAILED {name}: {error}", file=sys.stderr)
+        problem = ""
+        for place in sources(name, other):
+            try:
+                fetch(place, part)
+            except OSError as error:
+                problem = str(error)
+                continue
+            if is_right(part, size, digest):
+                part.replace(target)
+                print(f"  ok {name} ({size} bytes)")
+                break
+            problem = "checksum mismatch"
+        else:
+            print(f"  FAILED {name}: {problem}", file=sys.stderr)
             part.unlink(missing_ok=True)
             failed.append(name)
-            continue
-        if not is_right(part, size, digest):
-            print(f"  FAILED {name}: checksum mismatch", file=sys.stderr)
-            part.unlink(missing_ok=True)
-            failed.append(name)
-            continue
-        part.replace(target)
-        print(f"  ok {name} ({size} bytes)")
     if failed:
-        print(f"{len(failed)} file(s) missing. If the corpus mirror is down, use --from.", file=sys.stderr)
+        print(f"{len(failed)} file(s) missing.", file=sys.stderr)
         return 1
     return 0
 

@@ -75,9 +75,10 @@ python3 tools/diarization_test/prepare_ami_farfield.py   # data/test_signals/dia
 python3 tools/diarization_test/make_enrollment.py        # enrollment clips; also runs the own-voice test
 ```
 
-The AMI corpus mirror answered 503 on 2026-12-17. If it is still down, use
-`fetch_ami.py --from <folder or URL holding the nine files>`; the script lists the files and
-their checksums. AMI is CC BY 4.0.
+`fetch_ami.py` takes the nine files from this repository's release `test-data-ami-v1` (unchanged
+copies of the AMI Meeting Corpus files, CC BY 4.0, with the attribution in the release notes;
+the corpus mirror answered 503 on 2026-12-17) and falls back to the corpus mirror. Every file is
+checked against its SHA-256.
 
 `data/summary_regression/en_judged_v1.json` (synthetic conversations with judged summaries, read by
 the package tests) is in Git.
