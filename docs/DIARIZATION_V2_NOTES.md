@@ -328,7 +328,7 @@ The held-out scenes still fail (`unverifiable_speaker`, `copied_from_transcript`
 Known gap, not fixed: against scene c02 a statement with the "not" dropped ("take it together with
 grapefruit juice") is probably still accepted.
 
-### Microphone test of the level rule (iPhone 17, 2026-12-17): no result yet
+### Microphone test of the level rule (iPhone 17, 2026-12-17)
 
 `--hs-diarization-mictest measurement` (Debug): the phone records in measurement mode while a
 `_far_bg10` window is played once from the Mac's loudspeaker; audio in memory only, levels and
@@ -342,6 +342,20 @@ counts in the report. Authorized by the student in chat for this test.
   delay search stopped at 15 s although the playback began about 25 s in (now 45 s).
 - For a usable pass: playback near full volume, the phone close to the loudspeaker, nobody talking
   in the room.
+
+- Third pass (physical iPhone 17, measurement mode, full volume, quiet room, 215 s recorded, one
+  window, one pass; build with the 15 s delay search, playback began 11.0 s in):
+
+  | engine | voices found | background voice against the loudest | marked background | background leak | conversation lost | DER |
+  |---|---|---|---|---|---|---|
+  | pyannote community-1 | 3 of 7 | −8.5 dB (43.2 s alone) | yes | 8.5 of 56.6 s | 0.4 of 31.0 s | 50.7 % |
+  | Sortformer high context | 2 of 7 | −4.4 dB (10.1 s alone) | no (under 5 dB) | 6.1 of 56.6 s | 0.0 of 31.0 s | 69.8 % |
+
+  The background was mixed 10 dB lower in the file; with pyannote's turns 8.5 dB of that is left
+  at the microphone in measurement mode, so the level rule holds there. With Sortformer's turns
+  the difference measured is smaller and the rule does not fire. The playback still arrived at
+  about −50 dBFS and most voices were not found, so the error rates say little about the engines.
+  Not measured: the default mode on the phone (the comparison), more than one window, live voices.
 
 ## Not done yet
 
