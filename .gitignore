@@ -38,6 +38,9 @@ packages/RuntimeDependencies/
 # out of Git. Re-download with tools/download_datasets.py (see data/README.md).
 data/*
 !data/README.md
+# The summary regression corpus (synthetic conversations, 0.9 MB): the package tests read it and
+# the benchmark worktree it was built from no longer exists.
+!data/summary_regression/
 !data/downloads/
 data/downloads/*
 !data/downloads/CHECKSUMS.json
