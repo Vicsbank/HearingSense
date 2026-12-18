@@ -53,7 +53,7 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
 
     public var categoryName: String { "playAndRecord" }
 
-    /// Recommended starting point: iPhone microphone for the environment, media keeps
+    /// The system's default input processing (automatic gain): iPhone microphone for the environment, media keeps
     /// playing in high quality (A2DP) on AirPods. `defaultToSpeaker` only matters when no
     /// headphones are connected (it avoids routing other apps' audio to the earpiece).
     public static let builtInMicWithBluetoothMedia = AudioSessionPolicy(
@@ -78,7 +78,7 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
         mode: .measurement,
         options: [.mixWithOthers, .allowBluetoothA2DP, .defaultToSpeaker],
         preferredInput: .builtInMicrophone,
-        isExperimental: true,
+        isExperimental: false,
         inputGain: InputGain(decibels: 18))
 
     public static let bluetoothHFP = AudioSessionPolicy(
@@ -101,7 +101,10 @@ public struct AudioSessionPolicy: Sendable, Hashable, Identifiable {
         preferredInput: .bluetoothMicrophone,
         isExperimental: true)
 
-    public static let recommended = builtInMicWithBluetoothMedia
+    /// Fixed gain since 2026-12-17: on the iPhone 17 it kept the level difference that the
+    /// background rule needs, and one loudspeaker pass per policy showed the same sirens, alarms
+    /// and knocks confirmed and the same amount of speech picked up (docs/DIARIZATION_V2_NOTES.md).
+    public static let recommended = builtInMicMeasurement
     public static let all: [AudioSessionPolicy] = [
         builtInMicWithBluetoothMedia, builtInMicMeasurement, bluetoothHFP, bluetoothHighQuality,
     ]

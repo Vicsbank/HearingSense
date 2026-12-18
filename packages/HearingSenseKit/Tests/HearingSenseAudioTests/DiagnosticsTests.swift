@@ -60,7 +60,8 @@ import Testing
         #expect(policy.preferredInput == .builtInMicrophone)
         #expect(policy.options.contains(.allowBluetoothA2DP))
         #expect(!policy.options.contains(.allowBluetoothHFP))
-        #expect(policy.mode == .default)
+        #expect(policy.mode == .measurement)
+        #expect(policy.inputGain.decibels == 18)
         #expect(!policy.isExperimental)
     }
 

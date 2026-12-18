@@ -384,12 +384,34 @@ counts in the report. Authorized by the student in chat for this test.
   background. Two tests.
 - `InputGain` and the policy "iPhone mic, fixed gain" (`builtin-mic-measurement`): measurement
   mode with a constant 18 dB and a soft limit, applied in `MicrophoneCapture` before the level
-  meter and every consumer. The default mode stays the recommended policy; the fixed-gain policy
-  is selectable in the app (marked "test").
+  meter and every consumer.
 - Not validated with the fixed-gain policy, and needed before it becomes the default: sound
   warnings (the classifier and the −60 dBFS quiet threshold were tuned on the default mode's
   input), live transcription, and whether media keeps playing unchanged on AirPods. The
   Simulator does not reproduce the phone's input processing, so none of this can be shown there.
+
+### Default against fixed gain through the app's own pipeline (physical iPhone 17, 2026-12-17)
+
+One loudspeaker pass per policy at full Mac volume: seven ESC-50 clips 10 s apart (siren, clock
+alarm, car horn, door knock, glass breaking, siren, clock alarm), then 90 s of corpus speech
+(AMI headset mix). Started with the app's Start button; read from the Debug diagnostics export
+(metadata only). `--hs-audio-policy <id>` picks the policy.
+
+| | default mode | measurement + 18 dB |
+|---|---|---|
+| siren (2 clips) | 2 confirmed | 2 confirmed |
+| clock alarm (2) | 2 confirmed (Alarm, with Phone ringing) | 2 confirmed (same) |
+| door knock | confirmed | confirmed |
+| car horn | not confirmed | confirmed as Horn |
+| glass breaking | Kitchen sounds / Handling objects | the same |
+| speech: windows, utterances, final segments | 66, 15, 38 | 75, 13, 35 |
+| transcription failures | 0 | 0 |
+
+No warning was lost with the fixed gain and about the same amount of speech was picked up. The
+word accuracy of the transcription was not measured (no text leaves the app). One pass each, so
+single differences (the car horn) may be chance. Not checked: media playing on AirPods.
+
+The fixed-gain policy is the recommended policy on this branch from here on.
 
 ## Not done yet
 

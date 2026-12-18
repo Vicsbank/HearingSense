@@ -462,6 +462,15 @@ final class ListeningController {
         announce("Listening stopped")
     }
 
+    #if DEBUG
+    /// `--hs-audio-policy <id>` (Debug builds): the audio session policy of a device test.
+    static var requestedPolicy: AudioSessionPolicy? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: "--hs-audio-policy"), index + 1 < arguments.count else { return nil }
+        return AudioSessionPolicy.all.first { $0.id == arguments[index + 1] }
+    }
+    #endif
+
     func select(_ newPolicy: AudioSessionPolicy) {
         guard !state.isCapturing, newPolicy != policy else { return }
         policy = newPolicy

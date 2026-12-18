@@ -64,6 +64,7 @@ struct HearingSenseApp: App {
                         if let seconds = DebugDiagnosticsExporter.autostopAfter {
                             controller.limitListening(to: seconds)
                         }
+                        if let policy = ListeningController.requestedPolicy { controller.select(policy) }
                         if DebugDiagnosticsExporter.isAutostartRequested {
                             await controller.start(source: .automation)
                         }
