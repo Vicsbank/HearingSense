@@ -15,7 +15,9 @@ public enum SpeakerPresence {
         public var soloSeconds: TimeInterval
         /// Level of that speech in dB relative to full scale (median over half-second pieces).
         public var decibels: Double
-        /// `decibels` minus the loudest voice's: 0 for the loudest, negative for the others.
+        /// `decibels` minus the reference voice's (the loudest voice with enough speech to be the
+        /// reference): 0 for it, negative for quieter voices, positive for a louder voice that
+        /// said too little to be the reference.
         public var relativeDecibels: Double
     }
 
@@ -27,6 +29,13 @@ public enum SpeakerPresence {
         public var backgroundMargin = 5.0
         /// A voice with less solo speech than this is not judged (it stays foreground).
         public var minimumSoloSeconds: TimeInterval = 2
+        /// The reference level comes from the loudest voice with at least this share of all solo
+        /// speech (and `minimumSoloSeconds`). One short loud sound (a cough near the phone, a
+        /// door: 2.2 s of 140 s on the iPhone 17) must not make every real voice "background".
+        /// A share, not a number of seconds: people talking under a background voice that never
+        /// stops have little solo speech of their own. Where no voice has that share, the loudest
+        /// judged voice is the reference.
+        public var minimumReferenceShare = 0.05
         /// Length of the pieces whose levels are taken.
         public var pieceSeconds: TimeInterval = 0.5
 
@@ -67,14 +76,17 @@ public enum SpeakerPresence {
             return Level(speaker: speaker, soloSeconds: solo[speaker] ?? 0, decibels: sorted[min(sorted.count - 1, sorted.count * 3 / 4)],
                          relativeDecibels: 0)
         }
+        let total = levels.reduce(0) { $0 + $1.soloSeconds }
+        let needed = max(policy.minimumSoloSeconds, policy.minimumReferenceShare * total)
+        let candidates = levels.filter { $0.soloSeconds >= needed }
         let judged = levels.filter { $0.soloSeconds >= policy.minimumSoloSeconds }
-        guard let loudest = (judged.isEmpty ? levels : judged).map(\.decibels).max() else { return [] }
+        guard let loudest = (candidates.isEmpty ? (judged.isEmpty ? levels : judged) : candidates).map(\.decibels).max() else { return [] }
         for index in levels.indices { levels[index].relativeDecibels = levels[index].decibels - loudest }
         return levels.sorted { $0.speaker < $1.speaker }
     }
 
     /// The voices that are probably not in the listener's conversation. Never all of them: the
-    /// loudest voice is always foreground.
+    /// reference voice is always foreground.
     public static func background(_ levels: [Level], policy: Policy = .standard) -> Set<Int> {
         Set(levels.filter { $0.soloSeconds >= policy.minimumSoloSeconds && $0.relativeDecibels <= -policy.backgroundMargin }.map(\.speaker))
     }
