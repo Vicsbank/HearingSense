@@ -96,7 +96,7 @@ enum FactMatch {
 
     /// A sentence that reports a question or a suggestion as such asserts nothing about its content
     /// ("Someone asked if the forms were printed", "Someone suggested room 204").
-    static let reported = [" asked if ", " asking if ", " asked whether ", " asking whether ", " suggested ", " suggests ",
+    static let reported = [" asked if ", " asking if ", " asked whether ", " asking whether ", " asks if ", " asks whether ", " suggested ", " suggests ",
                            " offered to ", " proposed ", " was suggested ", " was proposed "]
 
     static func violates(_ item: GoldMustNot, _ sentence: String) -> Bool {
@@ -350,6 +350,9 @@ actor CachingSummarizer: ConversationSummarizing {
     private var recaps: [String: RecapDraft] = [:]
     private var restated: [String: String] = [:]
     private(set) var hits = 0
+    /// The model's last recap as it came, before the app's checks (`--raw`).
+    private(set) var lastDraft: RecapDraft?
+    func forgetDraft() { lastDraft = nil }
 
     init(base: any ConversationSummarizing) { self.base = base }
 
@@ -357,9 +360,10 @@ actor CachingSummarizer: ConversationSummarizing {
     func prewarm() async {}
     func recap(transcript: String, notes: [String]) async throws -> RecapDraft {
         let key = transcript + "\u{1}" + notes.joined(separator: "\u{1}")
-        if let known = recaps[key] { hits += 1; return known }
+        if let known = recaps[key] { hits += 1; lastDraft = known; return known }
         let draft = try await base.recap(transcript: transcript, notes: notes)
         recaps[key] = draft
+        lastDraft = draft
         return draft
     }
     func update(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft { try await base.update(previous: previous, newTranscript: newTranscript) }

@@ -7,6 +7,7 @@
 //   hs-qwen-eval latency  [--runs N]                        cold load and warm request timing
 //   hs-qwen-eval factscore --manifest <items.json> [--label <name>] [--texts] [--json <file>] [--rescore <saved json>]
 //                          [--who numbered|enrolled|voiceprint|lines] [--resolve-speakers] [--style quoted|quoted-narrative]
+//                          [--quoted people,gaps,check,each,ledger,…] [--raw: the recap before the app's checks]
 //                          summary fact score on scripted test recordings (FactScore.swift)
 //
 // Synthetic text only. Results are Mac numbers: not an iPhone measurement. The fresh cases are
@@ -364,9 +365,10 @@ case "factscore":
     let base = URL(fileURLWithPath: manifestPath).deletingLastPathComponent()
     func resolved(_ path: String) -> String { path.hasPrefix("/") ? path : base.appendingPathComponent(path).path }
     var policy = ConversationRecapEngine.Policy()
-    policy.timeout = 180
-    policy.rewriteTimeout = 180
-    let recapEngine = ConversationRecapEngine(summarizer: CachingSummarizer(base: engine), policy: policy,
+    policy.timeout = 1800
+    policy.rewriteTimeout = 1800
+    let caching = CachingSummarizer(base: engine)
+    let recapEngine = ConversationRecapEngine(summarizer: caching, policy: policy,
                                               bufferPolicy: ConversationBufferPolicy(lookBack: 300, maximumUtterances: 120, maximumCharacters: 12000))
     // `--rescore`: the saved summaries of an earlier run scored against the current fact lists (no model call).
     let saved = option("--rescore").flatMap { FileManager.default.contents(atPath: $0) }
@@ -396,6 +398,14 @@ case "factscore":
         if let saved {
             guard let earlier = saved.first(where: { $0.name == item.name }) else { continue }
             recap = FactScorer.recap(from: earlier)
+        } else if arguments.contains("--raw") {
+            // The model's recap as it came, without the app's checks after it (to see what they change):
+            // the same request the app makes, so the transcript and notes are the same.
+            await caching.forgetDraft()
+            let checked = await recapEngine.recap(excerpt)
+            let draft = await caching.lastDraft
+            recap = ConversationRecap(title: draft?.title ?? "", summary: draft?.summary ?? "", keyPoints: draft?.keyPoints ?? [],
+                                      source: draft == nil ? .unavailable : .languageModel, corrections: checked.corrections)
         } else {
             recap = await recapEngine.recap(excerpt)
         }
@@ -430,6 +440,10 @@ case "factscore":
             for line in result.whoDetail { print("   " + line) }
             if !result.wrong.isEmpty { print("   WRONG: " + result.wrong.joined(separator: " | ")) }
             for sentence in result.unmatched { print("   no listed fact: " + sentence) }
+            if quotedOptions.each, saved == nil {
+                let ledger = await qwen.lastLedger
+                for note in ledger.notes where note.replacedAt != nil { print("   replaced at line \(note.replacedAt! + 1): [line \(note.line + 1)] \(note.text)") }
+            }
             print("   missed: " + result.factsMissed.joined(separator: " "))
             if !result.note.isEmpty { print("   " + result.note) }
         }

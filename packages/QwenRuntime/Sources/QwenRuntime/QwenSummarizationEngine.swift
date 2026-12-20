@@ -175,6 +175,7 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         var counts = QuotedCounts()
         let options = quotedOptions
         let lines = transcript.split(whereSeparator: \.isNewline).map(String.init)
+        if options.each { return try await ledgerRecap(lines: lines) }
         let instructions = OpenModelRecapProtocol.quotedInstructions(options)
         var title = ""
         var entries: [OpenModelRecapProtocol.QuotedFact] = []
@@ -224,6 +225,46 @@ public actor QwenSummarizationEngine: SummarizationEngine {
                 _ = add(more ?? nil)
             }
         }
+        var filled = Set<Int>()
+        if options.fill {
+            // Every line no fact rests on (or, with `gaps`, whose facts leave out something code can see),
+            // on its own with the lines before it.
+            var resting: [Int: [String]] = [:]
+            for entry in entries {
+                for place in QuotedFactCheck.lines(of: entry.quote, in: lines) { resting[place, default: []].append(entry.fact) }
+            }
+            let open = options.gaps
+                ? lines.indices.filter { QuotedFactCheck.hasGap(line: lines[$0], facts: resting[$0] ?? []) }
+                : QuotedFactCheck.uncovered(lines: lines, covered: Set(resting.keys), minimumWords: 3)
+            counts.uncovered = open.count
+            for index in open {
+                let known = resting[index] ?? []
+                let message = OpenModelRecapProtocol.quotedMessage(lines: [lines[index]],
+                                                                   context: Array(lines[max(0, index - options.contextLines) ..< index]),
+                                                                   known: known)
+                let first = entries.count
+                _ = add(try? await quotedAnswer(instructions, message, maxTokens: 260))
+                // Only what rests on that line and is not there already.
+                var own: [OpenModelRecapProtocol.QuotedFact] = []
+                for entry in entries[first...] where QuotedFactCheck.line(of: entry.quote, in: lines) == index
+                    && !QuotedFactCheck.repeats(entry.fact, known: known + own.map(\.fact)) { own.append(entry) }
+                entries.removeSubrange(first...)
+                for entry in own { filled.insert(entries.count); entries.append(entry) }
+            }
+            if options.check, !filled.isEmpty {
+                let order = filled.sorted()
+                let answer = try? await generate(instructions: OpenModelRecapProtocol.checkInstructions,
+                                                 prompt: OpenModelRecapProtocol.checkMessage(notes: order.map { entries[$0].fact }, lines: lines),
+                                                 maxTokens: 40 + order.count * 22)
+                counts.requests += 1
+                counts.generatedTokens += lastMetrics.generatedTokens
+                if let out = answer.flatMap({ OpenModelRecapProtocol.parseCheck($0, count: order.count) }) {
+                    counts.settled = out.count
+                    let gone = Set(out.map { order[$0] })
+                    entries = entries.indices.filter { !gone.contains($0) }.map { entries[$0] }
+                }
+            }
+        }
         counts.listed = entries.count
         var kept: [String] = []
         var places: [Int] = []
@@ -233,7 +274,7 @@ public actor QwenSummarizationEngine: SummarizationEngine {
             guard let place = QuotedFactCheck.line(of: entry.quote, in: lines) else { counts.unquoted += 1; continue }
             var fact = entry.fact
             // A question copied as a fact is not one.
-            if fact.hasSuffix("?") { continue }
+            if fact.hasSuffix("?") || (options.fill && QuotedFactCheck.isReportedQuestion(fact)) { continue }
             if QuotedFactCheck.losesDenial(quote: entry.quote, fact: fact) {
                 // A cited line can hold several facts, only one of them with the "not": no restatement there.
                 if options.perLine { counts.denialsDropped += 0 } else {
@@ -294,6 +335,50 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         draft.keyPoints += missing
         lastQuotedCounts = counts
         return draft
+    }
+
+    /// The ledger of the last `each` recap (notes with their lines, replaced ones included).
+    public private(set) var lastLedger = FactLedger()
+
+    /// One line of a conversation added to a ledger (`FactLedger`): a single short request.
+    /// false: the answer could not be read (the ledger is unchanged).
+    @discardableResult
+    public func note(line index: Int, of lines: [String], into ledger: inout FactLedger, options: OpenModelRecapProtocol.QuotedOptions) async throws -> Bool {
+        let context = Array(lines[max(0, index - options.contextLines) ..< index])
+        let related = options.replacing ? ledger.related(to: (context.suffix(2) + [lines[index]]).joined(separator: " ")) : []
+        let answer = try await generate(instructions: OpenModelRecapProtocol.ledgerInstructions(people: options.people, replacing: options.replacing),
+                                        prompt: OpenModelRecapProtocol.ledgerMessage(context: context, line: lines[index], related: related),
+                                        maxTokens: 220)
+        guard let parsed = OpenModelRecapProtocol.parseLedger(answer) else { return false }
+        var notes = parsed.notes
+        // The line denies or limits something and no note of it shows that: the line restated once.
+        if QuotedFactCheck.hasDenial(lines[index]), !notes.isEmpty, QuotedFactCheck.words(lines[index]).count >= 4,
+           !notes.contains(where: { !QuotedFactCheck.losesDenial(quote: lines[index], fact: $0) }),
+           let again = try? await restate(lines[index]), !QuotedFactCheck.losesDenial(quote: lines[index], fact: again)
+        {
+            notes.append(again)
+        }
+        ledger.add(line: index, notes: notes, replaces: parsed.replaces, offered: related.map(\.id), question: parsed.question)
+        return true
+    }
+
+    private func ledgerRecap(lines: [String]) async throws -> RecapDraft {
+        var counts = QuotedCounts()
+        var ledger = FactLedger()
+        var readable = 0
+        for index in lines.indices {
+            if try await note(line: index, of: lines, into: &ledger, options: quotedOptions) { readable += 1 } else { counts.unquoted += 1 }
+            counts.requests += 1
+            counts.generatedTokens += lastMetrics.generatedTokens
+        }
+        counts.listed = ledger.notes.count
+        counts.settled = ledger.notes.count - ledger.standing.count
+        lastQuotedCounts = counts
+        lastLedger = ledger
+        guard readable > 0, !ledger.standing.isEmpty else { throw RecapError.modelFailure("qwen_no_quoted_fact") }
+        let named = try? await generate(instructions: OpenModelRecapProtocol.titleInstructions,
+                                        prompt: "Notes:\n" + ledger.standing.prefix(30).map { "- " + $0.text }.joined(separator: "\n"), maxTokens: 40)
+        return RecapDraft(title: named.flatMap(OpenModelRecapProtocol.parseTitle) ?? "Conversation", summary: ledger.summary)
     }
 
     private func quotedAnswer(_ instructions: String, _ message: String, maxTokens: Int) async throws

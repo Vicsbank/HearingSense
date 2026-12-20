@@ -550,9 +550,67 @@ facts for the narrative baseline and 209 instead of 207 for the first quoted run
 - `coverage` costs 13 s for a gain within chance. `settle` removed 1 wrong statement and 5 right ones.
 - During these runs the Mac was busy twice and single requests ran into the 180 s limit; the
   affected runs (`chunks`, `coverage`) were repeated. `people,coverage` was hit as well and was not repeated.
-- In the app (`SummarizationSetup`): `recapStyle: .quoted, quotedOptions: .init(people: true)`. Updates
+- In the app (`SummarizationSetup`) after this round: `recapStyle: .quoted, quotedOptions: .init(people: true)`
+  (the third round below added `gaps`). Updates
   of a recap while the conversation goes on still use the narrative prompts. **Not timed on an
   iPhone**; the Simulator build passes.
+
+### Third round: other architectures, same model (2026-12-20, Mac; speed set aside)
+
+The student asked for bolder architectures on the Mac, without an iPhone test and without looking at
+speed for now. Same 8 recordings, fused diarization, script text as the transcript; compared with
+`people` of the second round. Two scoring rules changed in this round and every row was scored with
+them: a sentence with "asks if / asks whether" is a reported question, and "restriction" (peanuts) and
+"complain" (drinks) no longer count as the wrong statement.
+
+| `--quoted` | facts right of 294 | wrong | negations kept of 94 | sentences | s per recording | dev / held out |
+|---|---|---|---|---|---|---|
+| `people` (second round) | 247 | 2 | 79 | 230 | 18.1 | 132 / 115 |
+| `people,gaps` | **259** | 1 | 84 | 302 | 44.9 | 136 / 123 |
+| `people,gaps,check` | 256 | 1 | 84 | 292 | 47.8 | 134 / 122 |
+| `people,each` | 241 | 12 | 75 | 348 | 67.2 | no summary on 1 of 8 |
+| `people,ledger` | 153 | 2 | 51 | 146 | 74.1 | no summary on 2 of 8 |
+
+- **`gaps` (kept, on in the app).** After the whole transcript was listed, code looks at each line
+  and the facts whose quotes rest on it (`QuotedFactCheck.hasGap`): the line has a "not" and no fact of
+  it carries one, a number and no fact has one, a day none of them names, an "I'll / I / my" and no
+  fact about "someone", or no fact at all. Each such line is asked about once more on its own, with
+  the six lines before it and the facts already listed from it; only facts whose quote is on that
+  line and that add something are kept (`repeats`), and a fact that only reports a question ("Someone
+  asks if ...") is left out. About 13 more short requests per recording. +12 facts with no more wrong
+  ones, and the held-out dialogues move for the first time (115 to 123). The price: 72 more sentences
+  for 12 more listed facts (the second look restates things in other words), and 2.5 times the time.
+- **`check` (not kept).** One more request judges the added facts against the whole transcript
+  ("keep / changed / unsure"). It took out as many right facts as wrong ones.
+- **`each` (not kept): a ledger kept line by line** (`FactLedger`). Every line is its own request
+  with the lines before it; the model notes what that line tells and writes answers out in full ("Not
+  yet." gives "The forms are not printed yet."). No line is skipped, but a line alone does not show
+  that its value is corrected later or was only a suggestion (12 wrong statements), one thought is
+  spread over several half sentences, and on one recording the notes stayed so close to the words
+  said that the app's verbatim check refused the whole summary.
+- **`ledger` (not kept): the model also names the earlier notes a line replaces.** The 4B model
+  marks far too many earlier notes as replaced (117 of 344 notes over the 8 recordings, 25 of 52 on
+  one), most of them still true, so those facts leave the recap. `FactLedger` only lets a line replace notes it was shown and never a note with
+  a denial; that was not enough.
+
+**What the app's checks after the model do to a quoted recap** (`--raw` scores the model's recap of
+the very same request before `ConversationRecapEngine`'s checks):
+
+| | before the checks | after the checks |
+|---|---|---|
+| `people` | 260 facts, 2 wrong, 83 negations | 247, 2, 79 |
+| `people,gaps` | 272 facts, 2 wrong, 88 negations | 259, 1, 84 |
+
+The checks remove 13 right facts and 4 kept negations each time and one wrong statement in one of the
+two runs. Sentences they removed although the script says them: "Dogs are allowed but must be on a
+leash." (`negation_flip`), "Someone will bring a 4-person tent for the group to share.", "Lena's
+brother will pick her up on Sunday at 9:00.", "The goal is $150.", "Someone will print the posters
+tomorrow." (`superseded_value`, `invented_value`, `unverifiable_speaker`). The checks were written
+for the narrative recap, whose sentences have no quote behind them; a quoted fact already has its
+quote found in the transcript and its "not" compared. **Nothing was changed there**: it is summary
+postprocessing (the project rule sends that to the `summary-postprocessing-xhigh` subagent), the
+transcripts here are clean script text, and with a real recognizer the checks may catch more. It is
+the largest known loss that is left (13 facts; `gaps` gained 12).
 
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
@@ -586,6 +644,10 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
 
 - Label correction by the language model was tried on the synthetic scripts (2026-12-20, above) and made
   more wrong labels than right ones; transcripts of real multi-speaker speech were not tried.
+- What the app's checks remove from a quoted recap (13 right facts on the 8 recordings, third round) has
+  not been worked on.
+- A live view of what is being said now (open question, last change, what was said since the user last
+  looked) is a proposal only; the line-by-line ledger that would feed it was too noisy with this model.
 - The summary fact score has no real recognizer transcripts and no iPhone timing of the `quoted` style.
 - The background rule has not been tried with a real phone microphone (automatic gain, a phone on a table).
 - A caveat on the summary when utterances were left out.

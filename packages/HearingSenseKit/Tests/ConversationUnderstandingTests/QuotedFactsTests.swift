@@ -85,3 +85,37 @@ import Testing
         #expect(QuotedFactCheck.uncovered(lines: lines, covered: [0, 1]) == [3])
     }
 }
+
+/// Third round: what code can see that the facts of a line leave out.
+@Suite struct QuotedGapTests {
+    @Test func aLineWithALostDenialNumberDayOrPledgeHasAGap() {
+        #expect(QuotedFactCheck.hasGap(line: "Dogs are allowed, but not off the leash.", facts: ["Dogs are allowed."]))
+        #expect(!QuotedFactCheck.hasGap(line: "Dogs are allowed, but not off the leash.", facts: ["Dogs must stay on the leash."]))
+        #expect(QuotedFactCheck.hasGap(line: "The pool opens at seven on Sunday.", facts: ["The pool opens on Sunday."]))
+        #expect(QuotedFactCheck.hasGap(line: "The pool opens at seven on Sunday.", facts: ["The pool opens at 7:00."]))
+        #expect(!QuotedFactCheck.hasGap(line: "The pool opens at seven on Sunday.", facts: ["The pool opens at 7:00 on Sunday."]))
+        #expect(QuotedFactCheck.hasGap(line: "I'll bring the towels and the pool has a slide.", facts: ["The pool has a slide."]))
+        #expect(QuotedFactCheck.hasGap(line: "Lockers need a coin.", facts: []))
+        #expect(!QuotedFactCheck.hasGap(line: "Okay, thanks.", facts: []))
+    }
+
+    @Test func aFactThatAddsNothingRepeats() {
+        let known = ["The pool opens at 7:00 on Sunday."]
+        #expect(QuotedFactCheck.repeats("The pool opens on Sunday at 7:00.", known: known))
+        #expect(!QuotedFactCheck.repeats("The pool opens at 8:00 on Sunday.", known: known))
+        #expect(!QuotedFactCheck.repeats("The pool does not open on Sunday.", known: known))
+        #expect(!QuotedFactCheck.repeats("Lockers need a coin.", known: known))
+    }
+
+    @Test func aReportedQuestionIsNoFact() {
+        #expect(QuotedFactCheck.isReportedQuestion("Someone asks if the sauna is open."))
+        #expect(QuotedFactCheck.isReportedQuestion("The group is asking whether towels are free."))
+        #expect(!QuotedFactCheck.isReportedQuestion("The sauna is open."))
+    }
+
+    @Test func theCheckAnswerNamesTheNotesToLeaveOut() {
+        let answer = #"{"notes": [{"note": 1, "verdict": "keep"}, {"note": 2, "verdict": "changed"}, {"note": "3", "verdict": "unsure"}, {"note": 9, "verdict": "changed"}]}"#
+        #expect(OpenModelRecapProtocol.parseCheck(answer, count: 3) == [1, 2])
+        #expect(OpenModelRecapProtocol.parseCheck("nothing", count: 3) == nil)
+    }
+}

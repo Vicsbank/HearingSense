@@ -22,8 +22,25 @@ extension OpenModelRecapProtocol {
         public var perLine = false
         /// A last request names the facts that a later fact replaced; they are left out.
         public var settle = false
+        /// Third round: every line is its own request (`FactLedger`); `replacing`: the model also
+        /// names the earlier notes a line makes untrue.
+        public var each = false
+        public var replacing = false
+        /// Third round: after the whole transcript was listed, every line no quote pointed at is
+        /// asked about on its own (with the lines before it); `check`: the facts added this way are
+        /// then judged against the whole transcript and the ones it does not bear out are left out.
+        public var fill = false
+        public var check = false
+        /// With `fill`: also the lines whose facts miss something code can see (`QuotedFactCheck.gaps`):
+        /// a "not", a number, a weekday or an "I'll …" of the line that none of its facts carries.
+        public var gaps = false
+        /// Lines before the new one that come along (`each`, `fill`).
+        public var contextLines = 6
 
-        public init(people: Bool = false, chunkLines: Int = 0, coverage: Bool = false, perLine: Bool = false, settle: Bool = false) {
+        public init(people: Bool = false, chunkLines: Int = 0, coverage: Bool = false, perLine: Bool = false, settle: Bool = false,
+                    each: Bool = false, replacing: Bool = false) {
+            self.each = each
+            self.replacing = replacing
             self.people = people
             self.chunkLines = chunkLines
             self.coverage = coverage
@@ -40,7 +57,14 @@ extension OpenModelRecapProtocol {
                 case "coverage": coverage = true
                 case "lines": perLine = true
                 case "settle": settle = true
-                default: if part.hasPrefix("chunks="), let count = Int(part.dropFirst(7)) { chunkLines = max(0, count) }
+                case "each": each = true
+                case "fill": fill = true
+                case "check": check = true
+                case "gaps": fill = true; gaps = true
+                case "ledger": each = true; replacing = true
+                default:
+                    if part.hasPrefix("chunks="), let count = Int(part.dropFirst(7)) { chunkLines = max(0, count) }
+                    if part.hasPrefix("context="), let count = Int(part.dropFirst(8)) { contextLines = max(0, count) }
                 }
             }
         }
@@ -106,8 +130,12 @@ extension OpenModelRecapProtocol {
     /// The transcript of one request. `context`: the lines before a window, for understanding only.
     /// `numbered`: lines get their number (from `first`); `marked`: 0-based indices shown with ">>".
     public static func quotedMessage(lines: [String], context: [String] = [], numbered: Bool = false, first: Int = 1,
-                                     marked: Set<Int>? = nil) -> String {
+                                     marked: Set<Int>? = nil, known: [String] = []) -> String {
         var message = ""
+        if !known.isEmpty {
+            message += "Already listed from this part (do not list these again; list what they leave out):\n"
+                + known.map { "- " + $0 }.joined(separator: "\n") + "\n\n"
+        }
         if !context.isEmpty {
             message += "Lines before this part (only to understand it; list no facts from them):\n" + context.joined(separator: "\n") + "\n\n"
         }
@@ -119,6 +147,39 @@ extension OpenModelRecapProtocol {
             (marked?.contains(index) == true ? ">> " : "") + (numbered ? "\(first + index). " : "") + line
         }.joined(separator: "\n")
         return message
+    }
+
+    /// The `check` option: facts found in a second look at single lines, judged against the whole transcript.
+    public static let checkInstructions = """
+    You check notes about a conversation against its transcript (one utterance per line, without speaker names). \
+    Each numbered note was taken from one line alone, so it may miss what was said later.
+
+    For each note answer:
+    - "keep": the transcript says it, and it is still true at the end of the conversation.
+    - "changed": a later line corrects or changes it (another time, day, place, number, price or plan), or takes it back.
+    - "unsure": it was only asked or suggested and nobody agreed, or the transcript does not say it.
+
+    Answer with one JSON object and nothing else, with one entry per note:
+    {"notes": [{"note": 1, "verdict": "keep"}]}
+    """
+
+    public static func checkMessage(notes: [String], lines: [String]) -> String {
+        "Transcript:\n" + lines.joined(separator: "\n") + "\n\nNotes:\n" + notes.enumerated().map { "\($0 + 1). \($1)" }.joined(separator: "\n")
+    }
+
+    /// 0-based indices of the notes to leave out ("changed" or "unsure"). nil: unreadable.
+    public static func parseCheck(_ answer: String, count: Int) -> Set<Int>? {
+        guard let data = firstJSONObject(in: stripThinking(answer)),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let items = object["notes"] as? [Any]
+        else { return nil }
+        var out = Set<Int>()
+        for item in items {
+            guard let entry = item as? [String: Any], let verdict = entry["verdict"] as? String,
+                  let number = (entry["note"] as? Int) ?? (entry["note"] as? String).flatMap({ Int($0) }), (1 ... max(count, 1)).contains(number)
+            else { continue }
+            if verdict.lowercased() != "keep" { out.insert(number - 1) }
+        }
+        return out
     }
 
     /// The last request of the `settle` option.
@@ -258,7 +319,7 @@ extension OpenModelRecapProtocol {
 
 /// The deterministic checks of a quoted fact (no model).
 public enum QuotedFactCheck {
-    static func words(_ text: String) -> [String] {
+    public static func words(_ text: String) -> [String] {
         text.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
             .split { !($0.isLetter || $0.isNumber || $0 == "'") }.map(String.init)
     }
@@ -299,6 +360,53 @@ public enum QuotedFactCheck {
         guard lines.indices.contains(first + 1), !wanted.isSubset(of: own),
               !wanted.subtracting(own).isDisjoint(with: Set(words(lines[first + 1]))) else { return [first] }
         return [first, first + 1]
+    }
+
+    static let numbers: Set<String> = [
+        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+        "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty",
+        "ninety", "hundred", "thousand", "half", "noon", "midnight",
+    ]
+    static let days: Set<String> = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "tomorrow", "tonight", "today"]
+    static let pledges: Set<String> = ["i'll", "i'm", "i've", "i", "my", "we'll", "we"]
+
+    /// What code can see that the facts resting on a line leave out: the line has a denial and no
+    /// fact of it carries one; it has a number and no fact of it has a digit (or number word); it
+    /// names a day none of them names; it says "I'll"/"I"/"my" and none of them is about "someone".
+    public static func hasGap(line: String, facts: [String]) -> Bool {
+        let own = words(line)
+        guard own.count >= 3 else { return false }
+        if facts.isEmpty { return true }
+        let written = facts.flatMap(words)
+        if hasDenial(line), !facts.contains(where: { !losesDenial(quote: line, fact: $0) }) { return true }
+        if own.contains(where: { numbers.contains($0) || $0.contains(where: \.isNumber) }),
+           !written.contains(where: { numbers.contains($0) || $0.contains(where: \.isNumber) }) { return true }
+        if !Set(own).intersection(days).isSubset(of: Set(written)) { return true }
+        if own.contains(where: { pledges.contains($0) }), !own.contains("you"), !written.contains("someone"), !written.contains("someone's") { return true }
+        return false
+    }
+
+    /// The new fact says nothing an earlier fact of the same lines does not say: at least
+    /// `share` of its words (numbers always) are in one of them.
+    public static func repeats(_ fact: String, known: [String], share: Double = 0.75) -> Bool {
+        let stop: Set<String> = ["the", "a", "an", "is", "are", "was", "were", "be", "to", "of", "and", "in", "on", "at", "for", "it", "that", "this", "will", "with", "someone"]
+        let own = Set(words(fact)).subtracting(stop)
+        guard !own.isEmpty else { return true }
+        return known.contains { other in
+            let theirs = Set(words(other))
+            guard own.filter({ $0.contains(where: \.isNumber) || denials.contains($0) }).allSatisfy(theirs.contains) else { return false }
+            return Double(own.intersection(theirs).count) / Double(own.count) >= share
+        }
+    }
+
+    /// The fact only reports that something was asked ("Someone asks if Lena is coming."): not a
+    /// fact of the conversation, and its answer is one of the other facts.
+    public static func isReportedQuestion(_ fact: String) -> Bool {
+        let text = " " + words(fact).joined(separator: " ") + " "
+        return [" asks if ", " asked if ", " is asking if ", " asks whether ", " asked whether ", " is asking whether ", " asks about ",
+                " asked about ", " is asking about ", " asks who ", " asked who ", " is asking who ", " asks how ", " asked how ",
+                " is asking how ", " asks what ", " asked what ", " asks when ", " asked when ", " asks where ", " asked where ",
+                " wants to know ", " are asking if ", " is asked if "].contains { text.contains($0) }
     }
 
     static let denials: Set<String> = ["not", "no", "never", "nobody", "none", "nothing", "neither", "nor", "without", "cannot", "only"]
