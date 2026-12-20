@@ -15,6 +15,15 @@ Output, per mix, in data/test_signals/diarization_v1/ (not in Git, regenerable):
 
     python3 tools/diarization_test/make_synthetic_dialog.py
 
+Another dialogue (summary fact score, tools/summary_facts/dialogs/*.json: name, voices, script):
+
+    python3 tools/diarization_test/make_synthetic_dialog.py --dialog tools/summary_facts/dialogs/clinic.json
+
+writes <name>_turns.* and <name>_crosstalk.* to data/test_signals/summary_facts_v1/. With --dialog
+(also `--dialog science_fair` for the built-in script) a recording of each voice alone is written
+too, <name>_enroll_<speaker>.wav: about ten seconds of other sentences, for the test of recognizing
+the listener's own voice.
+
 Needs macOS (`say`, `afconvert`). Deterministic apart from the system voices themselves.
 """
 from __future__ import annotations
@@ -85,6 +94,11 @@ SCRIPT: list[tuple[int, str]] = [
     (1, "Thanks, both of you. See you on Friday."),
 ]
 
+PREFIX = ""
+# Read by each voice alone as the listener's enrollment (none of it is in a dialogue).
+ENROLLMENT = ("The quick brown fox jumps over the lazy dog. I usually take the early train, and I read on the way. "
+              "On weekends I like to walk along the river with a cup of coffee and watch the boats go by.")
+
 BACKCHANNELS = ["Right.", "Yeah, exactly.", "Okay.", "Mm, sure.", "Good idea.", "Oh, okay."]
 
 
@@ -136,7 +150,7 @@ def build(mix: str, clips: list[array.array], extras: dict[str, array.array]) ->
     scale = min(1.0, 30000 / peak)
     out = array.array("h", (int(value * scale) for value in mixed))
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    with wave.open(str(OUTPUT / f"{mix}.wav"), "wb") as handle:
+    with wave.open(str(OUTPUT / f"{PREFIX}{mix}.wav"), "wb") as handle:
         handle.setnchannels(1)
         handle.setsampwidth(2)
         handle.setframerate(RATE)
@@ -144,11 +158,11 @@ def build(mix: str, clips: list[array.array], extras: dict[str, array.array]) ->
     placed.sort(key=lambda item: item["start"])
     turns = [{"speaker": item["speaker"], "start": round(item["start"], 3), "end": round(item["end"], 3)} for item in placed]
     script = [dict(turn, text=item["text"]) for turn, item in zip(turns, placed)]
-    (OUTPUT / f"{mix}.turns.json").write_text(json.dumps(turns, indent=1))
-    (OUTPUT / f"{mix}.script.json").write_text(json.dumps(script, indent=1))
+    (OUTPUT / f"{PREFIX}{mix}.turns.json").write_text(json.dumps(turns, indent=1))
+    (OUTPUT / f"{PREFIX}{mix}.script.json").write_text(json.dumps(script, indent=1))
     overlap = overlap_seconds(turns)
     speech = sum(turn["end"] - turn["start"] for turn in turns)
-    print(f"{mix}: {total / RATE:.1f} s, {len(turns)} utterances, {overlap:.1f} s with two or more speakers "
+    print(f"{PREFIX}{mix}: {total / RATE:.1f} s, {len(turns)} utterances, {overlap:.1f} s with two or more speakers "
           f"({100 * overlap / (total / RATE):.0f}% of the time, {speech:.0f} speaker-seconds)")
 
 
@@ -163,9 +177,20 @@ def overlap_seconds(turns: list[dict]) -> float:
 
 
 def main() -> int:
+    global SCRIPT, VOICES, OUTPUT, PREFIX
     if sys.platform != "darwin":
         print("Needs macOS (say, afconvert).", file=sys.stderr)
         return 1
+    dialog = sys.argv[sys.argv.index("--dialog") + 1] if "--dialog" in sys.argv[1:-1] else None
+    if dialog:
+        PREFIX = "science_fair_"
+        if dialog != "science_fair":
+            loaded = json.loads(Path(dialog).read_text())
+            SCRIPT = [(int(speaker), text) for speaker, text in loaded["script"]]
+            VOICES = dict(enumerate(loaded["voices"], start=1))
+            PREFIX = loaded["name"] + "_"
+        if not os.environ.get("HS_DIARIZATION_OUTPUT"):
+            OUTPUT = OUTPUT.parent / "summary_facts_v1"
     with tempfile.TemporaryDirectory() as folder:
         scratch = Path(folder)
         clips = [synthesize(text, VOICES[speaker], scratch, f"line{index}") for index, (speaker, text) in enumerate(SCRIPT)]
@@ -173,6 +198,14 @@ def main() -> int:
                   for speaker, voice in VOICES.items() for n, word in enumerate(BACKCHANNELS)}
         for mix in ("turns", "crosstalk"):
             build(mix, clips, extras)
+        if dialog:
+            for speaker, voice in VOICES.items():
+                samples = synthesize(ENROLLMENT, voice, scratch, f"enroll{speaker}")
+                with wave.open(str(OUTPUT / f"{PREFIX}enroll_{speaker}.wav"), "wb") as handle:
+                    handle.setnchannels(1)
+                    handle.setsampwidth(2)
+                    handle.setframerate(RATE)
+                    handle.writeframes(samples.tobytes())
     print(f"Written to {OUTPUT}")
     return 0
 

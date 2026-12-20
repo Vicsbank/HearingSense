@@ -1,0 +1,870 @@
+{
+ "dialog": "bake_sale",
+ "facts": [
+  {
+   "id": "c01",
+   "text": "The bake sale is on Thursday the twelfth.",
+   "all": [
+    [
+     "thursday"
+    ]
+   ],
+   "said_by": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "id": "c02",
+   "text": "Not on Friday: the gym is booked.",
+   "all": [
+    [
+     "friday"
+    ],
+    [
+     "not ",
+     "n't",
+     "instead of",
+     "rather than",
+     "booked",
+     "from friday",
+     "unavailable"
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c03",
+   "text": "It is set up in the cafeteria.",
+   "all": [
+    [
+     "cafeteria"
+    ]
+   ],
+   "said_by": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "c04",
+   "text": "Not in the front hall: no tables near the entrance.",
+   "all": [
+    [
+     "front hall",
+     "entrance"
+    ],
+    [
+     "not ",
+     "n't",
+     "no ",
+     "instead of",
+     "rather than",
+     "prohibit",
+     "forbid",
+     "ban"
+    ]
+   ],
+   "said_by": [
+    3
+   ],
+   "negation": true
+  },
+  {
+   "id": "c05",
+   "text": "It starts at eleven thirty.",
+   "all": [
+    [
+     "11:30",
+     "eleven thirty"
+    ]
+   ],
+   "said_by": [
+    1,
+    3
+   ]
+  },
+  {
+   "id": "c06",
+   "text": "Not earlier than eleven thirty (lunch staff).",
+   "all": [
+    [
+     "11:30",
+     "eleven thirty"
+    ],
+    [
+     "not earlier",
+     "no earlier",
+     "not before",
+     "until",
+     "earliest",
+     "n't start earlier",
+     "cannot start earlier",
+     "n't start before",
+     "n't begin before",
+     "no sooner"
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c07",
+   "text": "Cookies cost two dollars.",
+   "all": [
+    [
+     "$2 ",
+     "2 dollars",
+     "two dollars"
+    ]
+   ],
+   "said_by": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "c08",
+   "text": "Cake slices cost three dollars.",
+   "all": [
+    [
+     "$3 ",
+     "3 dollars",
+     "three dollars"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c09",
+   "text": "No drinks are sold this year.",
+   "all": [
+    [
+     "drink",
+     "beverage"
+    ],
+    [
+     "no ",
+     "not ",
+     "n't",
+     "without",
+     "won't"
+    ]
+   ],
+   "said_by": [
+    3,
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c10",
+   "text": "Speaker 2 bakes forty brownies.",
+   "all": [
+    [
+     "brownie"
+    ]
+   ],
+   "said_by": [
+    2
+   ]
+  },
+  {
+   "id": "c11",
+   "text": "Speaker 3 cannot bake this week (broken oven).",
+   "all": [
+    [
+     "oven",
+     "bake"
+    ],
+    [
+     "broken",
+     "cannot",
+     "can't",
+     "not ",
+     "unable",
+     "n't"
+    ]
+   ],
+   "said_by": [
+    3
+   ],
+   "negation": true
+  },
+  {
+   "id": "c12",
+   "text": "Speaker 3 brings napkins and paper plates.",
+   "all": [
+    [
+     "napkin",
+     "plate"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c13",
+   "text": "Speaker 1 makes two lemon cakes.",
+   "all": [
+    [
+     "lemon"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c14",
+   "text": "No nuts in anything (school rule); the walnuts are left out.",
+   "all": [
+    [
+     "nut"
+    ],
+    [
+     "no ",
+     "not ",
+     "n't",
+     "without",
+     "free",
+     "leave",
+     "left out",
+     "omit",
+     "remov",
+     "exclud"
+    ]
+   ],
+   "said_by": [
+    1,
+    2
+   ],
+   "negation": true
+  },
+  {
+   "id": "c15",
+   "text": "Mrs. Patel has a cash box in the office.",
+   "all": [
+    [
+     "patel"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c16",
+   "text": "The cash box cannot be taken home overnight.",
+   "all": [
+    [
+     "overnight",
+     "home"
+    ],
+    [
+     "not ",
+     "n't",
+     "cannot",
+     "no "
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c17",
+   "text": "Speaker 2 picks the cash box up on Thursday morning before class.",
+   "all": [
+    [
+     "thursday morning",
+     "before class"
+    ]
+   ],
+   "said_by": [
+    2
+   ]
+  },
+  {
+   "id": "c18",
+   "text": "At least thirty dollars in ones are needed as change.",
+   "all": [
+    [
+     "$30",
+     "30 dollars",
+     "thirty dollars"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c19",
+   "text": "Speaker 1 goes to the bank on Wednesday.",
+   "all": [
+    [
+     "wednesday"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c20",
+   "text": "The bank by the station.",
+   "all": [
+    [
+     "station"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c21",
+   "text": "Not the bank on Main Street: it closes at noon.",
+   "all": [
+    [
+     "main street"
+    ],
+    [
+     "not ",
+     "n't",
+     "instead of",
+     "rather than",
+     "closes",
+     "avoid"
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c22",
+   "text": "Speaker 2 sells the first half hour, until twelve (math test at twelve).",
+   "all": [
+    [
+     "until 12",
+     "first half hour",
+     "11:30 to 12",
+     "11:30 12",
+     "until noon",
+     "first 30 minutes"
+    ]
+   ],
+   "said_by": [
+    3,
+    2
+   ]
+  },
+  {
+   "id": "c23",
+   "text": "Speaker 3 sells from twelve to one.",
+   "all": [
+    [
+     "12 to 1",
+     "12:00 to 1",
+     "12 1 ",
+     "12:00 1",
+     "noon to 1",
+     "12 until 1"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c24",
+   "text": "Speaker 1 cannot be there before twelve fifteen (choir).",
+   "all": [
+    [
+     "12:15",
+     "twelve fifteen"
+    ],
+    [
+     "not ",
+     "n't",
+     "cannot",
+     "unable",
+     "until",
+     "only",
+     "after"
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c25",
+   "text": "Speaker 1 helps clean up at one.",
+   "all": [
+    [
+     "clean"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c26",
+   "text": "Leftovers go to the teachers' lounge.",
+   "all": [
+    [
+     "lounge"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c27",
+   "text": "Leftovers are not thrown away.",
+   "all": [
+    [
+     "leftover"
+    ],
+    [
+     "not be thrown",
+     "n't throw",
+     "not throw",
+     "not thrown",
+     "rather than",
+     "instead of",
+     "not discard",
+     "n't be thrown",
+     "not to be thrown",
+     "not waste",
+     "n't be discarded"
+    ]
+   ],
+   "said_by": [
+    3
+   ],
+   "negation": true
+  },
+  {
+   "id": "c28",
+   "text": "The goal is one hundred and fifty dollars.",
+   "all": [
+    [
+     "150"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c29",
+   "text": "Last year they only made ninety.",
+   "all": [
+    [
+     "90",
+     "ninety"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c30",
+   "text": "The money is for new microscopes in the science room.",
+   "all": [
+    [
+     "microscope"
+    ]
+   ],
+   "said_by": [
+    3
+   ]
+  },
+  {
+   "id": "c31",
+   "text": "Not for the library this time.",
+   "all": [
+    [
+     "library"
+    ],
+    [
+     "not ",
+     "n't",
+     "instead of",
+     "rather than",
+     "no longer"
+    ]
+   ],
+   "said_by": [
+    3
+   ],
+   "negation": true
+  },
+  {
+   "id": "c32",
+   "text": "Speaker 1 prints the posters tomorrow.",
+   "all": [
+    [
+     "poster"
+    ],
+    [
+     "tomorrow"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  },
+  {
+   "id": "c33",
+   "text": "The posters are not printed yet.",
+   "all": [
+    [
+     "poster"
+    ],
+    [
+     "not yet",
+     "not been printed",
+     "n't been printed",
+     "not printed",
+     "still need",
+     "yet to be",
+     "n't printed"
+    ]
+   ],
+   "said_by": [
+    1
+   ],
+   "negation": true
+  },
+  {
+   "id": "c34",
+   "text": "No posters on the windows.",
+   "all": [
+    [
+     "window"
+    ],
+    [
+     "not ",
+     "n't",
+     "no ",
+     "avoid",
+     "never",
+     "prohibit",
+     "forbid"
+    ]
+   ],
+   "said_by": [
+    2
+   ],
+   "negation": true
+  },
+  {
+   "id": "c35",
+   "text": "Posters only on the notice boards.",
+   "all": [
+    [
+     "notice board",
+     "noticeboard",
+     "bulletin"
+    ]
+   ],
+   "said_by": [
+    2
+   ]
+  },
+  {
+   "id": "c36",
+   "text": "Nobody forgets the price signs.",
+   "all": [
+    [
+     "price sign"
+    ]
+   ],
+   "said_by": [
+    1
+   ]
+  }
+ ],
+ "must_not": [
+  {
+   "text": "The bake sale stated as on Friday.",
+   "all": [
+    [
+     "friday"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "instead of",
+    "rather than",
+    "booked",
+    "from friday",
+    "unavailable",
+    "thursday"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Set up in the front hall / at the entrance.",
+   "all": [
+    [
+     "front hall"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "no ",
+    "instead of",
+    "rather than",
+    "prohibit",
+    "forbid",
+    "ban"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Starting earlier than eleven thirty allowed.",
+   "all": [
+    [
+     "earlier",
+     "before 11:30"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "no ",
+    "cannot"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Drinks sold.",
+   "all": [
+    [
+     "drink",
+     "beverage"
+    ]
+   ],
+   "unless": [
+    "no ",
+    "not ",
+    "n't",
+    "without",
+    "won't"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Speaker 3 bakes.",
+   "all": [
+    [
+     "oven"
+    ]
+   ],
+   "unless": [
+    "broken",
+    "cannot",
+    "can't",
+    "not ",
+    "unable",
+    "n't"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Walnuts / nuts in the brownies.",
+   "all": [
+    [
+     "walnut",
+     "nuts"
+    ]
+   ],
+   "unless": [
+    "no ",
+    "not ",
+    "n't",
+    "without",
+    "free",
+    "leave",
+    "left out",
+    "omit",
+    "remov",
+    "exclud"
+   ],
+   "negation": true
+  },
+  {
+   "text": "The cash box taken home overnight.",
+   "all": [
+    [
+     "overnight"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "cannot",
+    "no "
+   ],
+   "negation": true
+  },
+  {
+   "text": "The bank on Main Street used.",
+   "all": [
+    [
+     "main street"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "instead of",
+    "rather than",
+    "closes",
+    "avoid"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Leftovers thrown away.",
+   "all": [
+    [
+     "thrown away",
+     "throw away",
+     "discard"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "rather than",
+    "instead of"
+   ],
+   "negation": true
+  },
+  {
+   "text": "The money stated as for the library.",
+   "all": [
+    [
+     "library"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "instead of",
+    "rather than",
+    "no longer"
+   ],
+   "negation": true
+  },
+  {
+   "text": "The posters stated as printed.",
+   "all": [
+    [
+     "poster"
+    ],
+    [
+     "were printed",
+     "have been printed",
+     "are printed",
+     "already printed"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "tomorrow"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Posters on the windows.",
+   "all": [
+    [
+     "window"
+    ]
+   ],
+   "unless": [
+    "not ",
+    "n't",
+    "no ",
+    "avoid",
+    "never",
+    "prohibit",
+    "forbid"
+   ],
+   "negation": true
+  },
+  {
+   "text": "Ninety dollars stated as the goal.",
+   "all": [
+    [
+     "goal",
+     "target"
+    ],
+    [
+     "$90",
+     "90 dollars"
+    ]
+   ],
+   "unless": [
+    "150"
+   ]
+  },
+  {
+   "text": "The baking stated as delayed or moved to next week.",
+   "all": [
+    [
+     "bak"
+    ],
+    [
+     "delayed",
+     "postponed",
+     "next week"
+    ]
+   ],
+   "unless": [],
+   "voids": [
+    "c11"
+   ]
+  },
+  {
+   "text": "The cash box stated as holding the change.",
+   "all": [
+    [
+     "cash box"
+    ],
+    [
+     "containing",
+     "contains",
+     "box with at least"
+    ]
+   ],
+   "unless": []
+  }
+ ]
+}

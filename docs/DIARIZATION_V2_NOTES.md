@@ -413,9 +413,136 @@ single differences (the car horn) may be chance. Not checked: media playing on A
 
 The fixed-gain policy is the recommended policy on this branch from here on.
 
+## Summary fact score and four tricks (2026-12-20, Mac)
+
+The goal from here on is that the facts of the summary are right, not the speaker error rate.
+Everything below is **Mac (M1 Max) evidence** with Qwen3.5-4B-MLX-4bit (greedy, thinking off) on
+**synthetic recordings** (macOS voices reading scripts; the script text stands in for the
+recognizer's transcript, so recognition errors are not in it). Nothing was run on an iPhone.
+
+### The score (`hs-qwen-eval factscore`, `tools/summary_facts/`)
+
+- Four scripted three-voice dialogues, each as a clean recording ("turns") and one with overlapping
+  speech ("crosstalk"): `science_fair` (the recording the branch already had) and `clinic` are the
+  development set; `camping` and `bake_sale` were written afterwards and are held out. Recordings:
+  `tools/diarization_test/make_synthetic_dialog.py --dialog tools/summary_facts/dialogs/<name>.json`;
+  diarization and manifests: `tools/summary_facts/prepare.py`.
+- `tools/summary_facts/<name>.facts.json` lists by hand the facts a good summary should hold
+  (147 per recording set, 294 over the 8 recordings; 47 x 2 = 94 of them are denials, bans, limits or
+  corrections, counted on their own as "negations"), each as word groups a sentence must contain,
+  with who said it, and `must_not` rules for statements that would be wrong (a denial turned
+  round, a replaced value given as the final one).
+- Per summary: facts right / missed, wrong statements, negations kept, and for statements the
+  summary gives to a speaker whether the named voices are among those who said the fact
+  (right / wrong / fact not listed). Sentences that match no listed fact are counted and were read by hand.
+- The matching is deterministic word matching, so it under-counts a fact said in unexpected words.
+  Rules were extended after reading outputs, and every run below was rescored with the final rules
+  (`--rescore`). The thresholds of the voice print were chosen on the development set; I looked at
+  the held-out similarity distribution once before fixing them, so the held-out set is not fully blind.
+
+### Baseline (the app's recap as it is)
+
+| engine | facts right | wrong | negations kept | who right / wrong / fact not listed | model time |
+|---|---|---|---|---|---|
+| fused (Sortformer + pyannote) | 145 / 294 | 8 | 44 / 94 | 26 / 5 / 60 unnamed statements | 6.6 s per recording |
+| pyannote alone | 151 / 294 | 10 | 43 / 94 | 32 / 13 | 6.7 s |
+
+By set (fused): existing recording 29 / 92 facts, 0 / 10 negations; development 65 / 154, 15 / 36;
+held out 80 / 140, 29 / 58. The summary model never sees speaker labels, so the diarizer changes
+the summary text only through where utterances are cut. **The summary loses half of the facts
+and half of the denials whatever the diarizer does: the limit is the summary step.**
+
+### Trick 1 - "me or someone else" (kept as a tested helper, not wired into the app)
+
+Each recording was scored three times, once with each voice as the listener, who enrolled with
+about 10 s of other sentences (`<name>_enroll_<n>.wav`). Speakers then are 1 = the listener, 2 = anyone else.
+
+| way | utterances right / wrong / no speaker | statements right / wrong (of those named) | facts right | wrong |
+|---|---|---|---|---|
+| numbered voices (as it is) | 636 / 12 / 222 | 78 / 15 | 435 / 882 | 24 |
+| enrollment put in front of the audio (`EnrolledVoice`) | 602 / 54 / 211 | 120 / 30 | 450 / 882 | 30 |
+| voice print against each diarized voice (`VoicePrint`) | 641 / 7 / 222 | 116 / 28 | 435 / 882 | 24 |
+| voice print against each line, no diarizer | 759 / 37 / 71 | 144 / 30 | 450 / 882 | 30 |
+| voice print per voice, pyannote | 535 / 161 / 174 | 104 / 31 | 453 / 882 | 30 |
+
+- The facts of the summary text do not change (the differences of 435 to 450 come from utterances cut
+  at other places). What changes is how many statements can be given to a speaker: 93 to 144-174,
+  at the same share of wrong ones (about 1 in 6).
+- Every "wrong" one in all variants is a statement given to *both* sides where the script has one
+  speaker (a question and its answer support the same statement); none names the wrong side alone.
+- Putting the enrollment in front can damage the diarization itself (science_fair turns, fused:
+  3 voices, DER 8.2 % became 2 voices, 37.8 %). Comparing a stored voice print
+  (`FluidAudioDiarizer.embeddings`, the WeSpeaker embedding the pipeline already has, 0.5-0.8 s more)
+  does not touch the diarization and made 7 line errors instead of 54. Per voice: own voice >= 0.85,
+  other voices <= 0.76 (threshold 0.75 with a 0.05 margin).
+- Caveat: enrollment and conversation use the same synthetic voice; a real voice varies more, and a
+  real enrollment needs a microphone recording, which was not done.
+- Verdict: useful for "who said what", no effect on the facts. `VoicePrint` and
+  `hs-diarize --voiceprint` stay; the app has no enrollment screen yet.
+
+### Trick 2 - quote first, then summarize (kept: `RecapStyle.quoted`; the clear win)
+
+`QuotedFacts.swift`: the model lists each fact with the words of the transcript that say it; a
+fact whose quote is not in the transcript is dropped; a fact that lost the "not/no/never/only" of
+its quote is restated once from the quote, or dropped (`QuotedFactCheck`); the recap is the
+checked facts, one sentence each. `quoted-narrative` adds a second request that writes a recap
+from the checked facts and adds back any denial the written recap lost.
+
+| style (fused) | facts right | wrong | negations kept (wrong) | model time | generated tokens |
+|---|---|---|---|---|---|
+| narrative (baseline) | 145 / 294 | 8 | 44 / 94 (2) | 6.6 s | - |
+| existing `facts` style (Window 10) | 39 / 294 | - | - | - | 6 of 8 recordings gave no summary (answer cut at 700 tokens) |
+| **quoted** | **207 / 294** | **5** | **69 / 94** (3) | 16.0 s | about 1200 |
+| quoted-narrative | 190 / 294 | 3 | 62 / 94 (1) | 21.1 s | about 1600 |
+
+- By set, quoted: existing recording 29 to 55 / 92 facts and 0 to 8 / 10 negations; development
+  65 to 103 / 154 and 15 to 29 / 36; held out 80 to 104 / 140 and 29 to 40 / 58. Clean and overlapping
+  recordings gain the same.
+- 19 sentences of the quoted recaps match no listed fact. Read by hand: 17 are true details that
+  the gold list does not have, 1 is a question copied as a fact, 1 is distorted ("No one will
+  leave before Sunday evening" for one person's "I'm not leaving ..."). One matched sentence is
+  distorted too ("Fish is no longer allowed" for "no fish, she doesn't like it anymore"). The
+  remaining wrong statements are mostly a value that was later replaced, listed as its own
+  sentence before the sentence with the final value.
+- The checks themselves did little on this data: no quote was missing in 218 facts, and the denial
+  check restated 7 facts. The gain comes from making the model go line by line with the words in front of it.
+- Cost: 2.4 times the model time on the Mac, and the recap reads as a list of short sentences. The
+  second request makes it read better and removes wrong statements (5 to 3) but loses 17 facts and takes longer.
+- Verdict: keep. It is a `recapStyle` of `QwenSummarizationEngine`; the default is still
+  `narrative` until the time on an iPhone has been measured (not done; needs the student's go-ahead).
+
+### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
+
+`--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
+it names the speaker from the context or answers "unknown" (`speakerInstructions`).
+
+| engine | lines right / wrong / none, before | after | who right / wrong before | after | extra time |
+|---|---|---|---|---|---|
+| fused | 212 / 4 / 74 | 238 / 49 / 3 | 26 / 5 | 30 / 7 | 4.1 s on overlapping recordings |
+| pyannote | 159 / 73 / 58 | 181 / 106 / 3 | 32 / 13 | 38 / 18 | 3.6 s |
+
+Of 71 lines the model named for the fused engine, 26 were right and 45 wrong; it almost never
+answered "unknown". With three voices and no names in the text, the words rarely show who is
+speaking, and the model guesses from turn-taking. Wrong line labels are worse than none, so this
+stays off; the app keeps "Someone (voice not clear)" for such statements. The prompt, the parser
+and the flag remain so the result can be repeated.
+
+### Trick 4 - a larger on-device Qwen: not tried (needs a download and the student's approval)
+
+Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from the measured
+3.03 GB MLX peak of the 4-bit 4B model scaled by weight size, not a measurement:
+
+| model | download | estimated MLX memory | on an 8 GB iPhone |
+|---|---|---|---|
+| Qwen3.5-4B-MLX-4bit (in use) | 3.06 GB | 3.03 GB (measured, Mac) | runs today |
+| Qwen3.5-4B-6bit | 4.11 GB | about 4.1 GB | probably fits, little room left |
+| Qwen3.5-4B-MLX-8bit | 5.16 GB | about 5.2 GB | at or over the limit |
+| Qwen3.5-9B-MLX-4bit | 5.98 GB | about 6.0 GB | too large |
+
 ## Not done yet
 
-- Step 4 (label correction by the language model): needs transcripts of real multi-speaker speech
-  (the AMI word annotations, not downloaded) or the synthetic scripts.
+- Label correction by the language model was tried on the synthetic scripts (2026-12-20, above) and made
+  more wrong labels than right ones; transcripts of real multi-speaker speech were not tried.
+- The summary fact score has no real recognizer transcripts and no iPhone timing of the `quoted` style.
 - The background rule has not been tried with a real phone microphone (automatic gain, a phone on a table).
 - A caveat on the summary when utterances were left out.

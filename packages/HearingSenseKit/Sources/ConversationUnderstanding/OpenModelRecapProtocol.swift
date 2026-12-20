@@ -166,6 +166,12 @@ public enum OpenModelRecapProtocol {
     /// fact is its own sentence and a check that removes one statement removes one fact only.
     public enum RecapStyle: String, Sendable, CaseIterable {
         case narrative, facts
+        /// Diarization v2 experiment (`QuotedFacts.swift`): each fact comes with the words of the
+        /// transcript that say it; a fact whose quote was not said or whose "not" got lost is
+        /// restated once or left out, and the recap is the checked facts, one sentence each.
+        case quoted
+        /// The same, and a second request writes the recap from the checked facts alone.
+        case quotedNarrative = "quoted-narrative"
     }
 
     public static let factsInstructions = """

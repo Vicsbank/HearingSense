@@ -118,6 +118,20 @@ public actor FluidAudioDiarizer: SpeakerDiarizing {
         manager = nil
     }
 
+    /// One voice embedding (WeSpeaker, 256 numbers, not normalized) per time span of `samples`,
+    /// without segmentation or clustering: for comparing stretches of speech with a known voice
+    /// (`VoicePrint`). Spans in seconds; one that is empty or outside the audio gets an empty vector.
+    public func embeddings(_ samples: [Float], spans: [(start: TimeInterval, end: TimeInterval)]) async throws -> [[Float]] {
+        try await prepare()
+        guard let manager else { return [] }
+        let length = Double(samples.count) / SpeakerDiarizationAudio.sampleRate
+        let usable = spans.enumerated().filter { $0.element.start >= 0 && $0.element.end - $0.element.start >= 0.05 && $0.element.start < length }
+        let vectors = try await manager.embed(samples, spans: usable.map { $0.element.start ..< min($0.element.end, length) })
+        var result = [[Float]](repeating: [], count: spans.count)
+        for (entry, vector) in zip(usable, vectors) { result[entry.offset] = vector }
+        return result
+    }
+
     /// `OfflineDiarizerManager` is not declared Sendable. After `initialize` it only reads its
     /// models and configuration (FluidAudio documents the same for its own use), and this actor
     /// runs one request at a time through it.
@@ -126,6 +140,11 @@ public actor FluidAudioDiarizer: SpeakerDiarizing {
 
         func process(_ samples: [Float]) async throws -> DiarizationResult {
             try await manager.process(audio: samples)
+        }
+
+        func embed(_ samples: [Float], spans: [Range<TimeInterval>]) async throws -> [[Float]] {
+            guard !spans.isEmpty else { return [] }
+            return try await manager.embedSpans(audioSource: ArrayAudioSampleSource(samples: samples), spans: spans)
         }
     }
 

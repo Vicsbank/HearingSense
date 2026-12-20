@@ -1,0 +1,215 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: narrative
+
+[science_fair_turns] Science Fair Planning  checks: removed_unsaid_meridiem,restated_speaker,removed_unsaid_meridiem,restated_speaker
+  The team planned a science fair event with setup starting at 8:15 on Saturday, but the location changed from stand 17 to stand 23 near the cafeteria. The demo presentation was rescheduled to Friday at 3:15 in the physics lab, and the microphone test was shortened to 2.5 minutes by removing the second sound sample. Logistics included printing 40 consent forms at home, ordering 3 pairs of headphones for $18 each, and meeting at 3:15 in room 204 before switching to the physics lab. The group agreed to eat in shifts after 12:00, with the first shift running from 12:00 to 12:30, and all must wear blue team shirts on Saturday.
+   • The event location changed from stand 17 to stand 23 near the cafeteria.
+   • The presentation demo was moved to Friday at 3:15 in the physics lab.
+   • The microphone test duration was reduced to 2.5 minutes by removing the second sound sample.
+   • 40 consent forms need to be printed at home because the library printer is broken.
+   • 3 pairs of headphones were ordered for $18 each, leaving $6 in the budget for tape and markers.
+   • The first lunch shift is assigned from 12:00 to 12:30, with Karen's group covering the rest.
+   • Blue team shirts must be worn on Saturday, including one with a paint stain.
+   who [1, 2]: The group agreed to eat in shifts after 12:00, with the first shift running from 12:00 to 12:30, and all must wear blue team shirts on Saturday.
+   who [1, 2]: The microphone test duration was reduced to 2.5 minutes by removing the second sound sample.
+   who [1, 2]: 40 consent forms need to be printed at home because the library printer is broken.
+   who [1, 2]: 3 pairs of headphones were ordered for $18 each, leaving $6 in the budget for tape and markers.
+   who [1, 2]: The first lunch shift is assigned from 12:00 to 12:30, with Karen's group covering the rest.
+   who [1, 2]: Blue team shirts must be worn on Saturday, including one with a paint stain.
+   ok  named [1, 2] said [1, 2, 3] [f16,f33,f34,f45]
+   ok  named [1, 2] said [1, 2, 3] [f07,f08,f09]
+   BAD named [1, 2] said [1, 3] [f26,f29]
+   ok  named [1, 2] said [1, 2, 3] [f16,f33,f34,f36,f38]
+   ok  named [1, 2] said [1, 2] [f45,f46]
+   WRONG: The Friday meeting placed in room 204. | Cutting the second sample stated as decided. | The demo stated as rescheduled or moved (it is timed on Friday).
+   missed: f01 f03 f04 f05 f06 f10 f11 f12 f15 f17 f18 f19 f21 f23 f24 f25 f27 f28 f30 f31 f32 f35 f37 f39 f40 f41 f42 f43 f44
+
+[science_fair_crosstalk] Science Fair Planning  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,restated_speaker,removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,restated_speaker
+  The team planned a science fair event scheduled for Saturday with setup starting at 8:15 and judges visiting between 11:00 and noon. The team location changed from stand 17 to stand 23 near the cafeteria, and the demo timing was set for Friday at 3:15 in the physics lab instead of the original plan. While 40 consent forms were ordered due to a broken library printer, 3 additional pairs of headphones costing $18 each were ordered, leaving only $6 in the budget after purchasing them. The final plan includes a 30-minute shift rotation for serving food, with one taking the first shift from 12:00 to 12:30, and all wearing blue team shirts despite one having a paint stain.
+   • The science fair is on Saturday with setup starting at 8:15 and judges visiting between 11:00 and noon.
+   • The team location changed from stand 17 to stand 23 near the cafeteria.
+   • The demo timing was moved to Friday at 3:15 in the physics lab.
+   • 40 consent forms are being printed at home because the library printer is broken.
+   • 3 additional pairs of headphones were ordered for $18 each, leaving only $6 in the budget.
+   • The first food shift will run from 12:00 to 12:30.
+   who [1, 2]: 3 additional pairs of headphones were ordered for $18 each, leaving only $6 in the budget.
+   who [1]: The first food shift will run from 12:00 to 12:30.
+   BAD named [1, 2] said [1] [f26]
+   ok  named [1] said [1, 2, 3] [f16,f33,f34]
+   WRONG: The consent forms stated as ordered. | The shifts described as serving food (they are shifts at the stand). | The demo stated as rescheduled or moved (it is timed on Friday).
+   missed: f01 f03 f04 f05 f06 f10 f11 f12 f15 f17 f19 f21 f23 f24 f25 f27 f28 f29 f30 f32 f35 f36 f37 f38 f39 f40 f41 f42 f44
+
+[clinic_turns] Eye Clinic Appointment Changes  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,unverifiable_speaker,removed_speaker_part,removed_unsaid_meridiem,removed_unsaid_meridiem,unverifiable_speaker,negation_flip
+  The eye clinic appointment was moved from Wednesday to Tuesday at 3:40 because the clinic location changed from the hospital to Maple Street. Important instructions include avoiding eating after noon, drinking water only, and avoiding the blue pills that morning, while eye drops are permitted. The patient must bring the original insurance card to the appointment, as copies are no longer accepted. The appointment costs $25, which will be paid by card with the bill split later, and the patient cannot read for a few hours after the procedure. The new prescription is not ready yet and will be available on Friday at the pharmacy next to the bakery, not Oak Street. A follow-up visit is scheduled for six weeks, with the date to be mailed by the doctor, and swimming is prohibited for two weeks.
+   • The eye clinic appointment was moved from Wednesday to Tuesday at 3:40.
+   • The clinic location changed from the hospital to Maple Street.
+   • The patient must bring the original insurance card, as copies are no longer accepted.
+   • The appointment costs $25 and must be paid by card.
+   • A follow-up visit is scheduled for six weeks with the date to be mailed.
+   who [1, 2]: The eye clinic appointment was moved from Wednesday to Tuesday at 3:40 because the clinic location changed from the hospital to Maple Street.
+   who [1, 3]: The new prescription is not ready yet and will be available on Friday at the pharmacy next to the bakery, not Oak Street.
+   who [1, 3]: A follow-up visit is scheduled for six weeks, with the date to be mailed by the doctor, and swimming is prohibited for two weeks.
+   who [1, 2]: The eye clinic appointment was moved from Wednesday to Tuesday at 3:40.
+   who [1, 2]: The clinic location changed from the hospital to Maple Street.
+   who [1, 3]: The appointment costs $25 and must be paid by card.
+   who [1, 3]: A follow-up visit is scheduled for six weeks with the date to be mailed.
+   ok  named [1, 2] said [1, 2] [a01,a02,a04,a05]
+   ok  named [1, 3] said [1, 3] [a17,a24,a25,a26,a27]
+   ok  named [1, 3] said [1, 3] [a28,a30,a31]
+   ok  named [1, 2] said [1, 2] [a01,a02,a04]
+   BAD named [1, 2] said [1] [a05]
+   BAD named [1, 3] said [1] [a21,a22]
+   ok  named [1, 3] said [1, 3] [a28,a30]
+   missed: a03 a06 a07 a08 a15 a16 a18 a19 a20 a29
+
+[clinic_crosstalk] Eye Clinic Appointment Changes  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,negation_flip
+  The eye clinic appointment was moved from Wednesday to Tuesday at 3:40 because the location changed from the hospital to Maple Street. The patient must not eat after noon or take blue pills, but eye drops are allowed, and the visit costs $25 payable by card only. Insurance is required in person, so a copy will be retrieved from her desk tonight, and the pharmacy pickup for her new prescription is scheduled for Friday at the location next to the bakery. The follow-up visit is set for six weeks, and swimming is prohibited for two weeks by Dr. Reyes.
+   • The appointment is on Tuesday at 3:40 at the clinic on Maple Street.
+   • The patient cannot eat after noon or take blue pills, but eye drops are permitted.
+   • The cost is $25, payable by card only, with the bill split later.
+   • The insurance card must be brought in person, not a copy.
+   • The follow-up visit is scheduled for six weeks, and swimming is banned for two weeks.
+   who [1, 2]: The eye clinic appointment was moved from Wednesday to Tuesday at 3:40 because the location changed from the hospital to Maple Street.
+   who [1, 3]: The follow-up visit is set for six weeks, and swimming is prohibited for two weeks by Dr. Reyes.
+   who [1, 2]: The appointment is on Tuesday at 3:40 at the clinic on Maple Street.
+   who [1, 3]: The cost is $25, payable by card only, with the bill split later.
+   who [1, 2]: The insurance card must be brought in person, not a copy.
+   who [1, 3]: The follow-up visit is scheduled for six weeks, and swimming is banned for two weeks.
+   ok  named [1, 2] said [1, 2] [a01,a02,a04,a05]
+   ok  named [1, 3] said [1, 3] [a28,a31]
+   ok  named [1, 2] said [1, 2] [a01,a04,a05]
+   BAD named [1, 3] said [1, 2] [a21,a22,a23]
+   BAD named [1, 2] said [1] [a13]
+   ok  named [1, 3] said [1, 3] [a28,a31]
+   WRONG: A copy of the card brought or fetched.
+   missed: a03 a06 a07 a08 a10 a14 a16 a17 a18 a19 a20 a24 a27 a29 a30
+
+[camping_turns] Camping Trip Plan  checks: removed_speaker_part,restated_speaker,negation_flip
+  The camping trip location changed from Pine Lake to Cedar Creek because the first site was full. The departure time was moved from Friday evening to Saturday morning at 7:00, with a requirement to arrive before 10:00 due to spot availability. The drive is approximately two hours but requires detouring through Milton because the highway bridge is closed. The group will share a four-person tent because the original tent zipper is broken, and campfires are banned due to dry conditions, so a gas stove will be used instead of marshmallows. Food costs were adjusted from $30 to $20 per person, excluding peanuts because Lena, who is attending only Saturday night, has a peanut allergy. The dog Biscuit is allowed but must remain on a leash, and the group will bring cash for the $8 parking permit since cards are not accepted.
+   • The campsite location changed from Pine Lake to Cedar Creek.
+   • The departure time was moved to Saturday at 7:00 instead of Friday evening.
+   • The group must arrive before 10:00 as spots are held until then.
+   • The drive takes about two hours via Milton due to a closed highway bridge.
+   • Campfires are banned, so a gas stove will be used instead of marshmallows.
+   • Food costs are set at $20 per person, excluding peanuts for Lena's allergy.
+   • The exact site is number 14 near the north gate, and parking is at the school lot.
+   who [1]: The camping trip location changed from Pine Lake to Cedar Creek because the first site was full.
+   who [1, 2]: The drive is approximately two hours but requires detouring through Milton because the highway bridge is closed.
+   who [1, 2]: The group will share a four-person tent because the original tent zipper is broken, and campfires are banned due to dry conditions, so a gas stove will be used instead of marshmallows.
+   who [1, 2]: Food costs were adjusted from $30 to $20 per person, excluding peanuts because Lena, who is attending only Saturday night, has a peanut allergy.
+   who [1, 2]: The dog Biscuit is allowed but must remain on a leash, and the group will bring cash for the $8 parking permit since cards are not accepted.
+   who [1]: The campsite location changed from Pine Lake to Cedar Creek.
+   who [1, 2]: The departure time was moved to Saturday at 7:00 instead of Friday evening.
+   who [1]: The group must arrive before 10:00 as spots are held until then.
+   who [1]: The drive takes about two hours via Milton due to a closed highway bridge.
+   who [1, 2]: Campfires are banned, so a gas stove will be used instead of marshmallows.
+   who [1]: The exact site is number 14 near the north gate, and parking is at the school lot.
+   ok  named [1] said [1, 2] [b01,b02]
+   BAD named [1, 2] said [1, 3] [b06,b07,b08]
+   ok  named [1, 2] said [1, 2, 3] [b10,b11,b12,b13]
+   ok  named [1, 2] said [1, 2, 3] [b16,b17,b20,b21]
+   ok  named [1, 2] said [1, 2] [b15,b31,b32]
+   ok  named [1] said [1, 2] [b01]
+   BAD named [1, 2] said [1, 3] [b03,b04]
+   ok  named [1] said [1] [b05]
+   ok  named [1] said [1, 3] [b06,b07,b08]
+   BAD named [1, 2] said [2, 3] [b12,b13]
+   ok  named [1] said [1, 3] [b26,b27,b33]
+   missed: b09 b14 b18 b19 b22 b23 b24 b25 b28 b29 b30 b34
+
+[camping_crosstalk] Camping Trip Plan  checks: superseded_value,restated_speaker,superseded_value,restated_speaker
+  The camping trip location changed from Pine Lake to Cedar Creek because the first site was full. The group will leave Saturday morning at 7:00, arriving before 10:00, with a two-hour drive via Milton due to a closed highway bridge. Food costs are set at $20 per person (excluding meat), and the dog Biscuit is permitted off-leash. Lena attends only Saturday night and requires a ride back, with her brother picking her up at 9:00 AM on Sunday. The final meeting point is the school lot, not a home, and the parking permit is $8 per car in cash. The departure time may be adjusted if rain is forecast for Sunday afternoon, with a decision pending a Saturday night forecast check.
+   • The campsite location changed from Pine Lake to Cedar Creek.
+   • The group departs Saturday at 7:00 to arrive before 10:00.
+   • The drive takes two hours via Milton because the highway bridge is closed.
+   • Campfires are banned and glass bottles are prohibited at the site.
+   • Food costs are $20 per person, excluding meat which is being brought.
+   • Lena stays only Saturday night and is picked up by her brother at 9:00 AM on Sunday.
+   • The meeting point is the school lot, and the parking permit is $8 per car in cash.
+   • The departure time will be confirmed later if rain is forecast for Sunday afternoon.
+   who [1]: The camping trip location changed from Pine Lake to Cedar Creek because the first site was full.
+   who [1, 2]: Lena attends only Saturday night and requires a ride back, with her brother picking her up at 9:00 AM on Sunday.
+   who [1, 2]: The departure time may be adjusted if rain is forecast for Sunday afternoon, with a decision pending a Saturday night forecast check.
+   who [1]: The campsite location changed from Pine Lake to Cedar Creek.
+   who [1, 2]: Campfires are banned and glass bottles are prohibited at the site.
+   who [1, 2]: Food costs are $20 per person, excluding meat which is being brought.
+   who [1, 2]: The departure time will be confirmed later if rain is forecast for Sunday afternoon.
+   ok  named [1] said [1, 2] [b01,b02]
+   BAD named [1, 2] said [1] [b21,b24]
+   BAD named [1, 2] said [2] [b29]
+   ok  named [1] said [1, 2] [b01]
+   BAD named [1, 2] said [1, 3] [b12,b14]
+   BAD named [1, 2] said [2, 3] [b16,b17]
+   BAD named [1, 2] said [2] [b29]
+   WRONG: Dogs allowed off the leash.
+   missed: b04 b09 b10 b11 b13 b15 b18 b19 b20 b22 b23 b25 b26 b27 b28 b30 b34
+
+[bake_sale_turns] Bake Sale Planning  checks: 
+  The bake sale is scheduled for Thursday the twelfth at 11:30 in the cafeteria, not Friday or the front hall. Pricing will be two dollars for cookies and three dollars for cake slices, with no drinks sold this year. Brownie production is 40 units, but baking is delayed to next week due to a broken oven, while lemon cakes will be made without nuts. A cash box from Mrs. Patel will be secured Thursday morning, requiring at least thirty dollars in small bills, and sales are split between the first half-hour and the second half-hour. The event aims to raise one hundred and fifty dollars for new microscopes in the science room, with leftovers donated to the teachers' lounge and posters displayed only on notice boards.
+   • The bake sale is on Thursday the twelfth at 11:30 in the cafeteria.
+   • Cookies cost two dollars and cake slices cost three dollars, with no drinks sold.
+   • Baking is delayed next week because the oven is broken, but 40 brownies will be made.
+   • A cash box from Mrs. Patel will be used, with at least thirty dollars in small bills needed.
+   • The goal is to raise one hundred and fifty dollars for new microscopes in the science room.
+   • Leftovers will be donated to the teachers' lounge and posters will be placed only on notice boards.
+   who [1, 2]: The bake sale is scheduled for Thursday the twelfth at 11:30 in the cafeteria, not Friday or the front hall.
+   who [1, 2]: Pricing will be two dollars for cookies and three dollars for cake slices, with no drinks sold this year.
+   who [1, 2]: A cash box from Mrs. Patel will be secured Thursday morning, requiring at least thirty dollars in small bills, and sales are split between the first half-hour and the second half-hour.
+   who [1, 2]: The bake sale is on Thursday the twelfth at 11:30 in the cafeteria.
+   who [1, 2]: Cookies cost two dollars and cake slices cost three dollars, with no drinks sold.
+   who [1, 2]: Baking is delayed next week because the oven is broken, but 40 brownies will be made.
+   who [1]: A cash box from Mrs. Patel will be used, with at least thirty dollars in small bills needed.
+   who [1, 2]: The goal is to raise one hundred and fifty dollars for new microscopes in the science room.
+   ok  named [1, 2] said [1, 2, 3] [c01,c02,c03,c04,c05,c11]
+   ok  named [1, 2] said [1, 2, 3] [c07,c08,c09]
+   ok  named [1, 2] said [1, 2, 3] [c01,c15,c17,c18,c22]
+   ok  named [1, 2] said [1, 2, 3] [c01,c03,c05]
+   ok  named [1, 2] said [1, 2, 3] [c07,c08,c09]
+   BAD named [1, 2] said [2] [c10]
+   ok  named [1] said [1, 3] [c15,c18]
+   BAD named [1, 2] said [3] [c30]
+   WRONG: The baking stated as delayed or moved to next week.
+   missed: c06 c12 c16 c19 c20 c21 c23 c24 c25 c27 c28 c29 c31 c32 c33 c34 c36
+
+[bake_sale_crosstalk] Bake Sale Planning  checks: negation_flip
+  The bake sale is scheduled for Thursday the twelfth at 11:30 in the cafeteria, not Friday or the front hall. Pricing will be two dollars for cookies and three dollars for cake slices, with no drinks sold this year. Brownies will be made without walnuts, lemon cakes will be prepared, and Mrs. Patel will provide a cash box containing at least thirty dollars in ones. The event is split between two people, with one taking over from 12:00 to 1:00, while the other handles cleanup at 1:00. Leftovers will be donated to the teachers' lounge, and posters will be printed tomorrow and displayed only on notice boards, not on windows. The goal is to raise one hundred and fifty dollars for new microscopes in the science room, not for the library.
+   • The bake sale is on Thursday the twelfth at 11:30 in the cafeteria.
+   • Cookies cost two dollars and cake slices cost three dollars, with no drinks sold.
+   • Brownies will be made without walnuts, and lemon cakes will be prepared.
+   • Mrs. Patel will provide a cash box with at least thirty dollars in ones.
+   • One person takes over from 12:00 to 1:00, while the other helps clean up at 1:00.
+   who [1, 2]: The bake sale is scheduled for Thursday the twelfth at 11:30 in the cafeteria, not Friday or the front hall.
+   who [1, 2]: Pricing will be two dollars for cookies and three dollars for cake slices, with no drinks sold this year.
+   who [1, 2]: Brownies will be made without walnuts, lemon cakes will be prepared, and Mrs. Patel will provide a cash box containing at least thirty dollars in ones.
+   who [1, 2]: Leftovers will be donated to the teachers' lounge, and posters will be printed tomorrow and displayed only on notice boards, not on windows.
+   who [1]: The goal is to raise one hundred and fifty dollars for new microscopes in the science room, not for the library.
+   who [1, 2]: The bake sale is on Thursday the twelfth at 11:30 in the cafeteria.
+   who [1, 2]: Cookies cost two dollars and cake slices cost three dollars, with no drinks sold.
+   who [1, 2]: Brownies will be made without walnuts, and lemon cakes will be prepared.
+   who [1, 2]: Mrs. Patel will provide a cash box with at least thirty dollars in ones.
+   who [1]: One person takes over from 12:00 to 1:00, while the other helps clean up at 1:00.
+   ok  named [1, 2] said [1, 2, 3] [c01,c02,c03,c04,c05,c11]
+   ok  named [1, 2] said [1, 2, 3] [c07,c08,c09]
+   ok  named [1, 2] said [1, 2, 3] [c10,c13,c14,c15,c18]
+   ok  named [1, 2] said [1, 2, 3] [c26,c32,c34,c35]
+   BAD named [1] said [3] [c30,c31]
+   ok  named [1, 2] said [1, 2, 3] [c01,c03,c05]
+   ok  named [1, 2] said [1, 2, 3] [c07,c08,c09]
+   ok  named [1, 2] said [1, 2] [c10,c13,c14]
+   BAD named [1, 2] said [1, 3] [c15,c18]
+   ok  named [1] said [1, 3] [c23,c25]
+   WRONG: The cash box stated as holding the change.
+   missed: c06 c12 c16 c17 c19 c20 c21 c22 c24 c27 c28 c29 c33 c36
+=== resolve_pyannote ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+science_fair_turns    17/46             3         0/5   (1)               4/1/5          8.6
+science_fair_crosstalk    17/46             3         0/5   (0)               1/1/8          7.5
+clinic_turns    21/31             0         9/13  (0)               5/2/4          7.9
+clinic_crosstalk    16/31             1         5/13  (1)               4/2/3          4.5
+camping_turns    22/34             0        10/16  (0)               8/3/2          7.6
+camping_crosstalk    17/34             1         7/16  (1)               2/5/7          7.3
+bake_sale_turns    19/36             1         5/13  (0)               6/2/3          5.1
+bake_sale_crosstalk    22/36             1         7/13  (0)               8/2/1          5.3
+total   151/294           10        43/94  (3)              38/18/33
+utterances given to the summary: speaker right 181, wrong 106, none 3; resolved by the model 55; wall time per recording 8.5 s
+statements 90; stating no listed fact (read by hand) 0; named but about no listed fact 1; no summary 0 of 8
+wrote resolve_pyannote.json

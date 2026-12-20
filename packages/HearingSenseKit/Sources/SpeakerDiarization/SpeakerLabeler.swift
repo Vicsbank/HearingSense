@@ -102,9 +102,27 @@ public enum SpeakerLabeler {
             // The listener is part of the conversation, however quietly the microphone hears them.
             if let listener { background.remove(listener) }
         }
-        // An utterance of a background voice keeps that voice (it is left out later). Everything
-        // else is aligned against the conversation's voices alone: a distant voice that talks on
-        // and on would otherwise make the conversation's words look like two people at once.
+        let (assignments, pieces) = align(utterances: spans, words: wordSpans, turns: turns, background: background, policy: policy)
+        let elapsed = began.duration(to: .now)
+        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+        return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds,
+                             backgroundSpeakers: background, pieces: pieces, listener: listener)
+    }
+}
+
+extension SpeakerLabeler {
+    /// The speaker of each utterance and the cuts inside it, from finished turns (seconds on one
+    /// clock for utterances, words and turns). Also used by the Mac evaluation tools, which read
+    /// the turns of a diarization run from a file.
+    ///
+    /// An utterance of a background voice keeps that voice (it is left out later). Everything
+    /// else is aligned against the conversation's voices alone: a distant voice that talks on
+    /// and on would otherwise make the conversation's words look like two people at once.
+    public static func align(utterances spans: [(start: TimeInterval, end: TimeInterval)],
+                             words wordSpans: [[(start: TimeInterval, end: TimeInterval)]], turns: [SpeakerTurn],
+                             background: Set<Int>, policy: SpeakerAlignmentPolicy = .standard)
+        -> (assignments: [SpeakerAssignment], pieces: [[SpeakerAligner.Piece]])
+    {
         let all = SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: turns, policy: policy)
         let front = background.isEmpty ? turns : turns.filter { !background.contains($0.speaker) }
         let assignments = background.isEmpty ? all : zip(all, SpeakerAligner.assign(utterances: spans, words: wordSpans, turns: front,
@@ -113,10 +131,7 @@ public enum SpeakerLabeler {
         let pieces = spans.indices.map { index in
             index < wordSpans.count ? SpeakerAligner.pieces(words: wordSpans[index], turns: front, policy: policy) : []
         }
-        let elapsed = began.duration(to: .now)
-        let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-        return SpeakerLabels(assignments: assignments, turns: turns, audioSeconds: clip.duration, processingSeconds: seconds,
-                             backgroundSpeakers: background, pieces: pieces, listener: listener)
+        return (assignments, pieces)
     }
 }
 

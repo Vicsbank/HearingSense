@@ -1,0 +1,106 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: facts
+
+[science_fair_turns] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 44 utterances (about 555 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: f01 f02 f03 f04 f05 f06 f07 f08 f09 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 f29 f30 f31 f32 f33 f34 f35 f36 f37 f38 f39 f40 f41 f42 f43 f44 f45 f46
+
+[science_fair_crosstalk] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 55 utterances (about 576 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: f01 f02 f03 f04 f05 f06 f07 f08 f09 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28 f29 f30 f31 f32 f33 f34 f35 f36 f37 f38 f39 f40 f41 f42 f43 f44 f45 f46
+
+[clinic_turns] Eye Clinic Appointment Details  checks: negation_flip
+  The appointment date was changed from Wednesday to Tuesday. The appointment time is three forty. The clinic location changed from the hospital to Maple Street. The car will be in the shop until Thursday. The patient must not eat after noon. The patient must not take the blue pills that morning. The patient's insurance card is required for the visit. The clinic does not accept copies of the insurance card. The insurance card will be retrieved from the patient's desk tonight. The patient will be brought home at five thirty. The dinner time is six thirty. The patient does not like fish anymore. The fee is twenty five dollars. The clinic does not accept cash. The pharmacy location changed from Oak Street to the one next to the bakery. The follow-up visit is in six weeks. The patient must not swim for two weeks. The pickup time is three on Tuesday.
+   who [1]: The appointment date was changed from Wednesday to Tuesday.
+   who [1, 2]: The appointment time is three forty.
+   who [1, 2]: The clinic location changed from the hospital to Maple Street.
+   who [3]: The car will be in the shop until Thursday.
+   who [1]: The patient must not eat after noon.
+   who [3]: The patient must not take the blue pills that morning.
+   who [1, 2]: The clinic does not accept copies of the insurance card.
+   who [1, 2]: The insurance card will be retrieved from the patient's desk tonight.
+   who [3]: The dinner time is six thirty.
+   who [3]: The patient does not like fish anymore.
+   who [1, 2]: The fee is twenty five dollars.
+   who [3]: The pharmacy location changed from Oak Street to the one next to the bakery.
+   who [1, 2]: The follow-up visit is in six weeks.
+   who [3]: The patient must not swim for two weeks.
+   who [2]: The pickup time is three on Tuesday.
+   ok  named [1] said [1, 2] [a01,a02]
+   BAD named [1, 2] said [1] [a04]
+   BAD named [1, 2] said [1] [a05]
+   ok  named [3] said [3] [a06]
+   ok  named [1] said [1] [a09]
+   ok  named [3] said [3] [a11]
+   ok  named [1, 2] said [1, 2] [a13,a14]
+   BAD named [1, 2] said [1] [a13,a15]
+   ok  named [3] said [3] [a19]
+   ok  named [3] said [3] [a20]
+   BAD named [1, 2] said [1] [a21]
+   ok  named [3] said [3] [a26,a27]
+   BAD named [1, 2] said [1] [a28]
+   ok  named [3] said [3] [a31]
+   ok  named [2] said [1, 2] [a01]
+   missed: a03 a07 a08 a10 a12 a16 a17 a23 a24 a25 a29 a30
+
+[clinic_crosstalk] Eye Clinic Appointment Details  checks: negation_flip
+  The appointment date was changed from Wednesday to Tuesday. The appointment time is three forty. The clinic location changed from the hospital to Maple Street. The car will be in the shop until Thursday. The pickup time is three. No food is allowed after noon. The blue pills must not be taken that morning. The insurance card is required for the visit. Copies of the insurance card are not accepted. The real insurance card will be obtained from her desk tonight. The appointment is scheduled for the evening. The appointment takes about ninety minutes. The patient will be brought back around five thirty. Dinner is scheduled for six thirty. Fish is not allowed for dinner. The fee is twenty five dollars. Cash is not accepted. The pharmacy location changed from Oak Street to the one next to the bakery. The follow-up visit is in six weeks. Swimming is not allowed for two weeks. The pickup time is three on Tuesday.
+   who [1]: The appointment date was changed from Wednesday to Tuesday.
+   who [1, 2]: The appointment time is three forty.
+   who [1, 2]: The clinic location changed from the hospital to Maple Street.
+   who [3]: The car will be in the shop until Thursday.
+   who [1]: The insurance card is required for the visit.
+   who [1, 2]: Copies of the insurance card are not accepted.
+   who [1, 2]: The real insurance card will be obtained from her desk tonight.
+   who [1, 3]: The appointment takes about ninety minutes.
+   who [2]: The patient will be brought back around five thirty.
+   who [3]: Dinner is scheduled for six thirty.
+   who [3]: Fish is not allowed for dinner.
+   who [2]: Cash is not accepted.
+   who [3]: Swimming is not allowed for two weeks.
+   who [2]: The pickup time is three on Tuesday.
+   ok  named [1] said [1, 2] [a01,a02]
+   BAD named [1, 2] said [1] [a04]
+   BAD named [1, 2] said [1] [a05]
+   ok  named [3] said [3] [a06]
+   ok  named [1] said [1] [a13]
+   ok  named [1, 2] said [1, 2] [a13,a14]
+   BAD named [1, 2] said [1] [a13,a15]
+   BAD named [1, 3] said [1] [a16]
+   ok  named [2] said [2] [a18]
+   ok  named [3] said [3] [a19]
+   ok  named [3] said [3] [a20]
+   BAD named [2] said [1] [a22]
+   ok  named [3] said [3] [a31]
+   ok  named [2] said [1, 2] [a01]
+   no listed fact: the pickup time is three
+   no listed fact: the appointment is scheduled for the evening
+   missed: a03 a07 a08 a10 a12 a17 a23 a24 a25 a29 a30
+
+[camping_turns] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 30 utterances (about 342 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: b01 b02 b03 b04 b05 b06 b07 b08 b09 b10 b11 b12 b13 b14 b15 b16 b17 b18 b19 b20 b21 b22 b23 b24 b25 b26 b27 b28 b29 b30 b31 b32 b33 b34
+
+[camping_crosstalk] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 38 utterances (about 356 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: b01 b02 b03 b04 b05 b06 b07 b08 b09 b10 b11 b12 b13 b14 b15 b16 b17 b18 b19 b20 b21 b22 b23 b24 b25 b26 b27 b28 b29 b30 b31 b32 b33 b34
+
+[bake_sale_turns] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 28 utterances (about 350 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36
+
+[bake_sale_crosstalk] NO SUMMARY (unavailable) Conversation  checks: 
+  A summary could not be written on this device right now. 35 utterances (about 363 words) were heard; they are shown below while the temporary transcript lasts.
+   missed: c01 c02 c03 c04 c05 c06 c07 c08 c09 c10 c11 c12 c13 c14 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 c30 c31 c32 c33 c34 c35 c36
+=== existing facts style (Window 10), fused ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+science_fair_turns     0/46             0         0/5   (0)               0/0/0         16.7  NO SUMMARY
+science_fair_crosstalk     0/46             0         0/5   (0)               0/0/0         18.7  NO SUMMARY
+clinic_turns    19/31             0         8/13  (0)              10/5/3         14.0
+clinic_crosstalk    20/31             0         8/13  (0)               9/5/7         15.7
+camping_turns     0/34             0         0/16  (0)               0/0/0         19.3  NO SUMMARY
+camping_crosstalk     0/34             0         0/16  (0)               0/0/0         19.6  NO SUMMARY
+bake_sale_turns     0/36             0         0/13  (0)               0/0/0         20.1  NO SUMMARY
+bake_sale_crosstalk     0/36             0         0/13  (0)               0/0/0         21.3  NO SUMMARY
+total    39/294            0        16/94  (0)              19/10/10
+statements 39; stating no listed fact (read by hand) 2; named but about no listed fact 0; no summary 6 of 8
+wrote style_facts_fused.json

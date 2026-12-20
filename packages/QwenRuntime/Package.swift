@@ -40,7 +40,9 @@ let package = Package(
         .executableTarget(
             name: "QwenEval",
             dependencies: ["QwenRuntime", .product(name: "ConversationUnderstanding", package: "HearingSenseKit"),
-                           .product(name: "SemanticEvaluation", package: "HearingSenseKit")],
+                           .product(name: "SemanticEvaluation", package: "HearingSenseKit"),
+                           .product(name: "SpeakerDiarization", package: "HearingSenseKit"),
+                           .product(name: "SummaryPostprocessing", package: "HearingSenseKit")],
             path: "Sources/hs-qwen-eval"),
         .testTarget(name: "QwenRuntimeTests", dependencies: ["QwenRuntime"]),
     ]

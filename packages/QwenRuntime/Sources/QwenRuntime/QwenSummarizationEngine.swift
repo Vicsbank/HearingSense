@@ -41,6 +41,20 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     private let execution = SummaryExecutionGate()
     public private(set) var lastMetrics = Metrics()
     public private(set) var loadSeconds: TimeInterval?
+    /// Counts of the last "quote first" recap (`RecapStyle.quoted`); numbers only.
+    public struct QuotedCounts: Hashable, Sendable {
+        public var listed = 0
+        /// Left out: the quote is not in the transcript.
+        public var unquoted = 0
+        /// The fact had lost the quote's "not": restated with it / left out.
+        public var denialsRestored = 0
+        public var denialsDropped = 0
+        /// Facts added again after the written recap had lost their "not" (`quotedNarrative`).
+        public var denialsReadded = 0
+        public var requests = 0
+        public var generatedTokens = 0
+    }
+    public private(set) var lastQuotedCounts = QuotedCounts()
 
     /// - Parameter maxRecapTokens: generation limit for a full recap.
     /// - Parameter recapStyle: `.narrative` (the app's recap) or `.facts` (Window 10 experiment).
@@ -141,11 +155,81 @@ public actor QwenSummarizationEngine: SummarizationEngine {
             guard !draft.summary.isEmpty else { throw RecapError.modelFailure("qwen_no_settled_fact") }
             return draft
         }
+        if recapStyle == .quoted || recapStyle == .quotedNarrative { return try await quotedRecap(transcript: transcript, notes: notes) }
         let answer = try await generate(instructions: OpenModelRecapProtocol.recapInstructions,
                                         prompt: OpenModelRecapProtocol.recapMessage(transcript: transcript, notes: notes),
                                         maxTokens: maxRecapTokens)
         guard let parsed = OpenModelRecapProtocol.parseRecap(answer) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
         return parsed.draft
+    }
+
+    /// Diarization v2 experiment: facts with their quotes first, checked against the transcript,
+    /// then the recap (the checked facts themselves, or a second request that writes it from them).
+    private func quotedRecap(transcript: String, notes: [String]) async throws -> RecapDraft {
+        var counts = QuotedCounts()
+        let answer = try await generate(instructions: OpenModelRecapProtocol.quotedInstructions,
+                                        prompt: OpenModelRecapProtocol.recapMessage(transcript: transcript, notes: notes),
+                                        maxTokens: max(maxRecapTokens, 1800))
+        counts.requests = 1
+        counts.generatedTokens = lastMetrics.generatedTokens
+        guard let parsed = OpenModelRecapProtocol.parseQuotedFacts(answer) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
+        let lines = transcript.split(whereSeparator: \.isNewline).map(String.init)
+        counts.listed = parsed.facts.count
+        var kept: [String] = []
+        var seen = Set<String>()
+        var restatements = 0
+        for entry in parsed.facts {
+            guard QuotedFactCheck.line(of: entry.quote, in: lines) != nil else { counts.unquoted += 1; continue }
+            var fact = entry.fact
+            if QuotedFactCheck.losesDenial(quote: entry.quote, fact: fact) {
+                // One short request: the quote itself, restated as a recap sentence that keeps its "not".
+                var restored: String?
+                if restatements < 4 {
+                    restatements += 1
+                    counts.requests += 1
+                    if let again = try? await restate(entry.quote), !QuotedFactCheck.losesDenial(quote: entry.quote, fact: again) { restored = again }
+                    counts.generatedTokens += lastMetrics.generatedTokens
+                }
+                guard let restored else { counts.denialsDropped += 1; continue }
+                counts.denialsRestored += 1
+                fact = restored
+            }
+            let sentence = QuotedFactCheck.sentence(fact)
+            if !sentence.isEmpty, seen.insert(sentence.lowercased()).inserted { kept.append(sentence) }
+        }
+        guard !kept.isEmpty else { throw RecapError.modelFailure("qwen_no_quoted_fact") }
+        lastQuotedCounts = counts
+        guard recapStyle == .quotedNarrative else { return RecapDraft(title: parsed.title, summary: kept.joined(separator: " ")) }
+        let written = try await generate(instructions: OpenModelRecapProtocol.fromFactsInstructions,
+                                         prompt: OpenModelRecapProtocol.fromFactsMessage(facts: kept), maxTokens: maxRecapTokens)
+        counts.requests += 1
+        counts.generatedTokens += lastMetrics.generatedTokens
+        guard var draft = OpenModelRecapProtocol.parseRecap(written, fallbackTitle: parsed.title)?.draft, !draft.summary.isEmpty else {
+            lastQuotedCounts = counts
+            return RecapDraft(title: parsed.title, summary: kept.joined(separator: " "))
+        }
+        // The last check: a fact with a "not" that the written recap no longer carries is added as it is.
+        var statements: [String] = draft.keyPoints
+        draft.summary.enumerateSubstrings(in: draft.summary.startIndex..., options: .bySentences) { piece, _, _, _ in
+            if let piece { statements.append(piece) }
+        }
+        let missing = QuotedFactCheck.denialsMissing(from: statements, facts: kept)
+        counts.denialsReadded = missing.count
+        draft.keyPoints += missing
+        lastQuotedCounts = counts
+        return draft
+    }
+
+    /// Diarization v2 experiment: the speakers of utterances the audio left without one, as the
+    /// model reads them from the context (`OpenModelRecapProtocol.speakerInstructions`). Keys are
+    /// 0-based line indices; a line it calls unknown, or does not answer, is not in the result.
+    public func resolveSpeakers(lines: [(text: String, speaker: Int?)]) async throws -> [Int: Int] {
+        let open = lines.count { $0.speaker == nil }
+        guard open > 0, lines.contains(where: { $0.speaker != nil }) else { return [:] }
+        let answer = try await generate(instructions: OpenModelRecapProtocol.speakerInstructions,
+                                        prompt: OpenModelRecapProtocol.speakerMessage(lines: lines), maxTokens: 40 + open * 16)
+        guard let speakers = OpenModelRecapProtocol.parseSpeakers(answer, lines: lines) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
+        return speakers
     }
 
     public func update(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft {

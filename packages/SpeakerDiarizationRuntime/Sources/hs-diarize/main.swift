@@ -28,6 +28,9 @@ let referencePath = option("--reference")
 // speaker is recognized in it; `--me <reference speaker>` says who that is, for scoring.
 let enrollPath = option("--enroll")
 let meReference = option("--me").flatMap(Int.init)
+// `--voiceprint <audio>`: a recording of one speaker's voice, NOT put in front of the audio: its
+// voice embedding is compared with each diarized voice and each script line (`VoicePrint`).
+let voicePrintPath = option("--voiceprint")
 let scriptPath = option("--script")
 let backgroundPath = option("--background")
 let margin = option("--background-margin").flatMap(Double.init)
@@ -226,7 +229,36 @@ for level in levels {
                              referenceOf[level.speaker].map { " (reference speaker \($0))" } ?? "", seconds, level.soloSeconds,
                              level.decibels, level.relativeDecibels, background.contains(level.speaker) ? "  BACKGROUND" : ""))
 }
+if let voicePrintPath {
+    let file = try AVAudioFile(forReading: URL(fileURLWithPath: voicePrintPath))
+    guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)) else { fail("Cannot read the voice print recording.") }
+    try file.read(into: buffer)
+    guard let channels = buffer.floatChannelData else { fail("Unsupported sample format.") }
+    let mono = (0 ..< Int(buffer.frameLength)).map { Int16(max(-32768, min(32767, (channels[0][$0] * 32767).rounded()))) }
+    let own = try AudioResampler.resampled(mono, from: file.processingFormat.sampleRate, to: SpeakerDiarizationAudio.sampleRate)
+    let embedder = FluidAudioDiarizer(modelsDirectory: models, configuration: configuration)
+    let began = Date()
+    guard let print = try await embedder.embeddings(own, spans: [(0, Double(own.count) / SpeakerDiarizationAudio.sampleRate)]).first, !print.isEmpty
+    else { fail("No embedding of the voice print recording.") }
+    // Each diarized voice: the embeddings of the stretches where it talks alone, averaged by length.
+    var voiceSimilarity: [String: Double] = [:]
+    for (voice, spans) in VoicePrint.soloSpans(of: turns) {
+        let vectors = try await embedder.embeddings(samples, spans: spans)
+        voiceSimilarity[String(voice)] = VoicePrint.similarity(print, VoicePrint.mean(vectors, weights: spans.map { $0.end - $0.start }))
+    }
+    report["voiceprint_voices"] = voiceSimilarity
+    // Each script line on its own (what "is this sentence mine?" would be asked of).
+    if let scriptPath {
+        struct Line: Decodable { var start: Double; var end: Double }
+        let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: URL(fileURLWithPath: scriptPath)))
+        let vectors = try await embedder.embeddings(samples, spans: lines.map { ($0.start, $0.end) })
+        report["voiceprint_lines"] = vectors.map { VoicePrint.similarity(print, $0) }
+    }
+    report["voiceprint_seconds"] = Date().timeIntervalSince(began)
+}
 report["levels"] = levelLines
+// The listener's voice among the turns (`--enroll`); 0: not found or no enrollment.
+report["listener"] = enrolled.listener ?? 0
 report["voices"] = levels.map { level -> [String: Any] in
     ["voice": level.speaker, "reference": referenceOf[level.speaker] ?? 0, "solo_seconds": level.soloSeconds,
      "seconds": turns.filter { $0.speaker == level.speaker }.reduce(0) { $0 + $1.end - $1.start },

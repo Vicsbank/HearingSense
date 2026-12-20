@@ -5,6 +5,9 @@
 //   hs-qwen-eval fresh    [--data <en_fresh_w9.json>] [--modes legacy,window9] [--texts] [--json <file>] [--engine qwen|apple]
 //   hs-qwen-eval dev      [--split dev|heldout]            Window 7 scenes (RecapEvaluator) with the Qwen engine
 //   hs-qwen-eval latency  [--runs N]                        cold load and warm request timing
+//   hs-qwen-eval factscore --manifest <items.json> [--label <name>] [--texts] [--json <file>] [--rescore <saved json>]
+//                          [--who numbered|enrolled|voiceprint|lines] [--resolve-speakers] [--style quoted|quoted-narrative]
+//                          summary fact score on scripted test recordings (FactScore.swift)
 //
 // Synthetic text only. Results are Mac numbers: not an iPhone measurement. The fresh cases are
 // small and focused (regression and reading), not a statistical benchmark.
@@ -12,6 +15,7 @@ import ConversationUnderstanding
 import Foundation
 import QwenRuntime
 import SemanticEvaluation
+import SpeakerDiarization
 
 // MARK: - Cases
 
@@ -136,7 +140,7 @@ func seconds(_ value: Double) -> String { value.formatted(.number.precision(.fra
 
 let useApple = option("--engine") == "apple"
 let directory = QwenModelLocator.locate()
-guard command == "rescore" || useApple || directory != nil else { print("no complete Qwen checkpoint found"); exit(2) }
+guard command == "rescore" || arguments.contains("--rescore") || useApple || directory != nil else { print("no complete Qwen checkpoint found"); exit(2) }
 // Window 10: `--style facts` asks Qwen for a numbered-line fact list (OpenModelRecapProtocol.RecapStyle).
 let recapStyle = option("--style").flatMap(OpenModelRecapProtocol.RecapStyle.init(rawValue:)) ?? .narrative
 let qwen = QwenSummarizationEngine(modelDirectory: directory ?? URL(fileURLWithPath: "/nonexistent/qwen"), recapStyle: recapStyle)
@@ -348,6 +352,92 @@ case "dev":
         FileHandle.standardError.write(Data("  \(id)\n".utf8))
     }
     print(RecapEvaluator.report(results))
+
+case "factscore":
+    // Scripted test recordings: the script's lines with the speakers a diarization run found go
+    // through the app's recap engine; the final summary is scored against the fact list.
+    guard let manifestPath = option("--manifest"), let manifestData = FileManager.default.contents(atPath: manifestPath),
+          let items = try? JSONDecoder().decode([FactScoreItem].self, from: manifestData) else { print("cannot read --manifest"); exit(2) }
+    let base = URL(fileURLWithPath: manifestPath).deletingLastPathComponent()
+    func resolved(_ path: String) -> String { path.hasPrefix("/") ? path : base.appendingPathComponent(path).path }
+    var policy = ConversationRecapEngine.Policy()
+    policy.timeout = 180
+    policy.rewriteTimeout = 180
+    let recapEngine = ConversationRecapEngine(summarizer: CachingSummarizer(base: engine), policy: policy,
+                                              bufferPolicy: ConversationBufferPolicy(lookBack: 300, maximumUtterances: 120, maximumCharacters: 12000))
+    // `--rescore`: the saved summaries of an earlier run scored against the current fact lists (no model call).
+    let saved = option("--rescore").flatMap { FileManager.default.contents(atPath: $0) }
+        .flatMap { try? JSONDecoder().decode([FactScoreResult].self, from: $0) }
+    if arguments.contains("--rescore"), saved == nil { print("cannot read --rescore"); exit(2) }
+    let who = option("--who").flatMap(FactScorer.Who.init(rawValue:)) ?? .numbered
+    var results: [FactScoreResult] = []
+    for item in items {
+        guard let scriptData = FileManager.default.contents(atPath: resolved(item.script)),
+              let script = try? JSONDecoder().decode([ScriptEntry].self, from: scriptData),
+              let goldData = FileManager.default.contents(atPath: resolved(item.facts)),
+              let gold = try? JSONDecoder().decode(GoldFile.self, from: goldData) else { print("[\(item.name)] cannot read script or facts"); continue }
+        let run = item.diarization.flatMap { DiarizationRun(path: resolved($0)) }
+        if item.diarization != nil, run == nil { print("[\(item.name)] cannot read the diarization"); continue }
+        let labelled = FactScorer.labelled(script: script, run: run, who: who)
+        var excerpt = labelled.excerpt
+        let began = Date()
+        var resolved = 0, resolveSeconds = 0.0
+        if arguments.contains("--resolve-speakers"), saved == nil, excerpt.utterances.contains(where: { $0.speaker == nil }) {
+            // The model reads the speakers of unlabelled utterances from the context.
+            let filled = try? await qwen.resolveSpeakers(lines: excerpt.utterances.map { (text: $0.text, speaker: $0.speaker) })
+            resolveSeconds = Date().timeIntervalSince(began)
+            resolved = filled?.count ?? 0
+            excerpt = FactScorer.filling(excerpt, with: filled ?? [:])
+        }
+        let recap: ConversationRecap
+        if let saved {
+            guard let earlier = saved.first(where: { $0.name == item.name }) else { continue }
+            recap = FactScorer.recap(from: earlier)
+        } else {
+            recap = await recapEngine.recap(excerpt)
+        }
+        var result = FactScorer.score(name: item.name, recap: recap, gold: gold, run: run, me: item.me, who: who)
+        result.speakersFound = run.map { SpeakerTurns.speakers(in: $0.turns).count } ?? 0
+        result.utterances = excerpt.utterances.count
+        result.utterancesWithSpeaker = excerpt.utterances.count { $0.speaker != nil }
+        if let earlier = saved?.first(where: { $0.name == item.name }) {
+            (result.linesRight, result.linesWrong, result.linesNone) = (earlier.linesRight, earlier.linesWrong, earlier.linesNone)
+            (result.resolved, result.resolveSeconds, result.wallSeconds) = (earlier.resolved, earlier.resolveSeconds, earlier.wallSeconds)
+            (result.requests, result.generatedTokens, result.note) = (earlier.requests, earlier.generatedTokens, earlier.note)
+        } else {
+            (result.linesRight, result.linesWrong, result.linesNone) = FactScorer.lineTally(excerpt, script: script, run: run, who: who, me: item.me)
+            result.resolved = resolved
+            result.resolveSeconds = resolveSeconds
+            result.wallSeconds = Date().timeIntervalSince(began)
+            if recapStyle == .quoted || recapStyle == .quotedNarrative {
+                let counts = await qwen.lastQuotedCounts
+                result.requests = counts.requests
+                result.generatedTokens = counts.generatedTokens
+                result.note = "listed \(counts.listed), quote not found \(counts.unquoted), denial restored \(counts.denialsRestored), "
+                    + "dropped \(counts.denialsDropped), added again \(counts.denialsReadded), requests \(counts.requests), tokens \(counts.generatedTokens)"
+            }
+        }
+        results.append(result)
+        FileHandle.standardError.write(Data("  \(item.name)\n".utf8))
+        if arguments.contains("--texts") {
+            print("\n[\(item.name)] \(recap.isSummary ? "" : "NO SUMMARY (\(recap.source.rawValue)) ")\(recap.title)  checks: \(recap.corrections.joined(separator: ","))")
+            print("  " + recap.summary)
+            for point in recap.keyPoints { print("   • " + point) }
+            for entry in recap.speakerStatements { print("   who \(entry.speakers): \(entry.statement)") }
+            for line in result.whoDetail { print("   " + line) }
+            if !result.wrong.isEmpty { print("   WRONG: " + result.wrong.joined(separator: " | ")) }
+            for sentence in result.unmatched { print("   no listed fact: " + sentence) }
+            print("   missed: " + result.factsMissed.joined(separator: " "))
+            if !result.note.isEmpty { print("   " + result.note) }
+        }
+    }
+    print(FactScorer.report(results, label: option("--label") ?? "summary fact score"))
+    if let out = option("--json") {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try? encoder.encode(results).write(to: URL(fileURLWithPath: out))
+        print("wrote \(out)")
+    }
 
 case "latency":
     guard !useApple else { print("latency command measures Qwen only"); exit(2) }

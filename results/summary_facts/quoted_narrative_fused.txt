@@ -1,0 +1,240 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: narrative
+
+[science_fair_turns] Event and Meeting Recap  checks: invented_value,invented_value
+  The event begins at 9:00 with setup required by 8:15, while the meeting was rescheduled to 3:15 in the physics lab because room 204 was unavailable on Fridays. The demo is set for Friday after school, ending by 4:30, and requires 40 copies instead of the initial 30, with a decision made to keep both samples despite cutting the second sample reducing time to 2.5 minutes. The initial stand assignment of number 17 was changed to number 23, and the demo was originally planned for 4 minutes per visitor. Budget constraints remain tight with only sixty dollars left, resulting in a six-dollar balance after purchasing headphones that cost eighteen dollars each and arrived on Thursday. The receipt must be given to Miss Chen on Monday, and page numbers for two books were needed, with the second book due back at the library the next day. Updates included switching lines to blue and orange, writing down page numbers at lunch, and sending the file that night, while everyone must wear the blue team shirt on Saturday.
+   • The event starts at 9:00 with setup required by 8:15.
+   • The requirement is 40 copies, not 30.
+   • The initial stand assignment was number 17, moved to number 23.
+   • The demo was rescheduled to 3:15 in the physics lab.
+   • Only sixty dollars remain in the budget, leaving six dollars after buying headphones.
+   • The receipt is to be given to Miss Chen on Monday.
+   • Everyone was to wear the blue team shirt on Saturday.
+   who [1]: The requirement is 40 copies, not 30.
+   who [2]: The demo was rescheduled to 3:15 in the physics lab.
+   who [2, 3]: Only sixty dollars remain in the budget, leaving six dollars after buying headphones.
+   who [1]: The receipt is to be given to Miss Chen on Monday.
+   who [1]: Everyone was to wear the blue team shirt on Saturday.
+   ok  named [1] said [1, 2] [f09,f10]
+   ok  named [2] said [1, 2, 3] [f20,f22]
+   BAD named [2, 3] said [2] [f27]
+   ok  named [1] said [1] [f30]
+   ok  named [1] said [1, 2] [f45]
+   WRONG: The demo stated as rescheduled or moved (it is timed on Friday).
+   missed: f01 f03 f04 f05 f06 f07 f08 f11 f12 f14 f17 f18 f19 f23 f24 f28 f29 f31 f32 f33 f34 f35 f36 f37 f39 f41 f44 f46
+   listed 28, quote not found 0, denial restored 1, dropped 0, added again 0, requests 3, tokens 1753
+
+[science_fair_crosstalk] Event Logistics and Planning  checks: restated_speaker,restated_speaker,restated_speaker,superseded_value,restated_speaker,removed_speaker_part,invented_value,unverifiable_speaker,copied_from_transcript
+  The event begins at 9:00 with setup required by 8:15, while the father drives the group and a person carries the table. Consent forms need 40 copies due to a broken library printer, which will be brought along with extension cords and power strips. The stand location shifted from number 17 near the gym to number 23 near the cafeteria, and the microphone test takes 4 minutes per visitor unless cut to 2.5 minutes. The meeting is rescheduled for Friday at 3:15 in the physics lab because room 204 is occupied, with someone bringing a laptop and charger. Budget constraints limit headphone purchases to $6 remaining after buying three pairs at $18 each, and receipts will be given to Miss Chen on Monday. The demo occurs Friday at 3:15 in the physics lab, followed by the Saturday event at 8:15 where everyone wears the blue team shirt. Page numbers for two books are still needed, with one at home and the other due from the library tomorrow, prompting a lunch visit to the library. The chart on page 5 was updated with thicker lines and blue/orange colors, and the file was requested tonight for spelling checks.
+   • The event starts at 9:00 with setup required by 8:15 and the father driving the group.
+   • 40 consent form copies are needed because the library printer is broken.
+   • The stand was moved from number 17 near the gym to number 23 near the cafeteria doors.
+   • The meeting is scheduled for Friday at 3:15 in the physics lab instead of room 204.
+   • The remaining budget is only $6 after purchasing three pairs of headphones at $18 each.
+   • The requirement is 40 copies, not 30, as more classes are expected.
+   who [1]: The requirement is 40 copies, not 30, as more classes are expected.
+   ok  named [1] said [1, 2] [f09,f10]
+   missed: f01 f03 f06 f08 f11 f17 f18 f19 f24 f25 f27 f28 f29 f31 f32 f34 f35 f36 f37 f38 f46
+   listed 35, quote not found 0, denial restored 1, dropped 0, added again 3, requests 3, tokens 2268
+
+[clinic_turns] Appointment and Restrictions Recap  checks: 
+  The appointment is scheduled for Tuesday at 3:40 at Maple Street, lasting 90 minutes with a return time of 5:30. The car remains unavailable until Thursday, and the pickup time is set for 3:00. Dietary restrictions include no food after noon, no fish, and swimming is prohibited for 2 weeks. Regarding medication, the blue pills must not be taken that morning, and only these pills are restricted. Insurance requirements have changed, with copies no longer accepted and the real card to be retrieved tonight. Payment is $25, accepting only card transactions, and the pharmacy pickup date is Friday or later. The pharmacy is located next to the bakery, not on Oak Street. The patient cannot drive home alone, and last time they wouldn't see her without this visit. The follow-up visit is planned for 6 weeks from now.
+   • The appointment date is Tuesday at 3:40 at Maple Street.
+   • The car is unavailable until Thursday, and the pickup time is 3:00.
+   • No food is allowed after noon, fish is banned, and swimming is prohibited for 2 weeks.
+   • Blue pills must not be taken that morning, and only these pills are restricted.
+   • The real insurance card must be retrieved tonight as copies are no longer accepted.
+   • The fee is $25 with only card payments accepted, and the patient cannot drive home alone.
+   • The appointment date is Tuesday, not Wednesday.
+   • The clinic location is Maple Street, not the hospital.
+   who [3]: Regarding medication, the blue pills must not be taken that morning, and only these pills are restricted.
+   who [3]: The pharmacy is located next to the bakery, not on Oak Street.
+   who [1, 2]: The patient cannot drive home alone, and last time they wouldn't see her without this visit.
+   who [1, 2]: The follow-up visit is planned for 6 weeks from now.
+   who [1, 2]: The appointment date is Tuesday at 3:40 at Maple Street.
+   who [2, 3]: The car is unavailable until Thursday, and the pickup time is 3:00.
+   who [3]: Blue pills must not be taken that morning, and only these pills are restricted.
+   who [1, 2]: The real insurance card must be retrieved tonight as copies are no longer accepted.
+   who [1, 2]: The fee is $25 with only card payments accepted, and the patient cannot drive home alone.
+   who [1]: The appointment date is Tuesday, not Wednesday.
+   who [1]: The clinic location is Maple Street, not the hospital.
+   ok  named [3] said [3] [a11]
+   ok  named [3] said [3] [a26,a27]
+   BAD named [1, 2] said [3] [a07]
+   BAD named [1, 2] said [1] [a28]
+   ok  named [1, 2] said [1, 2] [a01,a04,a05]
+   BAD named [2, 3] said [2] [a08]
+   ok  named [3] said [3] [a11]
+   ok  named [1, 2] said [1, 2] [a13,a14,a15]
+   BAD named [1, 2] said [1, 3] [a07,a21,a22]
+   ok  named [1] said [1, 2] [a01,a02,a29]
+   ok  named [1] said [1] [a05]
+   missed: a03 a06 a10 a12 a17 a19 a23 a24 a30
+   listed 22, quote not found 0, denial restored 1, dropped 0, added again 2, requests 3, tokens 1180
+
+[clinic_crosstalk] Appointment and Prescription Changes  checks: kept_short_copy
+  The appointment date was moved from Wednesday to Tuesday, with the time confirmed at three forty and the pickup set for three. The location shifted from the hospital to Maple Street, and the car remains unavailable until Thursday. Patient instructions included avoiding eating after noon, skipping the blue pills that morning, and avoiding swimming for two weeks. Water was permitted, but fish was no longer allowed, and the patient could not read for a few hours or drive home alone. The insurance card copy was rejected, requiring the real card from her desk that night, while the fee was twenty-five dollars with only card payments accepted. The ninety-minute appointment duration included a five thirty return time and a six thirty dinner, with the prescription not ready until Friday. The prescription pickup was rescheduled for Friday after school at the pharmacy next to the bakery, not Oak Street, with a follow-up visit in six weeks.
+   • The appointment date was changed from Wednesday to Tuesday.
+   • The appointment time was confirmed as three forty with a pickup at three.
+   • The location was changed from the hospital to Maple Street.
+   • The car was unavailable until Thursday.
+   • The patient was instructed not to eat after noon or take the blue pills that morning.
+   • Water was permitted, but fish was no longer allowed and swimming was prohibited for two weeks.
+   • The insurance card copy was not accepted, and the real card was needed from her desk that night.
+   • The fee was twenty-five dollars with only card payments accepted.
+   • The prescription was not ready until Friday and pickup was scheduled for Friday after school.
+   • The prescription pickup location was changed to the pharmacy next to the bakery, not Oak Street.
+   • The appointment duration was estimated at ninety minutes with a five thirty return time and six thirty dinner.
+   • The patient would not be able to read for a few hours or drive home alone.
+   • The follow-up visit was scheduled for six weeks.
+   • The eye drops were permitted, but the blue pills were not.
+   • Last time they wouldn't see her without it.
+   who [1]: The appointment date was changed from Wednesday to Tuesday.
+   who [1, 2]: The appointment time was confirmed as three forty with a pickup at three.
+   who [1, 2]: The location was changed from the hospital to Maple Street.
+   who [3]: The car was unavailable until Thursday.
+   who [1, 2]: The insurance card copy was not accepted, and the real card was needed from her desk that night.
+   who [1, 3]: The prescription was not ready until Friday and pickup was scheduled for Friday after school.
+   who [1, 2]: The patient would not be able to read for a few hours or drive home alone.
+   who [1]: Last time they wouldn't see her without it.
+   ok  named [1] said [1, 2] [a01,a02]
+   ok  named [1, 2] said [1, 2] [a04,a08]
+   BAD named [1, 2] said [1] [a05]
+   ok  named [1, 2] said [1, 2] [a13,a14,a15]
+   ok  named [1, 3] said [1, 3] [a17,a24,a25]
+   BAD named [1, 2] said [1] [a17]
+   WRONG: A copy of the card stated as accepted.
+   no listed fact: The car was unavailable until Thursday.
+   no listed fact: Last time they wouldn't see her without it.
+   missed: a03 a06 a07 a23 a29 a30
+   listed 26, quote not found 0, denial restored 1, dropped 0, added again 2, requests 3, tokens 1491
+
+[camping_turns] Cedar Creek Trip Details  checks: superseded_value,restated_speaker,negation_flip,negation_flip,restated_speaker,restated_speaker,negation_flip,restated_speaker
+  The group is traveling to Cedar Creek instead of Pine Lake, departing Saturday morning at 7:00 to arrive before 10:00. The two-hour drive will take them through Milton via a different route because the usual road is closed due to a bridge closure. Campfires are banned this weekend due to dry conditions, and no marshmallows will be served because a gas stove is being brought instead. Food costs twenty dollars per person, a change from the initial suggestion of thirty dollars, with sausages brought from home and no peanuts allowed due to Lena's allergy. The campsite is located at site number fourteen by the north gate, and the meeting place is the school lot at 7:00. The parking permit costs eight dollars per car, cards are not accepted, and the weather forecast predicts rain on Sunday afternoon.
+   • The group is going to Cedar Creek instead of Pine Lake.
+   • The departure is scheduled for Saturday morning at 7:00, not Friday.
+   • The group must arrive before 10:00 as spots are not held after that time.
+   • The drive is about two hours but the usual road is closed due to a bridge closure.
+   • The tent cannot be brought because the zipper is broken.
+   • The food will be sold at twenty dollars each, and no peanuts are allowed because of Lena's allergy.
+   • The campsite is site number fourteen located by the north gate.
+   • The group will meet at the school lot at 7:00, not a place.
+   • The parking permit costs eight dollars per car and cards are not accepted.
+   • The decision to leave early is not made yet, and the forecast will be checked again on Saturday night.
+   who [2, 3]: Campfires are banned this weekend due to dry conditions, and no marshmallows will be served because a gas stove is being brought instead.
+   who [1]: The group is going to Cedar Creek instead of Pine Lake.
+   who [2, 3]: The departure is scheduled for Saturday morning at 7:00, not Friday.
+   who [1, 2]: The drive is about two hours but the usual road is closed due to a bridge closure.
+   who [1, 3]: The campsite is site number fourteen located by the north gate.
+   who [2, 3]: The group will meet at the school lot at 7:00, not a place.
+   who [1]: The parking permit costs eight dollars per car and cards are not accepted.
+   who [2, 3]: The decision to leave early is not made yet, and the forecast will be checked again on Saturday night.
+   ok  named [2, 3] said [2, 3] [b12,b13]
+   ok  named [1] said [1, 2] [b01,b02]
+   BAD named [2, 3] said [1, 3] [b03,b04]
+   BAD named [1, 2] said [1] [b06,b07]
+   ok  named [1, 3] said [1, 3] [b26,b27]
+   BAD named [2, 3] said [1, 3] [b33]
+   ok  named [1] said [1, 2] [b31,b32]
+   no listed fact: The decision to leave early is not made yet, and the forecast will be checked again on Saturday night.
+   missed: b09 b11 b14 b15 b19 b21 b22 b23 b24 b25 b28 b30 b34
+   listed 24, quote not found 0, denial restored 0, dropped 0, added again 1, requests 2, tokens 1658
+
+[camping_crosstalk] Cedar Creek Trip Plan  checks: superseded_value,negation_flip,negation_flip,negation_flip,negation_flip
+  The group is meeting at the school lot at 7:00 on Saturday to depart for Cedar Creek instead of Pine Lake. They must arrive before 10:00, traveling via Milton where the drive takes about two hours because the highway bridge is closed. Food costs are set at $20 each excluding meat, and no food with peanuts is allowed because of Lena. The campsite is site number fourteen, and the weather forecast predicts rain on Sunday afternoon.
+   • The group is going to Cedar Creek instead of Pine Lake.
+   • The departure is scheduled for Saturday at 7:00, not Friday.
+   • The drive takes about two hours via Milton because the highway bridge is closed.
+   • Campfires are banned this weekend due to dry conditions.
+   • The parking permit costs $8 per car and does not accept cards.
+   who [1, 2]: The group is meeting at the school lot at 7:00 on Saturday to depart for Cedar Creek instead of Pine Lake.
+   who [1, 3]: They must arrive before 10:00, traveling via Milton where the drive takes about two hours because the highway bridge is closed.
+   who [2, 3]: The campsite is site number fourteen, and the weather forecast predicts rain on Sunday afternoon.
+   who [1]: The group is going to Cedar Creek instead of Pine Lake.
+   who [1, 3]: The drive takes about two hours via Milton because the highway bridge is closed.
+   who [3]: Campfires are banned this weekend due to dry conditions.
+   ok  named [1, 2] said [1, 2, 3] [b01,b02,b03,b33]
+   ok  named [1, 3] said [1, 3] [b05,b06,b07,b08]
+   ok  named [2, 3] said [1, 2, 3] [b26,b29]
+   ok  named [1] said [1, 2] [b01,b02]
+   ok  named [1, 3] said [1, 3] [b06,b07,b08]
+   ok  named [3] said [3] [b12]
+   missed: b09 b10 b11 b13 b14 b15 b18 b21 b22 b23 b24 b25 b27 b28 b30 b34
+   listed 23, quote not found 0, denial restored 0, dropped 0, added again 0, requests 2, tokens 1387
+
+[bake_sale_turns] Science Fair Logistics  checks: restated_speaker
+  The event is scheduled for Thursday the twelfth at eleven thirty in the cafeteria, with a goal of raising one hundred and fifty dollars for new microscopes in the science room. The menu includes forty brownies, two lemon cakes, and cake slices, though drinks are not sold and no nuts will be used in any food. Since the oven is broken, the brownies will not be baked this week, but the plan remains to bake forty brownies without walnuts. Financially, at least thirty dollars in one-dollar bills are needed, with a price of two dollars per item for brownies and three dollars for cake slices. Mrs. Patel has a cash box in the office that cannot be taken home overnight, so it must be picked up on Thursday morning before class. The bank visit is set for Wednesday at the station branch, not the one on Main Street, while a math test occurs at twelve. Cannot arrive before twelve fifteen due to choir but will help clean up at one, with leftovers given to the teachers' lounge instead of being thrown away. Posters will be printed tomorrow and should only be placed on notice boards, not on windows, while price signs must not be forgotten.
+   • The event is on Thursday the twelfth at eleven thirty in the cafeteria.
+   • The goal is one hundred and fifty dollars for new microscopes in the science room.
+   • The brownies will not be baked this week because the oven is broken.
+   • No nuts will be used in any food, and drinks are not sold this year.
+   • Mrs. Patel's cash box in the office cannot be taken home overnight.
+   • The bank visit will be on Wednesday at the station branch, not Main Street.
+   • The event is on Thursday the twelfth, not Friday.
+   • The event location is the cafeteria, not the front hall.
+   • The event starts at eleven thirty, not earlier.
+   • The goal is one hundred and fifty dollars, not ninety.
+   • The money is for new microscopes in the science room, not the library.
+   who [2, 3]: Financially, at least thirty dollars in one-dollar bills are needed, with a price of two dollars per item for brownies and three dollars for cake slices.
+   who [1, 2]: The bank visit is set for Wednesday at the station branch, not the one on Main Street, while a math test occurs at twelve.
+   who [1, 2]: Posters will be printed tomorrow and should only be placed on notice boards, not on windows, while price signs must not be forgotten.
+   who [3]: The event is on Thursday the twelfth at eleven thirty in the cafeteria.
+   who [2, 3]: The brownies will not be baked this week because the oven is broken.
+   who [1, 3]: Mrs. Patel's cash box in the office cannot be taken home overnight.
+   who [1]: The bank visit will be on Wednesday at the station branch, not Main Street.
+   who [3]: The event location is the cafeteria, not the front hall.
+   who [1]: The event starts at eleven thirty, not earlier.
+   who [1]: The goal is one hundred and fifty dollars, not ninety.
+   who [2, 3]: The money is for new microscopes in the science room, not the library.
+   ok  named [2, 3] said [2, 3] [c07,c08,c10,c18]
+   BAD named [1, 2] said [1] [c19,c20,c21]
+   ok  named [1, 2] said [1, 2] [c32,c34,c35,c36]
+   ok  named [3] said [1, 2, 3] [c01,c03,c05]
+   ok  named [2, 3] said [2, 3] [c10,c11]
+   BAD named [1, 3] said [1] [c15,c16]
+   ok  named [1] said [1] [c19,c20,c21]
+   ok  named [3] said [1, 3] [c03,c04]
+   ok  named [1] said [1, 3] [c05,c06]
+   ok  named [1] said [1] [c29]
+   BAD named [2, 3] said [3] [c30,c31]
+   missed: c12 c22 c23 c28 c33
+   listed 24, quote not found 0, denial restored 1, dropped 0, added again 5, requests 3, tokens 1570
+
+[bake_sale_crosstalk] Bake Sale Logistics  checks: restated_speaker,restated_speaker
+  The bake sale is scheduled for Thursday the twelfth at 11:30 in the cafeteria, with no tables near the entrance and no sales of drinks. While the plan includes baking forty brownies and two lemon cakes, the oven is broken, so baking is cancelled this week and napkins and paper plates will be used instead. Pricing is set at two dollars for cookies and three dollars for cake slices, with no nuts allowed in any baked goods except that walnuts in the brownies will be removed. The goal is to raise one hundred and fifty dollars, which is higher than last year's ninety dollars, and the funds are for new microscopes in the science room. A cash box from Mrs. Patel's office is needed, containing at least thirty dollars in one-dollar bills, and it cannot be taken home overnight but must be picked up Thursday morning before class. Financial arrangements involve a trip to the bank on Wednesday, using the station bank rather than the Main Street bank which closes at noon. A math test is at 12:00 and choir, meaning they cannot be there before 12:15 and will help clean up at 1:00. Posters will be printed tomorrow and placed only on notice boards, while price signs must not be forgotten and leftovers will be taken to the teachers' lounge rather than thrown away.
+   • The bake sale is on Thursday the twelfth at 11:30 in the cafeteria.
+   • Baking is cancelled because the oven is broken, so napkins and paper plates will be used.
+   • Cookies are two dollars and cake slices are three dollars, with no nuts allowed in any baked goods.
+   • The goal is to raise one hundred and fifty dollars for new microscopes in the science room.
+   • A cash box from Mrs. Patel's office must be picked up Thursday morning before class and cannot be taken home overnight.
+   • A math test is at 12:00 and one cannot be there before 12:15, but will help clean up at 1:00.
+   • The bake sale is on Thursday the twelfth, not Friday.
+   • The bake sale starts at 11:30, not earlier.
+   • Drinks are not being sold this year.
+   • Last year only ninety were made.
+   who [4]: Baking is cancelled because the oven is broken, so napkins and paper plates will be used.
+   who [4]: The goal is to raise one hundred and fifty dollars for new microscopes in the science room.
+   who [1]: The bake sale is on Thursday the twelfth, not Friday.
+   who [1]: The bake sale starts at 11:30, not earlier.
+   who [3]: Drinks are not being sold this year.
+   ok  named [3] said [3] [c11,c12]
+   ok  named [3] said [3] [c30]
+   ok  named [1] said [1, 2, 3] [c01,c02,c11]
+   ok  named [1] said [1, 3] [c05,c06,c11]
+   BAD named [2] said [1, 3] [c09]
+   WRONG: The cash box stated as holding the change.
+   missed: c22 c23 c28 c31 c33 c34
+   listed 36, quote not found 0, denial restored 2, dropped 0, added again 4, requests 4, tokens 1510
+=== quoted_narrative_fused ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+science_fair_turns    18/46             1         2/5   (0)               4/1/8         22.9
+science_fair_crosstalk    25/46             0         2/5   (0)               1/0/13         31.3
+clinic_turns    22/31             0        10/13  (0)               7/4/6         15.1
+clinic_crosstalk    25/31             1        10/13  (1)               4/2/14         18.5
+camping_turns    21/34             0         8/16  (0)               4/3/8         22.6
+camping_crosstalk    18/34             0         8/16  (0)               6/0/3         17.1
+bake_sale_turns    31/36             0        12/13  (0)               8/3/8         20.2
+bake_sale_crosstalk    30/36             1        10/13  (0)               4/1/13         20.9
+total   190/294            3        62/94  (1)              38/14/73
+utterances given to the summary: speaker right 212, wrong 4, none 74; resolved by the model 0; wall time per recording 21.1 s
+statements 128; stating no listed fact (read by hand) 3; named but about no listed fact 3; no summary 0 of 8
+wrote quoted_narrative_fused.json
