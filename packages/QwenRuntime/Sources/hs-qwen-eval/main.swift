@@ -143,7 +143,10 @@ let directory = QwenModelLocator.locate()
 guard command == "rescore" || arguments.contains("--rescore") || useApple || directory != nil else { print("no complete Qwen checkpoint found"); exit(2) }
 // Window 10: `--style facts` asks Qwen for a numbered-line fact list (OpenModelRecapProtocol.RecapStyle).
 let recapStyle = option("--style").flatMap(OpenModelRecapProtocol.RecapStyle.init(rawValue:)) ?? .narrative
-let qwen = QwenSummarizationEngine(modelDirectory: directory ?? URL(fileURLWithPath: "/nonexistent/qwen"), recapStyle: recapStyle)
+// Diarization v2, second round: `--quoted people,chunks=12,coverage,lines,settle` (QuotedOptions).
+let quotedOptions = OpenModelRecapProtocol.QuotedOptions(list: option("--quoted") ?? "")
+let qwen = QwenSummarizationEngine(modelDirectory: directory ?? URL(fileURLWithPath: "/nonexistent/qwen"), recapStyle: recapStyle,
+                                   quotedOptions: quotedOptions)
 let apple = AppleFoundationSummarizationEngine()
 let engine: any ConversationSummarizing = useApple ? apple : qwen
 if command != "rescore" { print("engine:", useApple ? "Apple on-device model" : qwen.identity.detail, "· recap style:", recapStyle.rawValue) }
@@ -414,7 +417,7 @@ case "factscore":
                 result.requests = counts.requests
                 result.generatedTokens = counts.generatedTokens
                 result.note = "listed \(counts.listed), quote not found \(counts.unquoted), denial restored \(counts.denialsRestored), "
-                    + "dropped \(counts.denialsDropped), added again \(counts.denialsReadded), requests \(counts.requests), tokens \(counts.generatedTokens)"
+                    + "dropped \(counts.denialsDropped), added again \(counts.denialsReadded), uncovered \(counts.uncovered), settled \(counts.settled), requests \(counts.requests), tokens \(counts.generatedTokens)"
             }
         }
         results.append(result)

@@ -52,4 +52,36 @@ import Testing
         #expect(parsed == [1: 2])
         #expect(OpenModelRecapProtocol.parseSpeakers("nothing", lines: lines) == nil)
     }
+
+    @Test func optionsAreReadFromAList() {
+        let options = OpenModelRecapProtocol.QuotedOptions(list: "people, chunks=12,lines,settle,coverage,other")
+        #expect(options == .init(people: true, chunkLines: 12, coverage: true, perLine: true, settle: true))
+        #expect(OpenModelRecapProtocol.QuotedOptions(list: "") == .init())
+        #expect(OpenModelRecapProtocol.quotedInstructions(.init(people: true)).contains("Someone will bring the tent."))
+        #expect(!OpenModelRecapProtocol.quotedInstructions.contains("Someone will bring the tent."))
+        #expect(OpenModelRecapProtocol.quotedInstructions(.init(perLine: true)).contains(#"{"line": 1, "fact""#))
+    }
+
+    @Test func aWindowIsShownWithItsContextNumbersAndMarks() {
+        let message = OpenModelRecapProtocol.quotedMessage(lines: ["Lockers need a coin.", "Towels are free."], context: ["Hello."],
+                                                           numbered: true, first: 7, marked: [1])
+        #expect(message.contains("Hello.\n\n"))
+        #expect(message.hasSuffix("Transcript:\n7. Lockers need a coin.\n>> 8. Towels are free."))
+        #expect(OpenModelRecapProtocol.quotedMessage(lines: ["Lockers need a coin."]) == "Transcript:\nLockers need a coin.")
+    }
+
+    @Test func citedLinesAndReplacedFactsAreRead() throws {
+        let parsed = try #require(OpenModelRecapProtocol.parseQuotedFacts(#"{"facts": [{"line": 2, "fact": "Towels are free."}, {"line": "3", "fact": "No diving."}]}"#))
+        #expect(parsed.facts.map(\.line) == [2, 3])
+        #expect(OpenModelRecapProtocol.parseOutdated(#"{"outdated": [2, "3", 9, 0]}"#, count: 4) == [1, 2])
+        #expect(OpenModelRecapProtocol.parseOutdated("none", count: 4) == nil)
+        #expect(OpenModelRecapProtocol.settleMessage(facts: ["A.", "B."]) == "Facts:\n1. A.\n2. B.")
+    }
+
+    @Test func linesWithoutAQuoteAreFound() {
+        let lines = ["Is the pool open on the holiday?", "No, it is closed that day.", "Okay, thanks.", "Lockers need a coin, and towels are free."]
+        #expect(QuotedFactCheck.lines(of: "open on the holiday? No, it is closed", in: lines) == [0, 1])
+        #expect(QuotedFactCheck.lines(of: "Lockers need a coin", in: lines) == [3])
+        #expect(QuotedFactCheck.uncovered(lines: lines, covered: [0, 1]) == [3])
+    }
 }

@@ -194,9 +194,9 @@ engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d
    ok  named [1] said [1] [c19,c20,c21]
    ok  named [3] said [1, 3] [c03,c04]
    ok  named [1] said [1, 3] [c05,c06]
-   ok  named [1] said [1] [c29]
+   ok  named [1] said [1] [c28,c29]
    BAD named [2, 3] said [3] [c30,c31]
-   missed: c12 c22 c23 c28 c33
+   missed: c12 c22 c23 c33
    listed 24, quote not found 0, denial restored 1, dropped 0, added again 5, requests 3, tokens 1570
 
 [bake_sale_crosstalk] Bake Sale Logistics  checks: restated_speaker,restated_speaker
@@ -217,12 +217,12 @@ engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d
    who [1]: The bake sale starts at 11:30, not earlier.
    who [3]: Drinks are not being sold this year.
    ok  named [3] said [3] [c11,c12]
-   ok  named [3] said [3] [c30]
+   ok  named [3] said [1, 3] [c28,c30]
    ok  named [1] said [1, 2, 3] [c01,c02,c11]
    ok  named [1] said [1, 3] [c05,c06,c11]
    BAD named [2] said [1, 3] [c09]
    WRONG: The cash box stated as holding the change.
-   missed: c22 c23 c28 c31 c33 c34
+   missed: c22 c23 c31 c33 c34
    listed 36, quote not found 0, denial restored 2, dropped 0, added again 4, requests 4, tokens 1510
 === quoted_narrative_fused ===
 recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
@@ -232,9 +232,9 @@ clinic_turns    22/31             0        10/13  (0)               7/4/6       
 clinic_crosstalk    25/31             1        10/13  (1)               4/2/14         18.5
 camping_turns    21/34             0         8/16  (0)               4/3/8         22.6
 camping_crosstalk    18/34             0         8/16  (0)               6/0/3         17.1
-bake_sale_turns    31/36             0        12/13  (0)               8/3/8         20.2
-bake_sale_crosstalk    30/36             1        10/13  (0)               4/1/13         20.9
-total   190/294            3        62/94  (1)              38/14/73
+bake_sale_turns    32/36             0        12/13  (0)               8/3/8         20.2
+bake_sale_crosstalk    31/36             1        10/13  (0)               4/1/13         20.9
+total   192/294            3        62/94  (1)              38/14/73
 utterances given to the summary: speaker right 212, wrong 4, none 74; resolved by the model 0; wall time per recording 21.1 s
 statements 128; stating no listed fact (read by hand) 3; named but about no listed fact 3; no summary 0 of 8
 wrote quoted_narrative_fused.json

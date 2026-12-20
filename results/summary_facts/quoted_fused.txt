@@ -239,7 +239,7 @@ engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d
    ok  named [3] said [2, 3] [c22]
    ok  named [1] said [1] [c24,c25]
    BAD named [2, 3] said [3] [c26,c27]
-   ok  named [1] said [1] [c29]
+   ok  named [1] said [1] [c28,c29]
    BAD named [2, 3] said [3] [c30,c31]
    ok  named [1] said [1] [c32]
    BAD named [1, 2] said [2] [c34,c35]
@@ -247,7 +247,7 @@ engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d
    ok  named [1] said [1] [c36]
    no listed fact: A cash box is needed.
    no listed fact: A math test is at twelve.
-   missed: c12 c23 c28 c33
+   missed: c12 c23 c33
    listed 24, quote not found 0, denial restored 1, dropped 0, added again 0, requests 2, tokens 1187
 
 [bake_sale_crosstalk] Bake Sale Planning  checks: unverifiable_speaker,unverifiable_speaker,unverifiable_speaker,restated_speaker,negation_flip
@@ -293,8 +293,7 @@ engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d
    WRONG: Walnuts / nuts in the brownies.
    no listed fact: A cash box is needed.
    no listed fact: A math test is at 12:00.
-   no listed fact: The goal is to raise one hundred and fifty dollars.
-   missed: c22 c23 c24 c28 c31 c32 c33 c34
+   missed: c22 c23 c24 c31 c32 c33 c34
    listed 36, quote not found 0, denial restored 2, dropped 0, added again 0, requests 3, tokens 1045
 === quoted_fused ===
 recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
@@ -304,9 +303,9 @@ clinic_turns    23/31             0        10/13  (0)               8/5/6       
 clinic_crosstalk    25/31             0        11/13  (0)               7/4/11         13.1
 camping_turns    24/34             0        10/16  (0)              11/3/6         16.4
 camping_crosstalk    20/34             1         9/16  (0)               6/1/11         14.3
-bake_sale_turns    32/36             0        12/13  (0)              14/4/5         15.2
-bake_sale_crosstalk    28/36             1         9/13  (1)              14/5/13         15.4
-total   207/294            5        69/94  (3)              81/30/74
+bake_sale_turns    33/36             0        12/13  (0)              14/4/5         15.2
+bake_sale_crosstalk    29/36             1         9/13  (1)              14/5/13         15.4
+total   209/294            5        69/94  (3)              81/30/74
 utterances given to the summary: speaker right 212, wrong 4, none 74; resolved by the model 0; wall time per recording 16.0 s
-statements 196; stating no listed fact (read by hand) 20; named but about no listed fact 11; no summary 0 of 8
+statements 196; stating no listed fact (read by hand) 19; named but about no listed fact 11; no summary 0 of 8
 wrote quoted_fused.json

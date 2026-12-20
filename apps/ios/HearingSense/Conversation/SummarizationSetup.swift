@@ -57,7 +57,10 @@ enum SummarizationSetup {
             // ("qwen_model_not_installed") instead of silently using Apple's model.
             let directory = QwenModelLocator.locate() ?? QwenModelLocator.candidates().first
                 ?? URL(fileURLWithPath: "/nonexistent/hearing-sense-qwen")
-            primary = QwenSummarizationEngine(modelDirectory: directory)
+            // "Quote first" recap, with what a speaker says they will do kept as a fact about
+            // "someone" (docs/DIARIZATION_V2_NOTES.md, 2026-12-20: Mac evidence only; about
+            // 2.7 times the model time of the narrative recap, not yet timed on an iPhone).
+            primary = QwenSummarizationEngine(modelDirectory: directory, recapStyle: .quoted, quotedOptions: .init(people: true))
         }
         return SummarizationCoordinator(primary: primary, fallback: AppleFoundationSummarizationEngine(), policy: routingPolicy)
     }

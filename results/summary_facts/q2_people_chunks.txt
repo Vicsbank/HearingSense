@@ -1,0 +1,408 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: narrative
+
+[science_fair_turns] Science Fair Setup Details  checks: kept_short_copy,restated_copy,invented_value
+  Someone should be at the science fair by 8:15. Someone needs to help carry the table. Someone will help with the table. Someone asked if the consent forms had been printed. The library printer is broken, so it will print them at home tonight. The number of copies needed is 40, not 30. Someone will bring an extension cord and two power strips. Someone suggested stand number 17 next to the gym entrance. Someone checked an email to verify the stand location. The stand location was changed to stand 23 by the cafeteria doors. Someone agreed that stand 23 has more light. The microphone test takes about 4 minutes per visitor. Someone suggested cutting the second sound sample to reduce the test time to 2.5 minutes. Someone preferred keeping both samples and shortening the explanation. Someone suggested timing the test on Friday after school. Friday works until 4:30 because they have practice after that. Someone decided to meet at 3:15 in room 204. Room 204 is taken on Fridays, but the physics lab is free. Someone decided to meet in the physics lab at 3:15 and said they will bring the laptop and charger. Someone reminded to bring headphones, noting that only one pair was available last time. Someone ordered 3 more pairs of headphones arriving on Thursday at $18 each. Who is paying for those? Only sixty dollars remain in the budget. Someone calculated that $54 for headphones leaves $6 for tape and markers. Someone will give the receipt to Miss Chen on Monday. The judges will arrive between 11:00 and 12:00. Nobody goes to lunch before 12:00. Someone will eat in shifts after 12:00. Someone will take the first shift from 12:00 to 12:30. Someone suggested that a cousin might come and try the hearing test. Someone agreed to the cousin's plan, provided she signs the form like everyone else. Someone changed the title and fixed the chart on page five. Someone asked if the lines on the chart were made thicker. Someone confirmed the lines were made thicker and switched to blue and orange. Someone requested the file be sent that night and said they will check the spelling. Someone requested a list of sources. Someone still needs the page numbers for two of the books. Someone has one item due back at the library tomorrow. Someone will go to the library at lunch to write down the page numbers. Someone has an appointment at the physics lab on Friday at 3:15 and at the school on Saturday at 8:15. Everyone must wear the blue team shirt on Saturday. Someone will wear their shirt despite having a paint stain on it. Nobody will notice the paint stain. Someone will meet someone else on Friday.
+   who [1, 2]: Someone should be at the science fair by 8:15.
+   who [3]: Someone needs to help carry the table.
+   who [3]: Someone will help with the table.
+   who [2]: Someone asked if the consent forms had been printed.
+   who [3]: The library printer is broken, so it will print them at home tonight.
+   who [2]: Someone will bring an extension cord and two power strips.
+   who [3]: Someone suggested stand number 17 next to the gym entrance.
+   who [1, 3]: Someone checked an email to verify the stand location.
+   who [2]: The stand location was changed to stand 23 by the cafeteria doors.
+   who [2, 3]: Someone agreed that stand 23 has more light.
+   who [1]: The microphone test takes about 4 minutes per visitor.
+   who [1, 2]: Someone suggested cutting the second sound sample to reduce the test time to 2.5 minutes.
+   who [3]: Someone preferred keeping both samples and shortening the explanation.
+   who [1]: Someone suggested timing the test on Friday after school.
+   who [2]: Friday works until 4:30 because they have practice after that.
+   who [3]: Someone decided to meet at 3:15 in room 204.
+   who [1]: Room 204 is taken on Fridays, but the physics lab is free.
+   who [2, 3]: Someone reminded to bring headphones, noting that only one pair was available last time.
+   who [1, 3]: Someone ordered 3 more pairs of headphones arriving on Thursday at $18 each.
+   who [1]: Who is paying for those?
+   who [2]: Only sixty dollars remain in the budget.
+   who [3]: Someone calculated that $54 for headphones leaves $6 for tape and markers.
+   who [1]: Someone will give the receipt to Miss Chen on Monday.
+   who [2]: The judges will arrive between 11:00 and 12:00.
+   who [3]: Nobody goes to lunch before 12:00.
+   who [3]: Someone will eat in shifts after 12:00.
+   who [1]: Someone will take the first shift from 12:00 to 12:30.
+   who [3]: Someone suggested that a cousin might come and try the hearing test.
+   who [1, 3]: Someone agreed to the cousin's plan, provided she signs the form like everyone else.
+   who [2]: Someone changed the title and fixed the chart on page five.
+   who [3]: Someone asked if the lines on the chart were made thicker.
+   who [2, 3]: Someone confirmed the lines were made thicker and switched to blue and orange.
+   who [1]: Someone requested the file be sent that night and said they will check the spelling.
+   who [3]: Someone requested a list of sources.
+   who [3]: Someone still needs the page numbers for two of the books.
+   who [1]: Someone has one item due back at the library tomorrow.
+   who [2]: Someone will go to the library at lunch to write down the page numbers.
+   who [1]: Everyone must wear the blue team shirt on Saturday.
+   who [1, 2]: Someone will wear their shirt despite having a paint stain on it.
+   who [2, 3]: Nobody will notice the paint stain.
+   who [2, 3]: Someone will meet someone else on Friday.
+   BAD named [1, 2] said [2, 3] [f02]
+   ok  named [3] said [1, 3] [f04]
+   ok  named [3] said [1, 3] [f04]
+   ok  named [3] said [3] [f07,f08]
+   ok  named [2] said [2] [f12]
+   ok  named [2] said [2, 3] [f13,f14]
+   ok  named [2, 3] said [2, 3] [f13]
+   ok  named [1] said [1] [f15]
+   BAD named [1, 2] said [2] [f16]
+   ok  named [3] said [3] [f17]
+   ok  named [1] said [1] [f18]
+   ok  named [2] said [2] [f19]
+   ok  named [3] said [2, 3] [f20]
+   ok  named [1] said [1, 2, 3] [f21,f22]
+   BAD named [2, 3] said [3] [f24]
+   BAD named [1, 3] said [1] [f25,f26]
+   ok  named [2] said [2] [f27]
+   ok  named [3] said [3] [f28,f29]
+   ok  named [1] said [1] [f30]
+   ok  named [2] said [2] [f31]
+   ok  named [3] said [3] [f32]
+   ok  named [3] said [1, 2, 3] [f33]
+   ok  named [1] said [1, 2, 3] [f16,f33,f34]
+   ok  named [3] said [3] [f37]
+   ok  named [1, 3] said [1, 3] [f37,f38]
+   ok  named [2] said [2] [f39]
+   ok  named [3] said [2, 3] [f39,f40]
+   ok  named [2, 3] said [2, 3] [f40]
+   ok  named [1] said [1] [f41]
+   ok  named [3] said [2, 3] [f42]
+   ok  named [1] said [1] [f43]
+   ok  named [2] said [2, 3] [f42,f44]
+   ok  named [1] said [1, 2] [f45]
+   ok  named [1, 2] said [1, 2] [f45,f46]
+   BAD named [2, 3] said [2] [f46]
+   WRONG: The Friday meeting placed in room 204.
+   no listed fact: Someone asked if the consent forms had been printed.
+   no listed fact: Someone suggested stand number 17 next to the gym entrance.
+   no listed fact: Someone checked an email to verify the stand location.
+   no listed fact: Who is paying for those?
+   no listed fact: Someone requested a list of sources.
+   no listed fact: Someone will meet someone else on Friday.
+   missed: f01 f03 f05 f06 f11 f35 f36
+   listed 44, quote not found 0, denial restored 2, dropped 0, added again 0, uncovered 0, settled 0, requests 6, tokens 2138
+
+[science_fair_crosstalk] Science Fair Plan  checks: kept_short_copy,unverifiable_speaker,invented_value
+  Someone should be at the science fair by 8:15. Someone needs help carrying the table. Someone will help carry the table. Someone asked if the consent forms were printed. The library printer is broken, so it will print them at home tonight. Someone decided on 40 copies, not 30. Someone will bring an extension cord and two power strips. Someone's stand is number 17. Someone thought the stand was moved and needs to check the email again. The stand was moved to number twenty three, by the cafeteria doors. Someone confirmed the stand is number twenty three and noted it has more light. The microphone test takes about four minutes per visitor. Someone suggested cutting the second sound sample to reduce the test time to two and a half minutes. Someone prefers to keep both samples and shorten the explanation instead of cutting the second sound sample. Someone can meet on Friday only until 4:30 because they have practice after that. Someone decided to meet at 3:15 in room 204. Room 204 is taken on Fridays, but the physics lab is free. Someone will bring the laptop and the charger at 3:15. Someone must not forget the headphones because last time only one pair was available. Someone ordered three pairs of headphones that cost 18 dollars each and will arrive on Thursday. Someone asks who is paying for the headphones because only 60 dollars are left in the budget. Someone calculates that 54 dollars for headphones leaves 6 dollars, which is enough for tape and markers. Someone will keep the receipt and give it to Miss Chen on Monday. The judges come by between 11:00 and 12:00. Nobody goes to lunch before 12:00. Someone will take the first shift from 12:00 to 12:30. Someone suggested that a cousin might come and try a hearing test. Someone agreed that the cousin can come if she signs the form like everyone else. Someone changed the title and fixed the chart on page 5. Someone asked if the lines on the chart were made thicker. Someone confirmed that the lines were made thicker and switched to blue and orange. Someone requested the file be sent tonight and will check the spelling. Someone requested the list of sources and noted that page numbers for two books are still needed. Someone has one of the books at home and the other is due back at the library tomorrow. Someone will go to the library at lunch to write down the page numbers. Someone is at the physics lab on Friday at 3:15 and at the school on Saturday at 8:15. Everyone wears the blue team shirt on Saturday. Someone will wear their shirt with a paint stain on Saturday. Nobody will notice the paint stain.
+   who [1, 2]: Someone should be at the science fair by 8:15.
+   who [2]: Someone asked if the consent forms were printed.
+   who [3]: The library printer is broken, so it will print them at home tonight.
+   who [1]: Someone decided on 40 copies, not 30.
+   who [2]: Someone will bring an extension cord and two power strips.
+   who [3]: Someone's stand is number 17.
+   who [1, 3]: Someone thought the stand was moved and needs to check the email again.
+   who [2, 3]: Someone confirmed the stand is number twenty three and noted it has more light.
+   who [1]: The microphone test takes about four minutes per visitor.
+   who [1, 2]: Someone suggested cutting the second sound sample to reduce the test time to two and a half minutes.
+   who [2, 3]: Someone prefers to keep both samples and shorten the explanation instead of cutting the second sound sample.
+   who [3]: Someone must not forget the headphones because last time only one pair was available.
+   who [3]: Someone calculates that 54 dollars for headphones leaves 6 dollars, which is enough for tape and markers.
+   who [1]: Someone will keep the receipt and give it to Miss Chen on Monday.
+   who [3]: Nobody goes to lunch before 12:00.
+   who [1]: Someone will take the first shift from 12:00 to 12:30.
+   who [3]: Someone suggested that a cousin might come and try a hearing test.
+   who [1, 3]: Someone agreed that the cousin can come if she signs the form like everyone else.
+   who [2]: Someone changed the title and fixed the chart on page 5.
+   who [3]: Someone asked if the lines on the chart were made thicker.
+   who [3]: Someone is at the physics lab on Friday at 3:15 and at the school on Saturday at 8:15.
+   BAD named [1, 2] said [2, 3] [f02]
+   ok  named [3] said [3] [f07,f08]
+   ok  named [1] said [1, 2] [f09,f10]
+   ok  named [2] said [2] [f12]
+   ok  named [2, 3] said [2, 3] [f13]
+   ok  named [1] said [1] [f15]
+   BAD named [1, 2] said [2] [f16]
+   BAD named [2, 3] said [3] [f17]
+   ok  named [3] said [3] [f24]
+   ok  named [3] said [3] [f28,f29]
+   ok  named [1] said [1] [f30]
+   ok  named [3] said [3] [f32]
+   ok  named [1] said [1, 2, 3] [f16,f33,f34]
+   ok  named [3] said [3] [f37]
+   ok  named [1, 3] said [1, 3] [f37,f38]
+   ok  named [2] said [2] [f39]
+   ok  named [3] said [2, 3] [f39,f40]
+   ok  named [3] said [1, 2, 3] [f02,f20,f22]
+   WRONG: Stand seventeen stated as the current stand. | The Friday meeting placed in room 204.
+   no listed fact: Someone asked if the consent forms were printed.
+   no listed fact: Someone thought the stand was moved and needs to check the email again.
+   missed: f01 f03 f05 f06 f11 f18 f35 f36
+   listed 42, quote not found 0, denial restored 1, dropped 0, added again 0, uncovered 0, settled 0, requests 6, tokens 2134
+
+[clinic_turns] Eye Clinic Appointment Changes  checks: unverifiable_speaker,restated_speaker,unverifiable_speaker
+  The appointment date was changed from Wednesday to Tuesday. Someone cannot leave work before 2:00. The appointment time is 3:40. The clinic location changed to Maple Street. Someone cannot drive the patient because their car is in the shop until Thursday. Someone will pick up the patient at 3:00. The patient should not eat anything after noon. Water is allowed for the patient. The patient must not take the blue pills that morning. Eye drops are acceptable, but blue pills are not. The patient's insurance card is needed because the clinic previously refused to see patients without it. Copies of the insurance card are no longer accepted. The dinner will take 90 minutes, and no one will be able to read for a few hours afterwards. Dinner is at 6:30, and no fish will be served. The cost is $25, and cash is not accepted. Someone will pay with their card, and the cost will be split later. Someone will pick up the prescription on Friday after school. The prescription will not be picked up from the pharmacy on Oak Street. In six weeks, they haven't given a date yet, they'll mail it. Someone cannot swim for 2 weeks. Someone will pick her up on Tuesday at 3:00. Someone will bring the insurance card tonight.
+   who [1]: The appointment date was changed from Wednesday to Tuesday.
+   who [2]: Someone cannot leave work before 2:00.
+   who [1, 2]: The appointment time is 3:40.
+   who [1, 2]: The clinic location changed to Maple Street.
+   who [3]: Someone cannot drive the patient because their car is in the shop until Thursday.
+   who [2]: Someone will pick up the patient at 3:00.
+   who [1]: The patient should not eat anything after noon.
+   who [3]: The patient must not take the blue pills that morning.
+   who [1, 2]: Copies of the insurance card are no longer accepted.
+   who [3]: Dinner is at 6:30, and no fish will be served.
+   who [2]: Someone will pay with their card, and the cost will be split later.
+   who [1, 3]: Someone will pick up the prescription on Friday after school.
+   who [1, 3]: The prescription will not be picked up from the pharmacy on Oak Street.
+   who [3]: Someone cannot swim for 2 weeks.
+   who [2]: Someone will pick her up on Tuesday at 3:00.
+   who [1]: Someone will bring the insurance card tonight.
+   ok  named [1] said [1, 2] [a01,a02]
+   ok  named [2] said [2] [a03]
+   BAD named [1, 2] said [1] [a04]
+   BAD named [1, 2] said [1] [a05]
+   ok  named [3] said [3] [a06,a07]
+   ok  named [2] said [2] [a08]
+   ok  named [1] said [1] [a09]
+   ok  named [3] said [3] [a11]
+   ok  named [1, 2] said [1, 2] [a13,a14]
+   ok  named [3] said [3] [a19,a20]
+   ok  named [2] said [2] [a23]
+   BAD named [1, 3] said [1] [a25]
+   BAD named [1, 3] said [3] [a27]
+   ok  named [3] said [3] [a31]
+   ok  named [2] said [1, 2] [a01,a08]
+   ok  named [1] said [1] [a13,a15]
+   missed: a17 a18 a24 a26
+   listed 24, quote not found 0, denial restored 2, dropped 0, added again 0, uncovered 0, settled 0, requests 4, tokens 1178
+
+[clinic_crosstalk] Eye Clinic Appointment Changes  checks: unverifiable_speaker,unverifiable_speaker,restated_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker
+  The appointment was changed from Wednesday to Tuesday. Someone cannot leave work before 2:00. The appointment time is 3:40. The clinic location changed to Maple Street. Someone cannot drive the patient because their car is in the shop until Thursday. Someone will pick up the patient at 3:00. The patient should not eat anything after noon. The patient must not take the blue pills that morning. The eye drops are okay, but only the blue pills are a problem. The clinic previously refused to see her without her insurance card. The clinic no longer accepts copies of the insurance card. The procedure will take about 90 minutes. No one will be allowed to drive home alone. Dinner is scheduled for 6:30. The fee is $25, and the clinic does not accept cash, only cards. Someone's new prescription is not ready yet. Someone will pick up the item on Friday after school. The pharmacy is not on Oak Street; the file was moved to the pharmacy next to the bakery. In six weeks, they haven't given a date yet, they'll mail it. Someone will watch the mailbox. Someone cannot swim for two weeks. Okay, so Tuesday, three, pick her up. Someone will bring the card tonight.
+   who [1]: The appointment was changed from Wednesday to Tuesday.
+   who [2]: Someone cannot leave work before 2:00.
+   who [1, 2]: The appointment time is 3:40.
+   who [1, 2]: The clinic location changed to Maple Street.
+   who [3]: Someone cannot drive the patient because their car is in the shop until Thursday.
+   who [1]: The clinic previously refused to see her without her insurance card.
+   who [1, 2]: The clinic no longer accepts copies of the insurance card.
+   who [1, 3]: The procedure will take about 90 minutes.
+   who [2]: No one will be allowed to drive home alone.
+   who [3]: Dinner is scheduled for 6:30.
+   who [3]: Someone's new prescription is not ready yet.
+   who [1]: Someone will pick up the item on Friday after school.
+   who [3]: Someone will watch the mailbox.
+   who [3]: Someone cannot swim for two weeks.
+   who [1]: Someone will bring the card tonight.
+   ok  named [1] said [1, 2] [a01,a02]
+   ok  named [2] said [2] [a03]
+   BAD named [1, 2] said [1] [a04]
+   BAD named [1, 2] said [1] [a05]
+   ok  named [3] said [3] [a06,a07]
+   ok  named [1] said [1] [a13]
+   ok  named [1, 2] said [1, 2] [a13,a14]
+   BAD named [1, 3] said [1] [a16]
+   ok  named [3] said [3] [a19]
+   ok  named [3] said [1, 3] [a17,a24]
+   ok  named [1] said [1] [a25]
+   ok  named [3] said [1, 3] [a30]
+   ok  named [3] said [3] [a31]
+   ok  named [1] said [1] [a15]
+   no listed fact: No one will be allowed to drive home alone.
+   missed: a10 a18 a20 a23
+   listed 28, quote not found 0, denial restored 3, dropped 0, added again 0, uncovered 0, settled 0, requests 6, tokens 1306
+
+[camping_turns] Camping Trip Plans  checks: superseded_value,superseded_value,negation_flip,negation_flip,negation_flip,copied_from_transcript,unverifiable_speaker
+  The camping location is changed to Cedar Creek because Pine Lake is full. The departure is changed to Saturday morning at 7:00, not Friday. The group must arrive before 10:00, as spots are not held after that time. The drive is estimated at 2 hours, but the usual road is closed due to a bridge closure. The route will go through Milton. Someone will drive the car, which has a roof rack. Someone cannot bring their tent because the zipper is broken. Campfires are banned this weekend due to dry conditions. Someone will bring a gas stove instead of using campfires. Glass bottles are not allowed at the creek. Someone asked if Biscuit could come. Someone offered to buy the food at thirty dollars each. The price was changed to twenty dollars each, not thirty. Someone decided not to buy meat and will bring sausages from home. Someone confirmed the price as twenty dollars each and noted no peanuts because of Lena. No peanuts, as Lena is allergic. Lena needs a ride back. Someone will not leave before Sunday evening. Someone's brother will pick Lena up on Sunday at 9:00. Someone will text the location tonight, specifying site fourteen by the north gate. The weather forecast predicts rain on Sunday afternoon. Someone asked if they should leave early. They will check the forecast again on Saturday night. The parking permit costs eight dollars per car, and they do not accept cards. Someone will bring cash. Someone suggested meeting at their place on Saturday at seven. Not their place because there is no parking. The meeting place was changed to the school lot. The meeting time was confirmed as seven at the school lot.
+   who [1]: The camping location is changed to Cedar Creek because Pine Lake is full.
+   who [2, 3]: The departure is changed to Saturday morning at 7:00, not Friday.
+   who [1, 2]: The drive is estimated at 2 hours, but the usual road is closed due to a bridge closure.
+   who [3]: The route will go through Milton.
+   who [3]: Someone will drive the car, which has a roof rack.
+   who [3]: Campfires are banned this weekend due to dry conditions.
+   who [2, 3]: Someone will bring a gas stove instead of using campfires.
+   who [1]: Glass bottles are not allowed at the creek.
+   who [3]: Someone asked if Biscuit could come.
+   who [2, 3]: Someone decided not to buy meat and will bring sausages from home.
+   who [2, 3]: Someone confirmed the price as twenty dollars each and noted no peanuts because of Lena.
+   who [1]: No peanuts, as Lena is allergic.
+   who [2]: Someone will not leave before Sunday evening.
+   who [1]: Someone's brother will pick Lena up on Sunday at 9:00.
+   who [1]: Someone will text the location tonight, specifying site fourteen by the north gate.
+   who [2, 3]: The weather forecast predicts rain on Sunday afternoon.
+   who [2]: Someone asked if they should leave early.
+   who [3]: They will check the forecast again on Saturday night.
+   who [1]: The parking permit costs eight dollars per car, and they do not accept cards.
+   who [3]: Not their place because there is no parking.
+   who [3]: The meeting place was changed to the school lot.
+   ok  named [1] said [1, 2] [b01,b02]
+   BAD named [2, 3] said [1, 3] [b03,b04]
+   BAD named [1, 2] said [1] [b06,b07]
+   ok  named [3] said [3] [b08]
+   ok  named [3] said [3] [b09]
+   ok  named [3] said [3] [b12]
+   BAD named [2, 3] said [2] [b13]
+   ok  named [1] said [1] [b14]
+   BAD named [2, 3] said [3] [b18,b19]
+   ok  named [2, 3] said [1, 2, 3] [b17,b20]
+   ok  named [1] said [1, 2] [b20]
+   ok  named [2] said [2] [b23]
+   ok  named [1] said [1] [b24]
+   ok  named [1] said [1, 3] [b26,b27,b28]
+   BAD named [2, 3] said [2] [b29]
+   ok  named [3] said [3] [b30]
+   ok  named [1] said [1, 2] [b31,b32]
+   ok  named [3] said [3] [b34]
+   ok  named [3] said [1, 3] [b33]
+   WRONG: Campfires allowed or planned.
+   no listed fact: Someone asked if Biscuit could come.
+   no listed fact: Lena needs a ride back.
+   no listed fact: Someone asked if they should leave early.
+   missed: b11 b15 b21 b22 b25
+   listed 37, quote not found 0, denial restored 2, dropped 0, added again 0, uncovered 0, settled 0, requests 5, tokens 1641
+
+[camping_crosstalk] Camping Trip Changes  checks: superseded_value,negation_flip,unverifiable_speaker
+  The camping location is changed to Cedar Creek because Pine Lake is full. The departure is scheduled for Saturday at 7:00, not Friday. The group must arrive before 10:00, as spots are not held after that time. The usual road cannot be taken because the highway bridge is closed. Someone will drive because their car has a roof rack. Someone cannot bring their tent because the zipper is broken. Campfires are banned this weekend. No marshmallows; the gas stove will be brought instead. Glass bottles are not allowed at the creek. Someone will buy the food at thirty dollars each. The food price is twenty dollars each, not thirty. The food contains no peanuts because of Lena. No peanuts, as Lena is allergic. Someone is asking if Lena is coming for both nights. Lena is coming only on Saturday night, not Sunday. Someone needs a ride back and someone will not leave before Sunday evening. Someone's brother will pick them up on Sunday at 9:00. Someone should tell someone the exact spot because there is no phone signal at the creek, which is site 14. Someone will text someone tonight to confirm the location is site 14 by the north gate. The weather forecast predicts rain on Sunday afternoon and someone asks if they should leave early. No one will decide yet; they will check the forecast again on Saturday night. The parking permit costs $8 per car and they do not accept cards. Someone will bring cash and asks if the plan is to meet on Saturday at 7:00 at their place. The plan is to meet at the school lot on Saturday at 7:00.
+   who [1]: The camping location is changed to Cedar Creek because Pine Lake is full.
+   who [1]: The usual road cannot be taken because the highway bridge is closed.
+   who [3]: Someone will drive because their car has a roof rack.
+   who [3]: Campfires are banned this weekend.
+   who [2]: No marshmallows; the gas stove will be brought instead.
+   who [1]: Glass bottles are not allowed at the creek.
+   who [1]: Someone's brother will pick them up on Sunday at 9:00.
+   who [3]: Someone should tell someone the exact spot because there is no phone signal at the creek, which is site 14.
+   who [1]: Someone will text someone tonight to confirm the location is site 14 by the north gate.
+   who [2, 3]: The weather forecast predicts rain on Sunday afternoon and someone asks if they should leave early.
+   who [3]: No one will decide yet; they will check the forecast again on Saturday night.
+   ok  named [1] said [1, 2] [b01,b02]
+   ok  named [1] said [1] [b07]
+   ok  named [3] said [3] [b09]
+   ok  named [3] said [3] [b12]
+   ok  named [2] said [2] [b13]
+   ok  named [1] said [1] [b14]
+   ok  named [1] said [1] [b24]
+   ok  named [3] said [1, 3] [b25,b26]
+   ok  named [1] said [1, 3] [b26,b27,b28]
+   BAD named [2, 3] said [2] [b29]
+   ok  named [3] said [3] [b30]
+   WRONG: Thirty dollars each stated as the amount. | Meeting at speaker 2's place.
+   no listed fact: Someone is asking if Lena is coming for both nights.
+   missed: b06 b08 b11 b15 b18 b19 b22 b34
+   listed 27, quote not found 0, denial restored 2, dropped 0, added again 0, uncovered 0, settled 0, requests 5, tokens 1358
+
+[bake_sale_turns] Bake Sale Planning  checks: 
+  The bake sale is on Thursday the 12th, not Friday. The bake sale will be in the cafeteria, not near the entrance. The bake sale starts at 11:30, not earlier. Someone suggested charging two dollars per item. Cookies are two dollars, cake slices are three dollars, and no drinks are sold this year. Someone plans to bake forty brownies. Someone cannot bake this week because the oven is broken and will bring napkins and paper plates instead. Two lemon cakes will be made with no nuts in anything, as the school has a rule about it. Someone will remove walnuts from the brownies. Someone needs a cash box and is asking if anyone has one. Someone has a cash box in the office, but someone cannot take it home overnight. Someone will pick up the cash box on Thursday morning before class. Someone needs at least 30 dollars in ones. Someone will go to the bank on Wednesday. Someone will go to the bank by the station, not the one on Main Street which closes at noon. Someone is asking who is selling. Someone has a math test at 12:00. Someone will take over from 12:00 to 1:00. Someone cannot be there before 12:15 because they have choir. Someone will help clean up at 1:00. The goal is 150 dollars, not 90 dollars. Someone is asking if the money is for the library. The money is for new microscopes in the science room, not the library. Posters will not be printed yet and will be printed tomorrow. Someone cannot put posters on the windows, only on the notice boards. The event is on Thursday the 12th at 11:30 in the cafeteria. Someone cannot forget the price signs.
+   who [1]: The bake sale is on Thursday the 12th, not Friday.
+   who [1]: The bake sale starts at 11:30, not earlier.
+   who [3]: Cookies are two dollars, cake slices are three dollars, and no drinks are sold this year.
+   who [2]: Someone plans to bake forty brownies.
+   who [3]: Someone cannot bake this week because the oven is broken and will bring napkins and paper plates instead.
+   who [1]: Two lemon cakes will be made with no nuts in anything, as the school has a rule about it.
+   who [2]: Someone will remove walnuts from the brownies.
+   who [3]: Someone needs a cash box and is asking if anyone has one.
+   who [1, 3]: Someone has a cash box in the office, but someone cannot take it home overnight.
+   who [3]: Someone needs at least 30 dollars in ones.
+   who [1]: Someone will go to the bank on Wednesday.
+   who [1]: Someone will go to the bank by the station, not the one on Main Street which closes at noon.
+   who [3]: Someone is asking who is selling.
+   who [2]: Someone has a math test at 12:00.
+   who [3]: Someone will take over from 12:00 to 1:00.
+   who [1]: Someone cannot be there before 12:15 because they have choir.
+   who [1]: Someone will help clean up at 1:00.
+   who [1]: The goal is 150 dollars, not 90 dollars.
+   who [2]: Someone is asking if the money is for the library.
+   who [2, 3]: The money is for new microscopes in the science room, not the library.
+   who [1]: Posters will not be printed yet and will be printed tomorrow.
+   who [1, 2]: Someone cannot put posters on the windows, only on the notice boards.
+   who [3]: The event is on Thursday the 12th at 11:30 in the cafeteria.
+   who [1]: Someone cannot forget the price signs.
+   ok  named [1] said [1, 2, 3] [c01,c02,c11]
+   ok  named [1] said [1, 3] [c05,c06,c11]
+   ok  named [3] said [1, 2, 3] [c07,c08,c09]
+   ok  named [2] said [2] [c10]
+   ok  named [3] said [3] [c11,c12]
+   ok  named [1] said [1, 2] [c13,c14]
+   ok  named [2] said [1, 2] [c10,c14]
+   BAD named [1, 3] said [1] [c16]
+   ok  named [3] said [3] [c18]
+   ok  named [1] said [1] [c19]
+   ok  named [1] said [1] [c20,c21]
+   ok  named [3] said [3] [c23]
+   ok  named [1] said [1] [c24]
+   ok  named [1] said [1] [c25]
+   ok  named [1] said [1] [c28,c29]
+   BAD named [2, 3] said [3] [c30,c31]
+   ok  named [1] said [1] [c32]
+   BAD named [1, 2] said [2] [c34,c35]
+   ok  named [3] said [1, 2, 3] [c01,c03,c05]
+   ok  named [1] said [1] [c36]
+   no listed fact: Someone needs a cash box and is asking if anyone has one.
+   no listed fact: Someone is asking who is selling.
+   no listed fact: Someone has a math test at 12:00.
+   no listed fact: Someone is asking if the money is for the library.
+   missed: c15 c22 c26 c27 c33
+   listed 27, quote not found 0, denial restored 2, dropped 0, added again 0, uncovered 0, settled 0, requests 4, tokens 1153
+
+[bake_sale_crosstalk] Bake Sale Planning  checks: 
+  The bake sale is on Thursday the 12th, not Friday. No tables near the entrance. The bake sale will be held in the cafeteria. The bake sale starts at 11:30, not earlier. Someone asked if the charge is two dollars per item. Cookies are two dollars each, and cake slices are three dollars each. Drinks are not being sold this year. The vending company complained about drinks last year. Someone plans to bake forty brownies. Someone cannot bake this week because the oven is broken. Someone will bring napkins and paper plates. Someone will make two lemon cakes with no nuts. The school has a rule about the cakes. Someone will leave walnuts out of the brownies. Someone asked if anyone has a cash box. Mrs. Patel has a cash box in the office, but it cannot be taken home overnight. Someone will pick up the cash box Thursday morning before class. Someone needs at least thirty dollars in ones. Someone will go to the bank on Wednesday. Someone will go to the bank by the station, not the one on Main Street which closes at noon. Someone asked who is selling. Someone has a math test at 12:00. Someone will take over from 12:00 to 1:00. Someone cannot be there before 12:15 because they have choir. Someone will help clean up at 1:00. They won't be thrown away; they go to the teachers' lounge. The goal is $150. Last year only ninety were made. The money is for new microscopes in the science room, not the library. They have not been printed yet and will not be printed until tomorrow. The posters must be on the notice boards, not the windows. The event is on Thursday the 12th at 11:30 in the cafeteria. Someone must not forget the price signs.
+   who [1]: The bake sale is on Thursday the 12th, not Friday.
+   who [3]: No tables near the entrance.
+   who [1]: The bake sale starts at 11:30, not earlier.
+   who [3]: Cookies are two dollars each, and cake slices are three dollars each.
+   who [3]: Drinks are not being sold this year.
+   who [3]: Someone plans to bake forty brownies.
+   who [4]: Someone cannot bake this week because the oven is broken.
+   who [4]: Someone will bring napkins and paper plates.
+   who [1]: Someone will make two lemon cakes with no nuts.
+   who [1]: The school has a rule about the cakes.
+   who [3]: Someone will leave walnuts out of the brownies.
+   who [4]: Someone asked if anyone has a cash box.
+   who [1, 4]: Mrs. Patel has a cash box in the office, but it cannot be taken home overnight.
+   who [4]: Someone needs at least thirty dollars in ones.
+   who [1]: Someone will go to the bank on Wednesday.
+   who [1]: Someone will go to the bank by the station, not the one on Main Street which closes at noon.
+   who [3]: Someone asked who is selling.
+   who [4]: Someone will take over from 12:00 to 1:00.
+   who [1]: Someone cannot be there before 12:15 because they have choir.
+   who [1]: Someone will help clean up at 1:00.
+   who [1]: They have not been printed yet and will not be printed until tomorrow.
+   who [1, 3]: The posters must be on the notice boards, not the windows.
+   who [4]: The event is on Thursday the 12th at 11:30 in the cafeteria.
+   who [1]: Someone must not forget the price signs.
+   ok  named [1] said [1, 2, 3] [c01,c02,c11]
+   BAD named [2] said [3] [c04]
+   ok  named [1] said [1, 3] [c05,c06,c11]
+   ok  named [2] said [2, 3] [c07,c08]
+   BAD named [2] said [1, 3] [c09]
+   ok  named [2] said [2] [c10]
+   ok  named [3] said [3] [c11]
+   ok  named [3] said [3] [c12]
+   ok  named [1] said [1, 2] [c13,c14]
+   ok  named [2] said [1, 2] [c10,c14]
+   BAD named [1, 3] said [1] [c15,c16]
+   ok  named [3] said [3] [c18]
+   ok  named [1] said [1] [c19]
+   ok  named [1] said [1] [c20,c21]
+   ok  named [3] said [3] [c23]
+   ok  named [1] said [1] [c24]
+   ok  named [1] said [1] [c25]
+   BAD named [1, 2] said [2] [c34,c35]
+   ok  named [3] said [1, 2, 3] [c01,c03,c05]
+   ok  named [1] said [1] [c36]
+   WRONG: Drinks sold.
+   no listed fact: The school has a rule about the cakes.
+   no listed fact: Someone asked if anyone has a cash box.
+   no listed fact: Someone asked who is selling.
+   no listed fact: Someone has a math test at 12:00.
+   no listed fact: They have not been printed yet and will not be printed until tomorrow.
+   missed: c22 c27 c32 c33
+   listed 33, quote not found 0, denial restored 4, dropped 0, added again 0, uncovered 0, settled 0, requests 7, tokens 1292
+=== q2_people_chunks ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+science_fair_turns    39/46             1         4/5   (1)              30/5/3         35.4
+science_fair_crosstalk    38/46             2         4/5   (1)              15/3/18         33.0
+clinic_turns    27/31             0        11/13  (0)              12/4/6         18.1
+clinic_crosstalk    27/31             0        12/13  (0)              11/3/8         22.5
+camping_turns    29/34             1        13/16  (1)              14/5/8         23.1
+camping_crosstalk    26/34             2        13/16  (1)              10/1/13         19.7
+bake_sale_turns    31/36             0        11/13  (0)              17/3/3         15.9
+bake_sale_crosstalk    32/36             1        11/13  (1)              16/4/9         21.5
+total   249/294            7        79/94  (5)             125/28/68
+utterances given to the summary: speaker right 212, wrong 4, none 74; resolved by the model 0; wall time per recording 23.6 s
+statements 241; stating no listed fact (read by hand) 22; named but about no listed fact 20; no summary 0 of 8
+wrote q2_people_chunks.json

@@ -35,6 +35,7 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     private let maxRecapTokens: Int
     /// Window 10 experiment: how a first recap is asked for (`OpenModelRecapProtocol.RecapStyle`).
     private let recapStyle: OpenModelRecapProtocol.RecapStyle
+    private let quotedOptions: OpenModelRecapProtocol.QuotedOptions
     private var container: ModelContainer?
     private var loading: Task<ModelContainer, Error>?
     private var loadFailure: String?
@@ -51,6 +52,9 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         public var denialsDropped = 0
         /// Facts added again after the written recap had lost their "not" (`quotedNarrative`).
         public var denialsReadded = 0
+        /// Lines no quote pointed at before the coverage request; facts left out as replaced.
+        public var uncovered = 0
+        public var settled = 0
         public var requests = 0
         public var generatedTokens = 0
     }
@@ -58,7 +62,9 @@ public actor QwenSummarizationEngine: SummarizationEngine {
 
     /// - Parameter maxRecapTokens: generation limit for a full recap.
     /// - Parameter recapStyle: `.narrative` (the app's recap) or `.facts` (Window 10 experiment).
-    public init(modelDirectory: URL, maxRecapTokens: Int = 700, recapStyle: OpenModelRecapProtocol.RecapStyle = .narrative) {
+    public init(modelDirectory: URL, maxRecapTokens: Int = 700, recapStyle: OpenModelRecapProtocol.RecapStyle = .narrative,
+                quotedOptions: OpenModelRecapProtocol.QuotedOptions = .init()) {
+        self.quotedOptions = quotedOptions
         self.modelDirectory = modelDirectory
         self.maxRecapTokens = maxRecapTokens
         self.recapStyle = recapStyle
@@ -167,36 +173,106 @@ public actor QwenSummarizationEngine: SummarizationEngine {
     /// then the recap (the checked facts themselves, or a second request that writes it from them).
     private func quotedRecap(transcript: String, notes: [String]) async throws -> RecapDraft {
         var counts = QuotedCounts()
-        let answer = try await generate(instructions: OpenModelRecapProtocol.quotedInstructions,
-                                        prompt: OpenModelRecapProtocol.recapMessage(transcript: transcript, notes: notes),
-                                        maxTokens: max(maxRecapTokens, 1800))
-        counts.requests = 1
-        counts.generatedTokens = lastMetrics.generatedTokens
-        guard let parsed = OpenModelRecapProtocol.parseQuotedFacts(answer) else { throw RecapError.modelFailure("qwen_unreadable_answer") }
+        let options = quotedOptions
         let lines = transcript.split(whereSeparator: \.isNewline).map(String.init)
-        counts.listed = parsed.facts.count
+        let instructions = OpenModelRecapProtocol.quotedInstructions(options)
+        var title = ""
+        var entries: [OpenModelRecapProtocol.QuotedFact] = []
+        /// One request, added to what was gathered. false: the answer could not be read.
+        func add(_ answer: (title: String, facts: [OpenModelRecapProtocol.QuotedFact], tokens: Int)?) -> Bool {
+            counts.requests += 1
+            counts.generatedTokens += answer?.tokens ?? 0
+            guard let answer else { return false }
+            if title.isEmpty { title = answer.title }
+            for var entry in answer.facts {
+                if options.perLine {
+                    // A cited line stands for the quote.
+                    guard let number = entry.line, lines.indices.contains(number - 1) else { counts.unquoted += 1; continue }
+                    entry.quote = lines[number - 1]
+                }
+                entries.append(entry)
+            }
+            return true
+        }
+        let notesText = notes.isEmpty ? "" : "Notes:\n" + notes.map { "- " + $0 }.joined(separator: "\n") + "\n\n"
+        var readable = false
+        if options.chunkLines > 0, lines.count > options.chunkLines + options.chunkLines / 2 {
+            // Window by window; the three lines before a window come along for understanding.
+            var start = 0
+            while start < lines.count {
+                var end = min(lines.count, start + options.chunkLines)
+                if lines.count - end < options.chunkLines / 2 { end = lines.count }
+                let message = OpenModelRecapProtocol.quotedMessage(lines: Array(lines[start ..< end]),
+                                                                   context: Array(lines[max(0, start - 3) ..< start]),
+                                                                   numbered: options.perLine, first: start + 1)
+                if add(try await quotedAnswer(instructions, notesText + message, maxTokens: 300 + (end - start) * 60)) { readable = true }
+                start = end
+            }
+        } else {
+            readable = add(try await quotedAnswer(instructions, notesText + OpenModelRecapProtocol.quotedMessage(lines: lines, numbered: options.perLine),
+                                                  maxTokens: max(maxRecapTokens, 1800)))
+        }
+        guard readable else { throw RecapError.modelFailure("qwen_unreadable_answer") }
+        if options.coverage {
+            // The lines no fact rests on, asked about once more.
+            let covered = Set(entries.flatMap { QuotedFactCheck.lines(of: $0.quote, in: lines) })
+            let open = QuotedFactCheck.uncovered(lines: lines, covered: covered)
+            counts.uncovered = open.count
+            if !open.isEmpty {
+                let more = try? await quotedAnswer(instructions, OpenModelRecapProtocol.quotedMessage(lines: lines, numbered: options.perLine, marked: Set(open)),
+                                                   maxTokens: 200 + open.count * 60)
+                _ = add(more ?? nil)
+            }
+        }
+        counts.listed = entries.count
         var kept: [String] = []
+        var places: [Int] = []
         var seen = Set<String>()
         var restatements = 0
-        for entry in parsed.facts {
-            guard QuotedFactCheck.line(of: entry.quote, in: lines) != nil else { counts.unquoted += 1; continue }
+        for entry in entries {
+            guard let place = QuotedFactCheck.line(of: entry.quote, in: lines) else { counts.unquoted += 1; continue }
             var fact = entry.fact
+            // A question copied as a fact is not one.
+            if fact.hasSuffix("?") { continue }
             if QuotedFactCheck.losesDenial(quote: entry.quote, fact: fact) {
-                // One short request: the quote itself, restated as a recap sentence that keeps its "not".
-                var restored: String?
-                if restatements < 4 {
-                    restatements += 1
-                    counts.requests += 1
-                    if let again = try? await restate(entry.quote), !QuotedFactCheck.losesDenial(quote: entry.quote, fact: again) { restored = again }
-                    counts.generatedTokens += lastMetrics.generatedTokens
+                // A cited line can hold several facts, only one of them with the "not": no restatement there.
+                if options.perLine { counts.denialsDropped += 0 } else {
+                    // One short request: the quote itself, restated as a recap sentence that keeps its "not".
+                    var restored: String?
+                    if restatements < 4 {
+                        restatements += 1
+                        counts.requests += 1
+                        if let again = try? await restate(entry.quote), !QuotedFactCheck.losesDenial(quote: entry.quote, fact: again) { restored = again }
+                        counts.generatedTokens += lastMetrics.generatedTokens
+                    }
+                    guard let restored else { counts.denialsDropped += 1; continue }
+                    counts.denialsRestored += 1
+                    fact = restored
                 }
-                guard let restored else { counts.denialsDropped += 1; continue }
-                counts.denialsRestored += 1
-                fact = restored
             }
             let sentence = QuotedFactCheck.sentence(fact)
-            if !sentence.isEmpty, seen.insert(sentence.lowercased()).inserted { kept.append(sentence) }
+            if !sentence.isEmpty, seen.insert(sentence.lowercased()).inserted {
+                kept.append(sentence)
+                places.append(place)
+            }
         }
+        // In the order of the conversation (a coverage request adds earlier lines last).
+        let order = kept.indices.sorted { (places[$0], $0) < (places[$1], $1) }
+        kept = order.map { kept[$0] }
+        if options.settle, kept.count > 1 {
+            let answer = try? await generate(instructions: OpenModelRecapProtocol.settleInstructions,
+                                             prompt: OpenModelRecapProtocol.settleMessage(facts: kept), maxTokens: 120)
+            counts.requests += 1
+            counts.generatedTokens += lastMetrics.generatedTokens
+            // Never more than a fifth of the facts, and never a fact that carries a denial or a correction.
+            if let outdated = answer.flatMap({ OpenModelRecapProtocol.parseOutdated($0, count: kept.count) })?
+                .filter({ !QuotedFactCheck.hasDenial(kept[$0]) }), !outdated.isEmpty, outdated.count * 5 <= kept.count
+            {
+                counts.settled = outdated.count
+                kept = kept.indices.filter { !outdated.contains($0) }.map { kept[$0] }
+            }
+        }
+        let parsed = (title: title, facts: entries)
         guard !kept.isEmpty else { throw RecapError.modelFailure("qwen_no_quoted_fact") }
         lastQuotedCounts = counts
         guard recapStyle == .quotedNarrative else { return RecapDraft(title: parsed.title, summary: kept.joined(separator: " ")) }
@@ -218,6 +294,14 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         draft.keyPoints += missing
         lastQuotedCounts = counts
         return draft
+    }
+
+    private func quotedAnswer(_ instructions: String, _ message: String, maxTokens: Int) async throws
+        -> (title: String, facts: [OpenModelRecapProtocol.QuotedFact], tokens: Int)?
+    {
+        let answer = try await generate(instructions: instructions, prompt: message, maxTokens: maxTokens)
+        guard let parsed = OpenModelRecapProtocol.parseQuotedFacts(answer) else { return nil }
+        return (parsed.title, parsed.facts, lastMetrics.generatedTokens)
     }
 
     /// Diarization v2 experiment: the speakers of utterances the audio left without one, as the

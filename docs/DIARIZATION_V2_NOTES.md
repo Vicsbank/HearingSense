@@ -508,8 +508,51 @@ from the checked facts and adds back any denial the written recap lost.
   check restated 7 facts. The gain comes from making the model go line by line with the words in front of it.
 - Cost: 2.4 times the model time on the Mac, and the recap reads as a list of short sentences. The
   second request makes it read better and removes wrong statements (5 to 3) but loses 17 facts and takes longer.
-- Verdict: keep. It is a `recapStyle` of `QwenSummarizationEngine`; the default is still
-  `narrative` until the time on an iPhone has been measured (not done; needs the student's go-ahead).
+- Verdict: keep. It is a `recapStyle` of `QwenSummarizationEngine`; the student allowed its use on
+  2026-12-20 and the app asks for it (next section). The time on an iPhone has not been measured.
+
+### Second round: other ways to make the quoted recap, same model (2026-12-20, Mac)
+
+The student decided: no larger model for now; the quoted recap may be used. Five ways to build it
+differently were tried, each alone against the quoted recap (`--style quoted --quoted <option>`,
+`OpenModelRecapProtocol.QuotedOptions`). Two scoring rules were corrected first and everything in
+this table rescored ("one hundred and fifty" counts as 150; a sentence that reports a question or
+a suggestion as such is not a wrong statement). With them the tables above read 147 instead of 145
+facts for the narrative baseline and 209 instead of 207 for the first quoted run.
+
+| way (fused, 8 recordings) | facts right | wrong | negations kept | time per recording | development / held out |
+|---|---|---|---|---|---|
+| narrative (the app before) | 147 / 294 | 8 | 44 / 94 | 6.6 s | 65 / 82 |
+| quoted, run again (this round's baseline) | 220 | 4 | 76 | 17.4 s | 105 / 115 |
+| **`people`**: what a speaker says they will do is kept as "Someone will ..." | **247** | 3 | 79 | 18.1 s | 132 / 115 |
+| `chunks=12`: facts listed window by window of 12 lines | 239 | 4 | 74 | 24.0 s | 128 / 111 |
+| `coverage`: a second request for lines no quote pointed at | 230 | 3 | 80 | 31.0 s | 114 / 116 |
+| `lines`: numbered lines, a fact cites its line number | 233 | 7 | 83 | 16.9 s | 118 / 115 |
+| `settle`: a last request names facts that a later fact replaced | 215 | 3 | 74 | 20.3 s | 105 / 110 |
+| `people,chunks=12` | 249 | 7 | 79 | 23.6 s | 131 / 118 |
+| `people,lines` | 239 | 8 | 77 | 21.0 s | 114 / 125 |
+| `people,chunks=12,lines` | 261 | 6 | 83 | 20.4 s | 140 / 121 |
+
+- **How much is chance.** The quoted recap of this round differs from the first run only in how the
+  prompt is laid out (line breaks, the transcript header) and scores 220 against 209. A difference
+  of about 10 facts is therefore not evidence.
+- **`people` is kept and is on in the app.** The first prompt told the model to write no person for
+  "I", so "I'll bring the poster boards" was dropped; these were the largest group of missed facts.
+  +27 facts with no more wrong statements and 0.7 s more. All of the gain is on the development
+  dialogues (they have more such lines, and the idea came from reading their misses); the held-out
+  ones stay at 115. "Who said what" also names more statements (75 to 115 right, 28 to 30 wrong).
+  The price: many sentences begin with "Someone".
+- `chunks` and `lines` also find more facts on the development set but copy more values that were
+  corrected later (a window cannot see the correction; "The money is for the library", "The stand
+  is number seventeen"), and their recaps hold more sentences that are no facts (up to 53 that match
+  nothing, e.g. "Someone asked if ..."). The three together have the most facts (261) but twice the
+  wrong statements of `people` alone. Not on; worth another look if recall matters more than length.
+- `coverage` costs 13 s for a gain within chance. `settle` removed 1 wrong statement and 5 right ones.
+- During these runs the Mac was busy twice and single requests ran into the 180 s limit; the
+  affected runs (`chunks`, `coverage`) were repeated. `people,coverage` was hit as well and was not repeated.
+- In the app (`SummarizationSetup`): `recapStyle: .quoted, quotedOptions: .init(people: true)`. Updates
+  of a recap while the conversation goes on still use the narrative prompts. **Not timed on an
+  iPhone**; the Simulator build passes.
 
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
@@ -527,7 +570,7 @@ speaking, and the model guesses from turn-taking. Wrong line labels are worse th
 stays off; the app keeps "Someone (voice not clear)" for such statements. The prompt, the parser
 and the flag remain so the result can be repeated.
 
-### Trick 4 - a larger on-device Qwen: not tried (needs a download and the student's approval)
+### Trick 4 - a larger on-device Qwen: not tried (the student decided against it for now, 2026-12-20)
 
 Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from the measured
 3.03 GB MLX peak of the 4-bit 4B model scaled by weight size, not a measurement:

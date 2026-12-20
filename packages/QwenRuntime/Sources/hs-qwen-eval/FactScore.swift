@@ -94,8 +94,14 @@ enum FactMatch {
         groups.allSatisfy { group in group.contains { sentence.contains(alternative($0)) } }
     }
 
+    /// A sentence that reports a question or a suggestion as such asserts nothing about its content
+    /// ("Someone asked if the forms were printed", "Someone suggested room 204").
+    static let reported = [" asked if ", " asking if ", " asked whether ", " asking whether ", " suggested ", " suggests ",
+                           " offered to ", " proposed ", " was suggested ", " was proposed "]
+
     static func violates(_ item: GoldMustNot, _ sentence: String) -> Bool {
         holds(item.all, in: sentence) && !(item.unless ?? []).contains { sentence.contains(alternative($0)) }
+            && !reported.contains { sentence.contains($0) }
     }
 }
 
