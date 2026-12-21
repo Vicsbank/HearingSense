@@ -1132,6 +1132,10 @@ struct ListedLine: Codable {
     /// when every segment takes its best reading (an upper bound on what alternatives could give).
     var alternatives: [[String]]? = nil
     var oracleWordErrors: Int? = nil
+    /// The recognizer's own confidence over the line's final segments (uncalibrated): the mean
+    /// weighted by words, and the lowest run of any segment. nil when it reported none.
+    var meanConfidence: Double? = nil
+    var minimumConfidence: Double? = nil
 }
 
 struct ListedTranscript: Codable {
@@ -1181,6 +1185,8 @@ func runTranscribeList(_ arguments: Arguments) async throws {
         var line = ListedLine(id: row.0, reference: row.1, segments: segments.isEmpty ? [transcript.text] : segments,
                               hypothesis: transcript.text, referenceWords: reference.count, wordErrors: errors,
                               failure: transcript.failure)
+        line.meanConfidence = transcript.meanConfidence
+        line.minimumConfidence = transcript.segments.compactMap(\.minimumConfidence).min()
         if withAlternatives, transcript.alternatives.count == segments.count {
             // Greedy: let each segment take the reading that lowers the line's word errors most.
             var chosen = segments, best = errors

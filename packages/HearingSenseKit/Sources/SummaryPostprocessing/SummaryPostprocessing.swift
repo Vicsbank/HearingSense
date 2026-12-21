@@ -26,6 +26,9 @@ public struct PostprocessingConfiguration: Hashable, Sendable {
     /// A statement that repeats a whole spoken sentence of at most this many words may stay as it
     /// is (approved 2026-10-12). 0: every copy is restated or left out (the Window 7 rule).
     public var keptCopyMaximumWords = 12
+    /// A quoted statement that the line after its quote turned down or replaced is removed
+    /// (`QuotedEvidenceCheck.contestingLine`). false: for measuring.
+    public var readsReplyToQuote = true
     /// Short copies kept in one recap (summary and key points together, each sentence once).
     public var maximumKeptCopies = 3
     /// A statement of at least this many words that is a whole spoken sentence is a copy.

@@ -180,4 +180,117 @@ enum QuotedEvidenceCheck {
             transcript.lines.indices.contains(index) && transcript.lines[index].values.contains { $0.isCompatible(with: value) }
         }
     }
+
+    // MARK: Contested by the reply (2026-12-21, second change)
+
+    /// Words a reply opens with when it turns down or replaces what was just said.
+    static let rejectionOpeners: Set<String> = ["no", "nope", "not", "actually", "wait", "sorry"]
+    static let unavailableWords: Set<String> = ["taken", "full", "closed", "broken", "booked", "cancelled", "canceled", "unavailable", "gone"]
+    static let continuingOpeners: Set<String> = ["and", "also", "plus", "then", "so", "but", "i'll", "i", "we'll", "okay", "ok", "fine", "good", "right",
+                                                 "yes", "yeah", "sure", "great"]
+    static let fillerOpeners: Set<String> = ["oh", "well", "hmm", "um", "uh"]
+
+    /// The line that answers the quote: the first line after it that is more than a back-channel
+    /// ("Mm, sure.", "Okay."): at least four words, or a value, or a negation. At most three lines on.
+    static func reply(to quote: QuoteContext, transcript: AnalyzedTranscript) -> Int? {
+        guard let last = quote.lines.max() else { return nil }
+        for index in (last + 1) ..< min(transcript.lines.count, last + 4) {
+            let line = transcript.lines[index]
+            if line.isMissingSpeechMarker { continue }
+            if words(line.text).count >= 4 || !line.values.isEmpty || line.hasNegation { return index }
+        }
+        return nil
+    }
+
+    private static func sameSort(_ one: NormalizedValue, _ other: NormalizedValue) -> Bool {
+        let amounts: Set<ValueKind> = [.number, .money]
+        return one.sharesKind(with: other) || (!one.kinds.isDisjoint(with: amounts) && !other.kinds.isDisjoint(with: amounts))
+    }
+
+    /// "No," as an answer of its own ("No, not Friday.", "No. Make it eight."), not the "no" of a
+    /// ban or of "no problem" ("No driving home alone for her").
+    static func opensWithNo(_ text: String) -> Bool {
+        text.range(of: #"^\W*(?:(?:oh|well|hmm|um|uh)\W+)*(?:no|nope)\s*(?:[,.!;:]|$|\s+(?:not|wait)\b)"#,
+                   options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    /// The statement gives as standing what the line after its quote turned down or replaced. A
+    /// quoted fact is taken from one line; whether the next speaker accepted it is not in that
+    /// line. The recognizer often drops the question mark of "Is thirty dollars each okay?" and
+    /// the words of a correction ("our stand" heard as one unknown word), so the reply is read
+    /// for a few plain shapes instead:
+    ///
+    /// - it opens with a rejection ("No", "Not", "Actually", "Wait", "Sorry", "Make it") and gives
+    ///   another value of the sort the statement took from the quote's line ("Make it twenty"); after
+    ///   "Wait" / "Actually" the value may come one or two lines later ("Wait, I thought it was
+    ///   moved." ... "Stand twenty three now.");
+    /// - it opens with "No" / "Not" and denies a word of the quote's line that the statement
+    ///   asserts ("at my place" - "Not your place, at the school lot");
+    /// - it repeats a value of the statement and calls it unavailable ("Room 204 is taken on Fridays").
+    ///
+    /// Not when the statement already has a denial or the new value (it reports the change), and
+    /// not when the reply says the same value again. Returns the line that contests it.
+    static func contestingLine(for statement: AnalyzedText, quote: QuoteContext, transcript: AnalyzedTranscript) -> Int? {
+        guard let replyIndex = reply(to: quote, transcript: transcript) else { return nil }
+        let lines = transcript.lines
+        let reply = lines[replyIndex]
+        let own = quote.lines.filter(lines.indices.contains)
+        // What the statement took from the quote's lines.
+        let taken = statement.values.filter { value in own.contains { lines[$0].values.contains { $0.isCompatible(with: value) } } }
+        var opening = words(reply.text)
+        while let first = opening.first, fillerOpeners.contains(first), opening.count > 1 { opening.removeFirst() }
+        let makesIt = opening.count >= 2 && opening[0] == "make" && opening[1] == "it"
+            || opening.count >= 3 && opening[0] == "let's" && opening[1] == "make" && opening[2] == "it"
+        let saysNo = opensWithNo(reply.text)
+        let rejects = makesIt || saysNo || (opening.first.map { $0 != "no" && $0 != "nope" && rejectionOpeners.contains($0) } == true)
+        let hasCarrier = statement.hasNegation || words(statement.text).contains { carriers.contains($0) || $0.hasSuffix("n't") }
+
+        if rejects, !taken.isEmpty {
+            // "Wait" and "Actually" announce a correction that may come a line or two later.
+            let waits = opening.first == "wait" || opening.first == "actually"
+            let reach = waits ? min(lines.count - 1, replyIndex + 2) : replyIndex
+            for index in replyIndex ... reach {
+                let later = lines[index].values
+                for value in taken where !later.contains(where: { $0.isCompatible(with: value) }) {
+                    guard let new = later.first(where: { sameSort($0, value) }) else { continue }
+                    if statement.values.contains(where: { $0.isCompatible(with: new) }) { continue }
+                    return index
+                }
+            }
+        }
+        // A short sentence of the reply that gives another value of the same sort, while the reply
+        // does not say the statement's value again ("Thirty of them." - "Twenty is plenty.";
+        // "sixty dollars for the day" - "It went up, it's seventy five now."). Not a sentence that
+        // agrees or goes on to something else ("And the permit is eight dollars.", "Okay, and bring 12 pens.").
+        if !taken.isEmpty, !hasCarrier {
+            let normalizer = EnglishNormalizer()
+            let ownValues = own.flatMap { lines[$0].values }
+            for piece in reply.text.split(whereSeparator: { ".!".contains($0) }) {
+                // A question back ("Wasn't it planned for the Tuesday?") replaces nothing.
+                if piece.contains("?") { continue }
+                let sentence = words(String(piece))
+                guard (2 ... 7).contains(sentence.count), let first = sentence.first, !continuingOpeners.contains(first),
+                      !continuingOpeners.contains(sentence[1]) else { continue }
+                let values = AnalyzedText(String(piece), normalizer: normalizer, isSpeech: true).values
+                for value in taken where !reply.values.contains(where: { $0.isCompatible(with: value) }) {
+                    guard let new = values.first(where: { sameSort($0, value) }) else { continue }
+                    if statement.values.contains(where: { $0.isCompatible(with: new) }) { continue }
+                    // A value the quote's own line already gave is an echo, not a replacement.
+                    if ownValues.contains(where: { $0.isCompatible(with: new) }) { continue }
+                    return replyIndex
+                }
+            }
+        }
+        if !hasCarrier, saysNo || opening.first == "not" {
+            let quoted = own.reduce(into: Set<String>()) { $0.formUnion(lines[$1].contentStemSet) }
+            let denied = reply.negatedStems.intersection(quoted).intersection(statement.contentStemSet)
+            if !denied.isEmpty, denied.isDisjoint(with: statement.negatedStems) { return replyIndex }
+        }
+        if !hasCarrier, !reply.hasNegation, words(reply.text).contains(where: unavailableWords.contains),
+           taken.contains(where: { value in reply.values.contains { $0.isCompatible(with: value) } })
+        {
+            return replyIndex
+        }
+        return nil
+    }
 }

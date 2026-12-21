@@ -686,6 +686,86 @@ digits for number words count, so an upper bound), `results/summary_facts/asr/`,
   were scored on the same drafts). The rules were written looking at what the checks removed on all
   8 recordings, so the held-out dialogues are not blind for this round. Nothing was run on an iPhone.
 
+## Fifth round: wrong statements on recognizer text (2026-12-21, Mac; no iPhone)
+
+Start: with the fourth round's checks the eight recordings give 1 wrong statement on script text and
+10 on the Apple recognizer's text. Read one by one, the 10 are of two sorts:
+
+- 6 are an offer or a first value that the next speaker turned down or replaced ("is thirty dollars
+  each okay" - "Make it twenty"; "at my place" - "Not your place"; stand 17 - "it was moved"). The
+  recognizer drops the question mark and garbles the words of the correction ("Our stand" heard as
+  one unknown word), the model quotes the line faithfully, and the fourth round's quote checks let
+  it through because the quote does say it.
+- 4 are words the recognizer lost or changed ("must not take the blue pills" heard without "must
+  not"; "No, not Friday" heard as "Friday. Friday."; "Posters" lost; a lost "So no marshmallows").
+
+Three ways were measured. Scores are the summary fact score: right / wrong / negations kept.
+
+**1. The checks read the reply to the quote (kept, in the app).** `QuotedEvidenceCheck.contestingLine`:
+a quoted statement is removed (`superseded_value`) when the first real line after its quote (a) opens
+with a rejection ("No,", "Not", "Actually", "Wait", "Sorry", "Make it") and gives another value of the
+same sort - after "Wait"/"Actually" up to two lines later; (b) opens with "No"/"Not" and denies a word
+the statement asserts; (c) repeats the statement's value and calls it taken/full/closed/booked; or
+(d) has a short sentence (2-7 words, not a question, not opening with "And"/"Okay"...) with another
+value of the same sort while not repeating the statement's value ("Thirty of them." - "Twenty is
+plenty."). Not when the statement itself has a denial or the new value. Switch for measuring:
+`Policy.readsReplyToQuote`, `hs-qwen-eval factscore --no-reply-check`.
+
+| same model drafts | round 4 checks | round 5 checks |
+|---|---|---|
+| 8 recordings, script text | 270 / 1 / 87 (dev 139, held-out 131) | 269 / 0 / 86 (dev 138, held-out 131) |
+| 8 recordings, recognizer text | 252 / 10 / 79 (dev 130, held-out 122) | 252 / 4 / 79 (dev 130, held-out 122) |
+| 4 new recordings, script text (of 152 facts, 68 negations) | 133 / 11 / 60 | 131 / 7 / 60 |
+| 4 new recordings, recognizer text | 116 / 10 / 51 | 115 / 7 / 51 |
+
+Files: `results/summary_facts/q4_*` (round 4, eight recordings), `q5_script_reply`, `q5_asr_reply`,
+`q5_blind_{script,asr}_{raw,strict,quoted,reply}` (before the checks, checks as before round 4,
+round 4, round 5).
+
+**2. Remove statements whose quote the recognizer was unsure of (measured, not adopted).** The
+recognizer's confidence per line is now written by `hs-speech-eval transcribe-list`
+(`results/summary_facts/asr/*.confidence.json`). It is a weak signal: lines with no word error have a
+median lowest-run confidence of 0.58, lines with three or more errors 0.28, with wide overlap. On the
+4 wrong statements left after way 1 (eight recordings, recognizer text, offline on the same
+summaries): removing statements whose line's lowest confidence is under 0.2 removes 2 of the 4 and
+22 of 252 right facts; under 0.1, 1 of 4 and 9 facts; mean confidence under 0.3, 1 of 4 and no fact
+(2 statements). No threshold is worth its cost on this data.
+
+**3. Remove statements whose quote the recognizer's other readings disagree on (measured, not
+adopted).** With `--alternatives` (7 of 289 lines then get a different first reading; taking the best
+reading everywhere would lower word errors from 653 to 538 - an upper bound nobody can reach without
+the script). Removing statements where at least 30 % of the quote's words differ between readings
+removes 2 of the 4 wrong statements and 11 of 252 right facts (34 statements); stricter or looser
+settings are worse. The two it catches are the same two that confidence catches (the lost "must not"
+and the lost "No, not"). Not adopted: 11 right facts for 2 wrong ones, on eight recordings whose
+errors were looked at; it stays the most promising next step if a wrong "allowed" is judged much
+worse than a missing fact.
+
+**New recordings (the blind test).** `tools/summary_facts/dialogs/moving_day.json`, `school_trip.json`
+and their fact lists were written by a separate agent that was told not to read the summarizer, the
+checks, these notes or the results. Rendered and diarized as the others (`prepare.py --blind`,
+`prepare_asr.py <folder> manifest_fused_blind`; recognizer WER 20.9 %, 331/1583). What they showed:
+
+- Rules (a)-(c) of way 1, written from the eight recordings, removed **nothing** on the new ones
+  (11 wrong before and after, script text). The new dialogues replace values in other words ("It went
+  up, it's seventy five now", "Twenty is plenty", "Better leave out the grapes"). Rule (d) was written
+  **after** reading these failures, so for rule (d) the new recordings are not a blind test any more;
+  its 11 -> 7 is a development number. It also costs 2 right facts there (a statement with an old value
+  and a true part goes as a whole).
+- On new material the model with all checks states about 7 wrong things in 4 recordings, on script
+  text too. So the "1 wrong in 8" of the earlier rounds was partly the result of rules shaped on those
+  eight recordings. Most of the errors are of one kind: a proposal or first value given as settled.
+- Read by hand, 3 of the 7 flagged on script text are the fact list being strict, not the summary
+  being wrong ("was initially thought to be the 29th" twice, "decided against the steam train ride");
+  4 are real (van pickup at 8, tickets $7, grapes twice). Left as counted; the lists were not edited
+  after seeing results.
+- Recognition errors as such cost right facts more than they add wrong ones: 131 -> 115 right, 7 and 7 wrong.
+
+**Limits.** Synthetic voices, clips cut with the script's times, Mac files, one run, greedy decoding.
+Nothing here was run on an iPhone. The reply rules read English openers only. Still not caught: a
+replacement without a value ("Better leave out the grapes"), a reply that repeats the old value
+("Seven is the weekend price. On school days it's five"), words the recognizer lost.
+
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
 `--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
@@ -718,8 +798,10 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
 
 - Label correction by the language model was tried on the synthetic scripts (2026-12-20, above) and made
   more wrong labels than right ones; transcripts of real multi-speaker speech were not tried.
-- Recognition errors: with a real recognizer's text 10 statements of the 8 recaps are wrong (2 with
-  script text) and no check after the model catches them (fourth round). Not worked on.
+- Recognition errors (fifth round): the checks now read the reply to a quote (10 -> 4 wrong on the 8
+  recaps with recognizer text). Words the recognizer lost are not caught; removing by confidence or by
+  disagreeing readings was measured and costs too many right facts. On new recordings about 7 wrong
+  statements in 4 recaps remain, mostly a replaced value given as settled.
 - The checks with the quote cover a first recap only; updates and rewrites of a recap are checked as before.
 - A live view of what is being said now (open question, last change, what was said since the user last
   looked) is a proposal only; the line-by-line ledger that would feed it was too noisy with this model.

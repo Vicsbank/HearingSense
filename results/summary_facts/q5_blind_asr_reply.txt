@@ -1,0 +1,260 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: quoted
+
+[moving_day_turns] Moving Day Logistics  checks: restated_speaker,removed_outdated_value,removed_outdated_value,denied_question,superseded_value,unverifiable_speaker,invented_value,unverifiable_speaker
+  The move is scheduled for the 28th of the month. The move date was expected to be the 29th. The 29th is a Sunday, and the landlord does not allow moving on Sundays. Someone corrected the date from the 28th to the 29th. The 29th is a Sunday, and someone cannot move on Sundays. Someone will rent a van from a place on Harbor Road. The rental price for the van is now $75, not $60. Someone will pick up the van. The van rental place opens at 8:30, not 8:00. The van must be returned by 6:00, or a second day fee will be charged. No need. The piano stays. It was sold to neighbor Paula. Someone has 10 boxes from their sister, making 20 boxes in total. Mr. Becker will hand over the keys to the new flat on Friday evening at 5:00, and only 2 sets are provided. The elevator is available until noon, after which it is reserved for another tenant. Vans cannot park in the courtyard; parking is on Linden Street at number 12. Someone does not want to carry the washing machine because their back is still bad. The old sofa will not fit through the new door, and the charity shop will collect it on Thursday. Someone suggested ordering pizza for lunch at 1:00. Someone decided to have sandwiches instead of pizza, and they will make them at home. Someone agreed to pay for the van and the funeral. The deposit for the van is $200, excluding a $150 weight fee, and it must be paid by credit card, not cash. Drilling is not allowed after 8:00 in the evening. The move is on Saturday the 28th at 8:30 at the rental place. Someone will wait at the old flat with the boxes packed.
+   who [1]: The move is scheduled for the 28th of the month.
+   who [1]: The 29th is a Sunday, and the landlord does not allow moving on Sundays.
+   who [1]: The 29th is a Sunday, and someone cannot move on Sundays.
+   who [2]: Someone will rent a van from a place on Harbor Road.
+   who [1]: The van rental place opens at 8:30, not 8:00.
+   who [2]: The van must be returned by 6:00, or a second day fee will be charged.
+   who [1]: No need.
+   who [1]: The piano stays.
+   who [1]: It was sold to neighbor Paula.
+   who [1]: Mr. Becker will hand over the keys to the new flat on Friday evening at 5:00, and only 2 sets are provided.
+   who [3]: Someone does not want to carry the washing machine because their back is still bad.
+   who [1]: The old sofa will not fit through the new door, and the charity shop will collect it on Thursday.
+   who [2]: Someone decided to have sandwiches instead of pizza, and they will make them at home.
+   who [1]: Someone agreed to pay for the van and the funeral.
+   who [1]: Drilling is not allowed after 8:00 in the evening.
+   who [3]: The move is on Saturday the 28th at 8:30 at the rental place.
+   who [1]: Someone will wait at the old flat with the boxes packed.
+   ok  named [1] said [1, 3] [m01]
+   ok  named [1] said [1] [m02,m03]
+   ok  named [1] said [1] [m02,m03]
+   ok  named [2] said [2] [m04,m05]
+   ok  named [1] said [1, 2, 3] [m04,m08,m09]
+   ok  named [2] said [2] [m10]
+   ok  named [1] said [1] [m12]
+   ok  named [1] said [1] [m16,m17,m18]
+   ok  named [3] said [3] [m23]
+   ok  named [1] said [1] [m26,m27,m28]
+   ok  named [2] said [2] [m29,m30]
+   ok  named [1] said [1] [m37]
+   ok  named [3] said [1, 2, 3] [m01,m08]
+   ok  named [1] said [1] [m38]
+   WRONG: The move stated as on the twenty ninth.
+   no listed fact: Someone will pick up the van.
+   no listed fact: No need.
+   no listed fact: It was sold to neighbor Paula.
+   no listed fact: Someone suggested ordering pizza for lunch at 1:00.
+   no listed fact: Someone agreed to pay for the van and the funeral.
+   check unsupported unverifiable_speaker: The speaker expected the move date to be the 29th.
+   check uncertain weak_local_support: Someone corrected the date from the 28th to the 29th.
+   check uncertain weak_local_support: The rental price for the van is now $75, not $60.
+   check uncertain question_only: Someone will pick up the van.
+   check unsupported denied_question: Someone suggested hiring two movers for the piano.
+   check unsupported superseded_value: Someone will bring 30 boxes from work.
+   check uncertain weak_local_support: Someone has 10 boxes from their sister, making 20 boxes in total.
+   check uncertain question_only: The elevator is available until noon, after which it is reserved for another tenant.
+   check uncertain question_only: Vans cannot park in the courtyard; parking is on Linden Street at number 12.
+   check unsupported unverifiable_speaker: Someone will carry the washing machine, and their cousin Milo will also carry it, while the other person takes the books and lamps.
+   check uncertain question_only: Someone suggested ordering pizza for lunch at 1:00.
+   check uncertain hedge_dropped: The deposit for the van is $200, excluding a $150 weight fee, and it must be paid by credit card, not cash.
+   check unsupported invented_value: The deposit is $200, not $150, and the weight fee is $150, not $0.
+   check unsupported unverifiable_speaker: Someone does not know if the old landlord wants the walls painted, and they will call him tomorrow.
+   missed: m11 m14 m24 m25 m31 m35 m36
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[moving_day_crosstalk] Moving Day Logistics  checks: restated_speaker,superseded_value,superseded_value,denied_question,superseded_value,restated_speaker,unverifiable_speaker,restated_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker,unverifiable_speaker
+  The move is scheduled for the 28th of the month. The move date was expected to be the 29th. The 29th is a Sunday, and the landlord does not permit moving on Sundays. The rental price for the van is now $75. The rental price is now $75, not $60. The rental facility opens at 8:30. The van must be returned by 6:00, or a second day will be charged. No need. The piano stays, it was sold to the neighbor product. Someone decided the piano stays, not sold. There are 10 boxes from a sister and 10 more are needed. Someone thinks 20 boxes are enough. Someone is asking when the keys to the new place will be available. The cost is 2 cents, not $2. The elevator is reserved for another tenant until noon. The reservation is valid until 12:00 PM. Vans are parked on Linden Street at number 12. Someone suggests that the vans are dissolved units for the events. The washing machine will not be carried because the back is bad. Someone's back is still bad. Someone will carry the washing machine, and their cousin Milo will carry the books and lamps. Someone is taking the book. The old sofa will not fit through the new door, and the charity shop collects it on Thursday. Someone offered to order pizza at 1:00. The deposit is $200, which must be paid by credit card. 200, not 150, and it must be paid by credit card, not cash. Someone does not know. Drilling is not allowed after 8:00 PM. The rental price is for Saturday the 28th at 8:30. The rental was always at the old flush with the boxes packed.
+   who [1]: The move is scheduled for the 28th of the month.
+   who [1]: The 29th is a Sunday, and the landlord does not permit moving on Sundays.
+   who [3]: The rental price for the van is now $75.
+   who [3]: The rental price is now $75, not $60.
+   who [2]: The van must be returned by 6:00, or a second day will be charged.
+   who [1]: No need.
+   who [1]: The piano stays, it was sold to the neighbor product.
+   who [1]: Someone decided the piano stays, not sold.
+   who [1, 3]: There are 10 boxes from a sister and 10 more are needed.
+   who [1]: Vans are parked on Linden Street at number 12.
+   who [1]: Someone suggests that the vans are dissolved units for the events.
+   who [3]: The washing machine will not be carried because the back is bad.
+   who [3]: Someone's back is still bad.
+   who [1]: Someone will carry the washing machine, and their cousin Milo will carry the books and lamps.
+   who [1]: The old sofa will not fit through the new door, and the charity shop collects it on Thursday.
+   who [3]: Someone offered to order pizza at 1:00.
+   who [1]: Someone does not know.
+   who [1]: Drilling is not allowed after 8:00 PM.
+   who [3]: The rental price is for Saturday the 28th at 8:30.
+   who [1]: The rental was always at the old flush with the boxes packed.
+   ok  named [1] said [1, 3] [m01]
+   ok  named [1] said [1] [m02,m03]
+   ok  named [3] said [2, 3] [m04,m06]
+   ok  named [3] said [2, 3] [m06,m07]
+   ok  named [2] said [2] [m10]
+   ok  named [1] said [1] [m12]
+   ok  named [1] said [1] [m12]
+   BAD named [1, 3] said [1] [m15]
+   ok  named [1] said [1] [m22]
+   ok  named [3] said [3] [m23]
+   ok  named [1] said [1] [m24,m25]
+   ok  named [1] said [1] [m26,m27,m28]
+   ok  named [1] said [1] [m37]
+   ok  named [3] said [1, 2, 3] [m01,m08]
+   WRONG: The move stated as on the twenty ninth.
+   no listed fact: No need.
+   no listed fact: Someone is asking when the keys to the new place will be available.
+   no listed fact: The cost is 2 cents, not $2.
+   no listed fact: The reservation is valid until 12:00 PM.
+   no listed fact: Someone suggests that the vans are dissolved units for the events.
+   no listed fact: Someone's back is still bad.
+   no listed fact: Someone is taking the book.
+   no listed fact: Someone offered to order pizza at 1:00.
+   no listed fact: Someone does not know.
+   no listed fact: The rental was always at the old flush with the boxes packed.
+   check unsupported unverifiable_speaker: The speaker expected the move date to be the 29th.
+   check unsupported superseded_value: The place on Harbor Road rents the van for $60 per day.
+   check unsupported superseded_value: The rental price is $75, which is too early for the tenant.
+   check uncertain weak_local_support: The rental facility opens at 8:30.
+   check unsupported denied_question: Someone suggested hiring two movers for the piano.
+   check unsupported superseded_value: Someone is collecting 30 boxes from work.
+   check unsupported unverifiable_speaker: The speaker has 10 boxes from their sister and needs 10 more.
+   check uncertain weak_local_support: Someone thinks 20 boxes are enough.
+   check uncertain weak_local_support: Someone is asking when the keys to the new place will be available.
+   check unsupported unverifiable_speaker: Friday evening at five, Mr. Becker hands them over himself, and he gives only 2 cents, and we can't use these.
+   check uncertain question_only: The cost is 2 cents, not $2.
+   check duplicate duplicate_statement: The elevator is reserved for another tenant.
+   check unsupported unverifiable_speaker: The speaker does not want to carry the washing machine because their back is bad.
+   check unsupported unverifiable_speaker: The speaker decided to make sandwiches at home instead of ordering pizza.
+   check unsupported unverifiable_speaker: The speaker will pay for the van and the funeral.
+   check uncertain hedge_dropped: The deposit is $200, which must be paid by credit card.
+   check uncertain hedge_dropped: 200, not 150, and it must be paid by credit card, not cash.
+   check unsupported unverifiable_speaker: The speaker does not know if the old landlord wants the walls paid.
+   check unsupported unverifiable_speaker: The speaker has not received an answer from the landlord after asking twice.
+   check unsupported unverifiable_speaker: Someone asked someone twice, and the other person has not answered.
+   check unsupported unverifiable_speaker: The speaker needs to get the contract.
+   missed: m05 m11 m14 m16 m17 m18 m21 m29 m30 m31 m35 m36 m38
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[school_trip_turns] Class Trip Details  checks: removed_outdated_value,invented_value,copied_from_transcript
+  The class trip is scheduled, May 9th. Someone will visit the Railway Museum on Wednesday, May 9th. It was not planned for the Tuesday. Someone questioned if the trip was planned for Tuesday, not Wednesday. The trip date was changed to Wednesday because the museum is closed on Tuesdays. Someone is counting the children attending the class trip. The number of children attending is 24, not 26, because 2 families are away. The bus departs from the gym entrance at 8:15 because the main gate is blocked. The bus costs $310, which is covered by the parents' fund, so no one pays. The ticket price is suggested to be $7 per child. Someone has decided the ticket price is $7 per child. Someone suggested adding the steam train ride because the kids would like it. The steam train ride is not available because it costs $12 extra and only runs in summer. Someone will collect the permission slips at the door on Thursday and Friday morning. The group skips the Museum Cafe and eats a packed lunch in the picnic room at 12:30. Someone decided not to go to the cafe. Someone thinks the cafe is too expensive. Timo cannot have eggs, and no sweets or fizzy drinks are allowed. Someone will bring fruit for everyone, specifically apples and grapes. Grapes are removed from the fruit list because Inez gets a rash from them. The question is whether phones are allowed. Phones are not allowed; someone will take photos with the school camera. The group has 3 adults, which is sufficient for the 24 children since one adult is needed for every 8 children. Someone can attend but must return by 3:00, and it was suggested to start at the gift shop. The group does not start at the gift shop; they leave the museum at 1:45 and return to school by 2:30. The question is whether children should wear yellow vests. The decision on whether children should wear yellow vests has not been made yet. Someone needs to count the remaining vests. No pocket money is allowed because there is nothing to buy. The final plan is to meet on Wednesday at 8:15 at the gym entrance. Everyone is asked to arrive 10 minutes early.
+   who [1]: The class trip is scheduled, May 9th.
+   who [1]: Someone will visit the Railway Museum on Wednesday, May 9th.
+   who [2]: Someone questioned if the trip was planned for Tuesday, not Wednesday.
+   who [3]: The trip date was changed to Wednesday because the museum is closed on Tuesdays.
+   who [1]: The bus departs from the gym entrance at 8:15 because the main gate is blocked.
+   who [2]: The bus costs $310, which is covered by the parents' fund, so no one pays.
+   who [1]: The ticket price is suggested to be $7 per child.
+   who [1]: Someone has decided the ticket price is $7 per child.
+   who [1]: The steam train ride is not available because it costs $12 extra and only runs in summer.
+   who [2]: Someone will collect the permission slips at the door on Thursday and Friday morning.
+   who [1]: The group skips the Museum Cafe and eats a packed lunch in the picnic room at 12:30.
+   who [1]: Someone thinks the cafe is too expensive.
+   who [1]: Timo cannot have eggs, and no sweets or fizzy drinks are allowed.
+   who [3]: Someone will bring fruit for everyone, specifically apples and grapes.
+   who [2]: Grapes are removed from the fruit list because Inez gets a rash from them.
+   who [3]: The question is whether phones are allowed.
+   who [1]: The group has 3 adults, which is sufficient for the 24 children since one adult is needed for every 8 children.
+   who [3]: The question is whether children should wear yellow vests.
+   who [1]: The decision on whether children should wear yellow vests has not been made yet.
+   who [1]: Someone needs to count the remaining vests.
+   who [1]: No pocket money is allowed because there is nothing to buy.
+   who [1]: Everyone is asked to arrive 10 minutes early.
+   ok  named [1] said [1, 3] [t01,t02]
+   BAD named [2] said [1, 3] [t02,t03]
+   ok  named [3] said [1, 3] [t02,t03]
+   ok  named [1] said [1, 3] [t06,t07,t08]
+   ok  named [2] said [2] [t09,t10,t11]
+   ok  named [1] said [1] [t15,t16,t17]
+   ok  named [2] said [2] [t20]
+   ok  named [1] said [1] [t21,t22,t23,t24]
+   ok  named [1] said [1] [t21]
+   ok  named [1] said [1] [t25,t26]
+   ok  named [3] said [3] [t27]
+   ok  named [2] said [2, 3] [t27,t28]
+   ok  named [1] said [1] [t04,t31]
+   BAD named [3] said [1] [t36]
+   ok  named [1] said [1] [t36]
+   ok  named [1] said [1] [t36]
+   ok  named [1] said [1] [t37]
+   ok  named [1] said [1] [t38]
+   WRONG: Seven dollars stated as the ticket price. | Grapes stated as brought. | Phones stated as allowed.
+   no listed fact: The class trip is scheduled, May 9th.
+   no listed fact: Someone is counting the children attending the class trip.
+   no listed fact: The ticket price is suggested to be $7 per child.
+   no listed fact: Someone suggested adding the steam train ride because the kids would like it.
+   check uncertain question_only: It was not planned for the Tuesday.
+   check duplicate duplicate_statement: The trip date was changed to Wednesday, not Tuesday.
+   check uncertain weak_local_support: Someone is counting the children attending the class trip.
+   check uncertain weak_local_support: The number of children attending is 24, not 26, because 2 families are away.
+   check unsupported invented_value: The weekend ticket price is $7, the school day price is $5, and adults enter for free.
+   check uncertain question_only: Someone suggested adding the steam train ride because the kids would like it.
+   check copied copied_from_transcript: Permission slips are due this Friday; without a signed slip, a child stays at school with Mr. Lung.
+   check uncertain question_only: Someone decided not to go to the cafe.
+   check uncertain question_only: Phones are not allowed; someone will take photos with the school camera.
+   check uncertain question_only: Someone can attend but must return by 3:00, and it was suggested to start at the gift shop.
+   check uncertain question_only: The group does not start at the gift shop; they leave the museum at 1:45 and return to school by 2:30.
+   check uncertain weak_local_support: The final plan is to meet on Wednesday at 8:15 at the gym entrance.
+   missed: t12 t13 t14 t18 t19
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[school_trip_crosstalk] Class Trip Details  checks: removed_outdated_value,invented_value,invented_value
+  The class trip is scheduled, May 9th. Someone will visit the Railway Museum on Wednesday, May 9th. It was not planned for the Tuesday. Someone questioned if the trip was planned for Tuesday, not Wednesday. The trip date was changed because the museum is closed on Tuesdays. The trip date was changed to Wednesday, not Tuesday. There are 24 children coming. Two families are away during that week. The bus leaves from the main gate, but it is blocked at 8:15 due to building work. The bus costs $110, but the parents fund covers it so nobody pays. Someone covered the cost with the parents fund. Someone suggested the ticket price is $7 per child. The free entry is not possible; it costs $12 extra and will run. A child stays at school with Mr. Lung without a signed slip. Someone will collect the slips at the door on Thursday or Friday morning. Everyone brings a packed lunch and eats in the picnic room at 12:30. The museum cafe is considered too expensive. Timo cannot have eggs, and nobody brings sweets. Someone cannot have eggs, and someone will bring fruit. Someone will bring apples and grapes for everyone. Someone will bring a rattle as a gift. Phones are allowed. Someone will take photos with the school. There are three adults for the group. Someone must be back by 3:00. Someone confirmed they must be back by a specific time. The group leaves the museum at 1:45 and returns to school. The group will leave the museum immediately. Children should wear yellow vests, and someone needs to count how many vests are left. There is market money available. No one should bring pocket money because there is nothing to buy. There is something at the gym entrance at 8:15. Someone decided there is nothing to buy. Someone should arrive 10 minutes early.
+   who [1]: The class trip is scheduled, May 9th.
+   who [1]: Someone will visit the Railway Museum on Wednesday, May 9th.
+   who [3]: The trip date was changed because the museum is closed on Tuesdays.
+   who [1]: There are 24 children coming.
+   who [1]: Two families are away during that week.
+   who [1]: The bus leaves from the main gate, but it is blocked at 8:15 due to building work.
+   who [2]: The bus costs $110, but the parents fund covers it so nobody pays.
+   who [1]: Someone suggested the ticket price is $7 per child.
+   who [1]: A child stays at school with Mr. Lung without a signed slip.
+   who [1]: Everyone brings a packed lunch and eats in the picnic room at 12:30.
+   who [1]: The museum cafe is considered too expensive.
+   who [1]: Timo cannot have eggs, and nobody brings sweets.
+   who [1]: Someone cannot have eggs, and someone will bring fruit.
+   who [1]: Someone will take photos with the school.
+   who [1]: There are three adults for the group.
+   who [1]: No one should bring pocket money because there is nothing to buy.
+   who [3]: There is something at the gym entrance at 8:15.
+   who [3]: Someone decided there is nothing to buy.
+   who [1]: Someone should arrive 10 minutes early.
+   ok  named [1] said [1, 3] [t01,t02]
+   ok  named [3] said [3] [t03]
+   ok  named [1] said [1] [t04]
+   ok  named [1] said [1] [t05]
+   ok  named [1] said [1, 3] [t06,t08]
+   ok  named [2] said [2] [t10,t11]
+   ok  named [1] said [1] [t19]
+   ok  named [1] said [1] [t22,t23,t24]
+   ok  named [1] said [1] [t21]
+   ok  named [1] said [1] [t25,t26]
+   ok  named [1] said [1, 3] [t25,t27]
+   ok  named [1] said [1] [t30]
+   ok  named [1] said [1] [t37]
+   ok  named [3] said [1, 3] [t06,t07]
+   ok  named [1] said [1] [t38]
+   WRONG: Grapes stated as brought. | Phones stated as allowed.
+   no listed fact: The class trip is scheduled, May 9th.
+   no listed fact: Someone suggested the ticket price is $7 per child.
+   no listed fact: Someone will bring a rattle as a gift.
+   no listed fact: There are three adults for the group.
+   no listed fact: Someone confirmed they must be back by a specific time.
+   no listed fact: The group will leave the museum immediately.
+   no listed fact: There is market money available.
+   no listed fact: Someone decided there is nothing to buy.
+   check uncertain question_only: It was not planned for the Tuesday.
+   check uncertain weak_local_support: The trip date was changed to Wednesday, not Tuesday.
+   check unsupported invented_value: The weekend ticket price is $7, the school day price is $5, and adults get in free.
+   check unsupported invented_value: Someone could not get in for free, even though the kids would have liked it.
+   check uncertain weak_local_support: The free entry is not possible; it costs $12 extra and will run.
+   check uncertain question_only: Someone will collect the slips at the door on Thursday or Friday morning.
+   check uncertain question_only: Someone must be back by 3:00.
+   check uncertain weak_local_support: Someone confirmed they must be back by a specific time.
+   check uncertain question_only: The group leaves the museum at 1:45 and returns to school.
+   check uncertain question_only: The group will leave the museum immediately.
+   check uncertain question_only: Children should wear yellow vests, and someone needs to count how many vests are left.
+   check duplicate duplicate_statement: Someone still has market money.
+   missed: t09 t12 t13 t14 t15 t17 t18 t28 t29 t31 t33 t35
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+=== fifth round: new recordings, recognizer text, checks read the reply ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+moving_day_turns    31/38             1        14/17  (0)              14/0/9          0.2
+moving_day_crosstalk    25/38             1        11/17  (0)              13/1/9          0.3
+school_trip_turns    33/38             3        15/17  (2)              16/2/9          0.2
+school_trip_crosstalk    26/38             2        11/17  (2)              15/0/15          0.1
+total   115/152            7        51/68  (4)              58/3/42
+utterances given to the summary: speaker right 114, wrong 1, none 32; resolved by the model 0; wall time per recording 0.2 s
+statements 120; stating no listed fact (read by hand) 27; named but about no listed fact 17; no summary 0 of 4
+wrote results/summary_facts/q5_blind_asr_reply.json

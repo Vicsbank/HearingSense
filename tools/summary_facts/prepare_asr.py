@@ -7,13 +7,13 @@ Mac (`hs-speech-eval transcribe-list`, the app's `AppleSpeechTranscriber`), and 
 with the recognized text in place of the script text, and a manifest for `hs-qwen-eval factscore`.
 
     cd packages/HearingSenseKit && swift build --product hs-speech-eval && cd ../..
-    python3 -I tools/summary_facts/prepare_asr.py <empty working folder for the clips>
+    python3 -I tools/summary_facts/prepare_asr.py <empty working folder for the clips> [manifest name, default manifest_fused]
 
 Limits: the lines are cut by the script's times, not by the app's own segmentation; a clip of a
 recording with overlapping speech also holds its neighbours' words; the Mac reads files, not an
 iPhone microphone. Synthetic voices only. Forward-only inference.
 
-Output: results/summary_facts/asr/<recording>.script.json, results/summary_facts/manifest_fused_asr.json.
+Output: results/summary_facts/asr/<recording>.script.json and .confidence.json, results/summary_facts/<manifest name>_asr.json.
 """
 import json
 import subprocess
@@ -28,13 +28,14 @@ TOOL = ROOT / "packages/HearingSenseKit/.build/debug/hs-speech-eval"
 
 
 def main() -> int:
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         print(__doc__)
         return 2
     work = Path(sys.argv[1]).resolve()
     clips = work / "clips"
     clips.mkdir(parents=True, exist_ok=True)
-    manifest = json.loads((OUT / "manifest_fused.json").read_text())
+    source = sys.argv[2] if len(sys.argv) == 3 else "manifest_fused"
+    manifest = json.loads((OUT / f"{source}.json").read_text())
     rows = ["id\tspeaker\ttext"]
     for item in manifest:
         name = item["name"]
@@ -55,15 +56,21 @@ def main() -> int:
     (work / "lines.tsv").write_text("\n".join(rows) + "\n")
     subprocess.run([str(TOOL), "transcribe-list", "--list", str(work / "lines.tsv"), "--audio", str(clips),
                     "--out", str(work / "transcript.json")], check=True)
+
     heard = {line["id"]: line["hypothesis"].strip() for line in json.loads((work / "transcript.json").read_text())["lines"]}
+    confidence = {line["id"]: {"mean": line.get("meanConfidence"), "minimum": line.get("minimumConfidence")}
+                  for line in json.loads((work / "transcript.json").read_text())["lines"]}
     (OUT / "asr").mkdir(exist_ok=True)
     for item in manifest:
         name = item["name"]
         script = json.loads((DATA / f"{name}.script.json").read_text())
         lines = [dict(entry, text=heard[f"{name}_{index:03d}"]) for index, entry in enumerate(script)]
         (OUT / "asr" / f"{name}.script.json").write_text(json.dumps([line for line in lines if line["text"]], indent=1) + "\n")
+        # The recognizer's own confidence per kept line (uncalibrated; numbers only).
+        (OUT / "asr" / f"{name}.confidence.json").write_text(json.dumps(
+            [confidence[f"{name}_{index:03d}"] for index, line in enumerate(lines) if line["text"]], indent=1) + "\n")
         item["script"] = f"asr/{name}.script.json"
-    (OUT / "manifest_fused_asr.json").write_text(json.dumps(manifest, indent=1) + "\n")
+    (OUT / f"{source}_asr.json").write_text(json.dumps(manifest, indent=1) + "\n")
     return 0
 
 

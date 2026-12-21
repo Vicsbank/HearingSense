@@ -128,6 +128,73 @@ import Testing
         #expect(quoted.corrections == [ReasonCode.supersededValue.rawValue])
     }
 
+    // MARK: Turned down or replaced by the reply
+
+    @Test func anOfferTheNextLineReplacesIsNotAFact() {
+        // The recognizer wrote the question without its question mark.
+        let lines = ["I'll get the snacks is $40 each okay.", "Make it 30. We don't need juice."]
+        let statement = ["Someone will get the snacks for $40 each."]
+        #expect(run(statement, quotes: ["I'll get the snacks is $40 each okay"], lines: lines).summaryStatements.isEmpty)
+        // The statement that reports the change stands.
+        let change = ["The snacks cost $30 each, not $40."]
+        #expect(run(change, quotes: ["Make it 30."], lines: lines).summaryStatements == change)
+    }
+
+    @Test func aPlaceTheNextLineTurnsDownIsNotAFact() {
+        let lines = ["So Sunday at 4 at my garage.", "Okay.", "Not your garage, the door is stuck. At the depot."]
+        let statement = ["The group meets on Sunday at 4:00 at the garage."]
+        let quoted = run(statement, quotes: ["So Sunday at 4 at my garage."], lines: lines)
+        #expect(quoted.summaryStatements.isEmpty)
+        #expect(quoted.corrections == [ReasonCode.supersededValue.rawValue])
+    }
+
+    @Test func aValueCorrectedAfterAWaitIsNotAFact() {
+        let lines = ["Our table is number 14, next to the stairs.", "Wait, I thought it was changed. Let me look it up.",
+                     "It was changed. Table 31 now, by the lifts."]
+        #expect(run(["The table is number 14, next to the stairs."], quotes: ["Our table is number 14, next to the stairs."], lines: lines)
+            .summaryStatements.isEmpty)
+        let now = ["The table is number 31 now, by the lifts."]
+        #expect(run(now, quotes: ["Table 31 now, by the lifts."], lines: lines).summaryStatements == now)
+    }
+
+    @Test func aRoomTheNextLineCallsTakenIsNotAFact() {
+        let lines = ["Then we meet at four fifteen in hall nine.", "Hall nine is booked on Mondays. The studio is free, though."]
+        #expect(run(["The group meets at 4:15 in hall 9."], quotes: ["Then we meet at four fifteen in hall nine."], lines: lines)
+            .summaryStatements.isEmpty)
+    }
+
+    @Test func aReplyThatAgreesOrSpeaksOfSomethingElseContestsNothing() {
+        for reply in ["No problem, 40 copies it is.", "So no running in the hall. I'll be back around 5:30.", "Okay, and bring 12 pens.",
+                      "No, wait, who has the key?"]
+        {
+            let lines = ["We need 40 copies for the visitors.", reply]
+            let statement = ["The group needs 40 copies for the visitors."]
+            #expect(run(statement, quotes: ["We need 40 copies for the visitors."], lines: lines).summaryStatements == statement)
+        }
+        #expect(QuotedEvidenceCheck.opensWithNo("No, not Friday."))
+        #expect(QuotedEvidenceCheck.opensWithNo("Oh no. Make it eight."))
+        #expect(!QuotedEvidenceCheck.opensWithNo("No driving home alone for her."))
+        #expect(!QuotedEvidenceCheck.opensWithNo("Nobody goes before twelve."))
+    }
+
+    @Test func aShortReplyWithAnotherValueReplacesTheQuotedOne() {
+        let lines = ["I'll bring chairs from the hall. Fifty of them.", "Thirty is plenty. We have some in the shed."]
+        #expect(run(["Someone will bring 50 chairs from the hall."], quotes: ["I'll bring chairs from the hall. Fifty of them."], lines: lines)
+            .summaryStatements.isEmpty)
+        // A question back, an echo of the value, or a sentence that goes on to something else replaces nothing.
+        for reply in ["Wasn't it thirty last year?", "Fifty, got it. Thirty are in the shed already.", "And the hall costs thirty dollars."] {
+            let lines = ["I'll bring chairs from the hall. Fifty of them.", reply]
+            let statement = ["Someone will bring 50 chairs from the hall."]
+            #expect(run(statement, quotes: ["I'll bring chairs from the hall. Fifty of them."], lines: lines).summaryStatements == statement)
+        }
+    }
+
+    @Test func withoutItsQuoteAStatementIsNotHeldToTheReply() {
+        let lines = ["I'll get the snacks is $40 each okay.", "Make it 30. We don't need juice."]
+        let statement = ["Someone will get the snacks for $40 each."]
+        #expect(run(statement, quotes: ["The parrot may sit on the porch all day"], lines: lines) == run(statement, lines: lines))
+    }
+
     // MARK: What the quote does not answer
 
     @Test func aCopyOfALongLineIsStillACopy() {

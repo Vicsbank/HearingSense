@@ -369,6 +369,8 @@ case "factscore":
     policy.rewriteTimeout = 1800
     // `--strict-checks`: quoted statements get the checks of a narrative recap (before 2026-12-21).
     policy.usesQuotedEvidence = !arguments.contains("--strict-checks")
+    // `--no-reply-check`: the checks with the quote as of the fourth round (without `contestingLine`).
+    policy.readsReplyToQuote = !arguments.contains("--no-reply-check")
     // `--drafts <file>`: the model's answers of an earlier run are read from the file and new ones
     // added to it, so that two ways of checking are scored on the very same drafts.
     let caching = CachingSummarizer(base: engine, file: option("--drafts"))

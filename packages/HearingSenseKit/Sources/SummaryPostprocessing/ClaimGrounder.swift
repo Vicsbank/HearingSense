@@ -181,6 +181,10 @@ public struct ClaimGrounder: Sendable {
         {
             return GroundingResult(verdict: .unsupported, reason: .supersededValue, evidenceLines: [correction.newLine])
         }
+        // A quoted statement that the line after its quote turned down or replaced.
+        if configuration.readsReplyToQuote, let quote, let line = QuotedEvidenceCheck.contestingLine(for: statement, quote: quote, transcript: transcript) {
+            return GroundingResult(verdict: .unsupported, reason: .supersededValue, evidenceLines: [line])
+        }
         // Claims about the recording or about what was not said need reading.
         if isMeta || isAbsenceClaim(statement) {
             return GroundingResult(verdict: .uncertain, reason: isMeta ? .metaStatement : .absenceClaim)

@@ -46,7 +46,24 @@ def diarize(recording: str, engine: str, me: int | None, voiceprint: bool = Fals
     return f"diarization/{name}.json"
 
 
+def blind() -> int:
+    """`--blind`: the dialogues written without sight of the summarizer (fused engine, plain)."""
+    (OUT / "diarization").mkdir(parents=True, exist_ok=True)
+    items = []
+    for dialog in ("moving_day", "school_trip"):
+        for mix in ("turns", "crosstalk"):
+            recording = f"{dialog}_{mix}"
+            path = diarize(recording, "fused", None)
+            if path:
+                items.append({"name": recording, "split": "blind", "script": "../../" + str((DATA / f"{recording}.script.json").relative_to(ROOT)),
+                              "facts": f"../../tools/summary_facts/{dialog}.facts.json", "diarization": path})
+    (OUT / "manifest_fused_blind.json").write_text(json.dumps(items, indent=1) + "\n")
+    return 0
+
+
 def main() -> int:
+    if "--blind" in sys.argv:
+        return blind()
     (OUT / "diarization").mkdir(parents=True, exist_ok=True)
     relative = lambda path: "../../" + str(path.relative_to(ROOT))
     text = []

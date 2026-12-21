@@ -463,6 +463,9 @@ public struct ConversationRecapEngine: Sendable {
         /// with it is judged against its quote (`QuotedEvidenceCheck`). false: every statement gets
         /// the checks of a narrative recap (the behaviour before 2026-12-21; for measuring).
         public var usesQuotedEvidence = true
+        /// With `usesQuotedEvidence`: a quoted statement that the line after its quote turned down
+        /// or replaced is removed. false: for measuring.
+        public var readsReplyToQuote = true
         /// Window 9: what happens to statements the deterministic grounding cannot decide
         /// (`uncertain`: paraphrases, claims of absence). `.off`: they stay, listed as unverified.
         /// `.uncertainOnly`: one request to the model that wrote the draft covers just those
@@ -706,6 +709,7 @@ public struct ConversationRecapEngine: Sendable {
         configuration.copiedMinimumWords = validator.copiedMinimumWords
         configuration.verbatimRun = validator.verbatimRun
         configuration.maximumVerbatimShare = policy.maximumVerbatimShare
+        configuration.readsReplyToQuote = policy.readsReplyToQuote
         return SummaryPostprocessor(configuration: configuration)
     }
 
