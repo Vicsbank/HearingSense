@@ -389,11 +389,34 @@ actor CachingSummarizer: ConversationSummarizing {
     func prewarm() async {}
     func recap(transcript: String, notes: [String]) async throws -> RecapDraft {
         let key = transcript + "\u{1}" + notes.joined(separator: "\u{1}")
-        if let known = recaps[key] { hits += 1; lastDraft = known; return known }
+        if let known = recaps[key] { hits += 1; let judged = await self.judged(known, transcript: transcript); lastDraft = judged; return judged }
         let draft = try await base.recap(transcript: transcript, notes: notes)
         recaps[key] = draft
-        lastDraft = draft
-        return draft
+        let judged = await self.judged(draft, transcript: transcript)
+        lastDraft = judged
+        return judged
+    }
+
+    /// `--reply-judge`: the model's reading of the lines after each quote, applied to a stored draft
+    /// (the same drafts as the other ways of checking). Verdicts are kept per statement and transcript.
+    private var judge: (@Sendable ([String], [String], [String]) async -> Set<Int>)?
+    private var verdicts: [String: [Int]] = [:]
+    private(set) var judgedAway = 0
+    func setJudge(_ judge: @escaping @Sendable ([String], [String], [String]) async -> Set<Int>) { self.judge = judge }
+    private func judged(_ draft: RecapDraft, transcript: String) async -> RecapDraft {
+        guard let judge, !draft.quotedEvidence.isEmpty else { return draft }
+        let statements = draft.quotedEvidence.map(\.statement), quotes = draft.quotedEvidence.map(\.quote)
+        let gone: Set<Int>
+        if let known = verdicts[transcript] { gone = Set(known) } else {
+            gone = await judge(statements, quotes, transcript.split(whereSeparator: \.isNewline).map(String.init))
+            verdicts[transcript] = gone.sorted()
+        }
+        guard gone.count < statements.count else { return draft }
+        judgedAway += gone.count
+        let kept = draft.quotedEvidence.indices.filter { !gone.contains($0) }.map { draft.quotedEvidence[$0] }
+        var out = RecapDraft(title: draft.title, summary: kept.map(\.statement).joined(separator: " "))
+        out.quotedEvidence = kept
+        return out
     }
     func update(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft { try await base.update(previous: previous, newTranscript: newTranscript) }
     func rewrite(previous: RecapDraft, newTranscript: String) async throws -> RecapDraft { try await base.rewrite(previous: previous, newTranscript: newTranscript) }

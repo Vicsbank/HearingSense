@@ -34,6 +34,11 @@ extension OpenModelRecapProtocol {
         /// With `fill`: also the lines whose facts miss something code can see (`QuotedFactCheck.gaps`):
         /// a "not", a number, a weekday or an "I'll …" of the line that none of its facts carries.
         public var gaps = false
+        /// Sixth round: each fact is shown to the model with the line it came from and the lines
+        /// said right after it; a fact those lines turned down or changed is left out.
+        public var replies = false
+        /// Lines after the quote that the `replies` request shows.
+        public var replyLines = 2
         /// Lines before the new one that come along (`each`, `fill`).
         public var contextLines = 6
 
@@ -62,8 +67,10 @@ extension OpenModelRecapProtocol {
                 case "check": check = true
                 case "gaps": fill = true; gaps = true
                 case "ledger": each = true; replacing = true
+                case "replies": replies = true
                 default:
                     if part.hasPrefix("chunks="), let count = Int(part.dropFirst(7)) { chunkLines = max(0, count) }
+                    if part.hasPrefix("after="), let count = Int(part.dropFirst(6)) { replyLines = max(1, count) }
                     if part.hasPrefix("context="), let count = Int(part.dropFirst(8)) { contextLines = max(0, count) }
                 }
             }
@@ -180,6 +187,36 @@ extension OpenModelRecapProtocol {
             if verdict.lowercased() != "keep" { out.insert(number - 1) }
         }
         return out
+    }
+
+    /// The `replies` option: one short request per fact.
+    public static let replyInstructions = """
+    You check one fact noted from a conversation. You get the fact, the line it was taken from, and the lines \
+    that were said right after that line.
+
+    Decide whether the later lines take the fact back:
+    CHANGED - a later line turns it down, says it is wrong, or replaces something in it with another value \
+    (another number, price, time, day, place or thing), so the fact as written is not what was settled.
+    STANDS - the later lines agree with it, add to it, or talk about something else. A different number about \
+    a different thing does not change the fact. When unsure, STANDS.
+
+    Answer with one word: CHANGED or STANDS.
+    """
+
+    public static func replyMessage(fact: String, line: String, after: [String]) -> String {
+        "Fact: " + fact + "\nTaken from: \"" + line + "\"\nSaid right after:\n" + after.map { "- " + $0 }.joined(separator: "\n")
+    }
+
+    /// true: the model says the later lines took the fact back. nil: no readable answer (the fact stays).
+    public static func parseReply(_ answer: String) -> Bool? {
+        let text = answer.uppercased()
+        let changed = text.range(of: "CHANGED"), stands = text.range(of: "STANDS")
+        switch (changed, stands) {
+        case (nil, nil): return nil
+        case (.some, nil): return true
+        case (nil, .some): return false
+        case let (.some(one), .some(other)): return one.lowerBound < other.lowerBound
+        }
     }
 
     /// The last request of the `settle` option.

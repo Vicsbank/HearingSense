@@ -50,14 +50,17 @@ def blind() -> int:
     """`--blind`: the dialogues written without sight of the summarizer (fused engine, plain)."""
     (OUT / "diarization").mkdir(parents=True, exist_ok=True)
     items = []
-    for dialog in ("moving_day", "school_trip"):
+    # `--blind` alone: the fifth round's two; `--blind <manifest suffix> <dialog> ...`: others.
+    extra = sys.argv[sys.argv.index("--blind") + 1:]
+    suffix, dialogs = (extra[0], extra[1:]) if len(extra) > 1 else ("blind", ["moving_day", "school_trip"])
+    for dialog in dialogs:
         for mix in ("turns", "crosstalk"):
             recording = f"{dialog}_{mix}"
             path = diarize(recording, "fused", None)
             if path:
-                items.append({"name": recording, "split": "blind", "script": "../../" + str((DATA / f"{recording}.script.json").relative_to(ROOT)),
+                items.append({"name": recording, "split": suffix, "script": "../../" + str((DATA / f"{recording}.script.json").relative_to(ROOT)),
                               "facts": f"../../tools/summary_facts/{dialog}.facts.json", "diarization": path})
-    (OUT / "manifest_fused_blind.json").write_text(json.dumps(items, indent=1) + "\n")
+    (OUT / f"manifest_fused_{suffix}.json").write_text(json.dumps(items, indent=1) + "\n")
     return 0
 
 

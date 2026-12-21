@@ -374,6 +374,12 @@ case "factscore":
     // `--drafts <file>`: the model's answers of an earlier run are read from the file and new ones
     // added to it, so that two ways of checking are scored on the very same drafts.
     let caching = CachingSummarizer(base: engine, file: option("--drafts"))
+    // `--reply-judge [lines]`: the model reads the lines after each quote and the facts it calls changed are left out.
+    if arguments.contains("--reply-judge") {
+        let after = option("--reply-judge").flatMap(Int.init) ?? 2
+        guard let qwen = engine as? QwenSummarizationEngine else { print("--reply-judge needs the Qwen engine"); exit(2) }
+        await caching.setJudge { statements, quotes, lines in await qwen.takenBack(statements: statements, quotes: quotes, lines: lines, after: after) }
+    }
     let recapEngine = ConversationRecapEngine(summarizer: caching, policy: policy,
                                               bufferPolicy: ConversationBufferPolicy(lookBack: 300, maximumUtterances: 120, maximumCharacters: 12000))
     // `--rescore`: the saved summaries of an earlier run scored against the current fact lists (no model call).

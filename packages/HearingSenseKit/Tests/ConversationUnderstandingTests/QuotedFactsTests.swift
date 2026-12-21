@@ -119,3 +119,28 @@ import Testing
         #expect(OpenModelRecapProtocol.parseCheck("nothing", count: 3) == nil)
     }
 }
+
+@Suite struct QuotedReplyTests {
+    @Test func theOptionIsReadFromTheList() {
+        let options = OpenModelRecapProtocol.QuotedOptions(list: "people,gaps,replies,after=3")
+        #expect(options.replies && options.fill && options.replyLines == 3)
+        #expect(!OpenModelRecapProtocol.QuotedOptions(list: "people,gaps").replies)
+    }
+
+    @Test func onlyAClearChangedRemovesAFact() {
+        #expect(OpenModelRecapProtocol.parseReply("CHANGED") == true)
+        #expect(OpenModelRecapProtocol.parseReply(" changed.") == true)
+        #expect(OpenModelRecapProtocol.parseReply("STANDS") == false)
+        #expect(OpenModelRecapProtocol.parseReply("STANDS, not CHANGED") == false)
+        // No readable answer: the fact stays.
+        #expect(OpenModelRecapProtocol.parseReply("I am not sure") == nil)
+        #expect(OpenModelRecapProtocol.parseReply("") == nil)
+    }
+
+    @Test func theRequestShowsTheFactItsLineAndTheLinesAfter() {
+        let message = OpenModelRecapProtocol.replyMessage(fact: "The hall costs 40 dollars.", line: "The hall is forty dollars.",
+                                                          after: ["It went up, fifty five now.", "Fine."])
+        #expect(message.contains("Fact: The hall costs 40 dollars."))
+        #expect(message.contains("- It went up, fifty five now.\n- Fine."))
+    }
+}

@@ -317,6 +317,14 @@ public actor QwenSummarizationEngine: SummarizationEngine {
                 kept = kept.indices.filter { !outdated.contains($0) }.map { kept[$0] }
             }
         }
+        if options.replies {
+            let gone = await takenBack(statements: kept, quotes: quotes, lines: lines, after: options.replyLines)
+            counts.requests += kept.count
+            if gone.count < kept.count {
+                quotes = kept.indices.filter { !gone.contains($0) }.map { quotes[$0] }
+                kept = kept.indices.filter { !gone.contains($0) }.map { kept[$0] }
+            }
+        }
         let parsed = (title: title, facts: entries)
         guard !kept.isEmpty else { throw RecapError.modelFailure("qwen_no_quoted_fact") }
         lastQuotedCounts = counts
@@ -432,6 +440,29 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         }
         parsed.draft.title = previous.title
         return parsed.draft
+    }
+
+    /// The `replies` option: the statements that the lines after their quote turned down or changed,
+    /// by the model's own reading (one short request each). A statement whose quote is the last line,
+    /// or whose answer cannot be read, stays.
+    ///
+    /// Guards in code, because the model's one-word answer is noisy: a statement that itself carries a
+    /// denial or a correction is not asked about (it reports the change), and a later line that is
+    /// only a question is not shown (a doubt is not a correction).
+    public func takenBack(statements: [String], quotes: [String], lines: [String], after: Int = 2) async -> Set<Int> {
+        var gone = Set<Int>()
+        for (index, statement) in statements.enumerated() where index < quotes.count {
+            if QuotedFactCheck.hasDenial(statement) { continue }
+            guard let place = QuotedFactCheck.lines(of: quotes[index], in: lines).max(), place + 1 < lines.count else { continue }
+            let later = lines[(place + 1) ..< min(lines.count, place + 1 + after)]
+                .filter { !$0.trimmingCharacters(in: .whitespaces).hasSuffix("?") || $0.contains(". ") }
+            if later.isEmpty { continue }
+            let answer = try? await generate(instructions: OpenModelRecapProtocol.replyInstructions,
+                                             prompt: OpenModelRecapProtocol.replyMessage(fact: statement, line: lines[place], after: later),
+                                             maxTokens: 8)
+            if answer.flatMap(OpenModelRecapProtocol.parseReply) == true { gone.insert(index) }
+        }
+        return gone
     }
 
     public func restate(_ statement: String) async throws -> String {

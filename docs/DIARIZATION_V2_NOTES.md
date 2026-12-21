@@ -766,6 +766,55 @@ Nothing here was run on an iPhone. The reply rules read English openers only. St
 replacement without a value ("Better leave out the grapes"), a reply that repeats the old value
 ("Seven is the weekend price. On school days it's five"), words the recognizer lost.
 
+## Sixth round: the model judges whether the reply took a fact back (2026-12-21, Mac; no iPhone)
+
+The fifth round's hand rules caught nothing on recordings they were not written for. This round asks
+the model instead: every fact, with the line it was taken from and the next two lines, in one short
+request - "CHANGED" or "STANDS" (`OpenModelRecapProtocol.replyInstructions`, option `replies`,
+`QwenSummarizationEngine.takenBack`). A fact called CHANGED is left out. Two guards in code: a fact
+that itself carries a denial or a correction is not asked about, and a later line that is only a
+question is not shown. In the app the option is on (`people,gaps,replies`) together with the hand
+rules. Evaluation: `hs-qwen-eval factscore --reply-judge` (with `--no-reply-check` for the judge alone).
+
+Three versions were tried on the eight recordings and the fifth round's four (blind 1); the third was
+fixed before the new recordings were scored. A longer prompt with more cases (version 2) removed more
+right facts, not fewer.
+
+**Blind test (blind 2).** `birthday_party`, `charity_run`: written by a separate agent that did not
+read the summarizer, the checks, the notes or the results; I did not read the dialogues or their fact
+lists before the run (its hand-back report did list which values each dialogue corrects). Each way of
+checking was run once on the same model drafts. Recognizer WER 21.5 % (383/1782).
+
+Right / wrong / negations kept:
+
+| same drafts | round 4 checks | hand rules (round 5) | model judge | judge + hand rules (app) |
+|---|---|---|---|---|
+| **blind 2, script text** (150 facts, 60 negations) | 113 / 10 / 38 | 112 / 8 / 37 | 109 / 5 / 36 | 108 / 4 / 35 |
+| **blind 2, recognizer text** | 108 / 11 / 34 | 108 / 10 / 34 | 105 / 5 / 33 | 105 / 5 / 33 |
+| blind 1, script text (152, 68) | 133 / 11 / 60 | 131 / 7 / 60 | 129 / 2 / 60 | 129 / 2 / 60 |
+| blind 1, recognizer text | 116 / 10 / 51 | 115 / 7 / 51 | 113 / 5 / 51 | 113 / 4 / 51 |
+| 8 recordings, script text (294, 94) | 270 / 1 / 87 | 269 / 0 / 86 | 267 / 0 / 86 | 266 / 0 / 85 |
+| 8 recordings, recognizer text | 252 / 10 / 79 | 252 / 4 / 79 | 247 / 5 / 79 | 247 / 4 / 79 |
+
+Before any check, blind 2: script 120 / 10 / 38, recognizer 115 / 12 / 36. Files:
+`results/summary_facts/q6_*` (`_raw`, `_quoted`, `_reply`, `_judge`, `_both`).
+
+What this says:
+
+- On the blind recordings the judge about halves the wrong statements (10 -> 5, 11 -> 5) where the hand
+  rules barely move them (10 -> 8, 11 -> 10). It costs 3-4 right facts of 150 there and 3-5 of 294 on the
+  eight recordings: it also calls "changed" some facts whose neighbour was corrected, or a proposal
+  reported as a proposal.
+- Only the blind 2 rows are a blind result. Blind 1 and the eight recordings were used to choose the
+  prompt and the guards.
+- The model answers each fact in one word, with nothing to check the answer against; the cost in
+  right facts is the price of that. The requests are one per fact (about 30-40 per recap); speed was
+  not measured and not optimized (the task set speed aside).
+- Still wrong on blind 2 after both: a first value corrected much later or indirectly (party at six),
+  a refusal given without the word for it ("Keep your money"), and recognizer errors.
+- Blind 2 negations kept are low before any check (38 of 60): the model's draft misses them; the
+  checks are not what loses them.
+
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
 `--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
@@ -800,8 +849,10 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
   more wrong labels than right ones; transcripts of real multi-speaker speech were not tried.
 - Recognition errors (fifth round): the checks now read the reply to a quote (10 -> 4 wrong on the 8
   recaps with recognizer text). Words the recognizer lost are not caught; removing by confidence or by
-  disagreeing readings was measured and costs too many right facts. On new recordings about 7 wrong
-  statements in 4 recaps remain, mostly a replaced value given as settled.
+  disagreeing readings was measured and costs too many right facts. Sixth round: the model judges the
+  reply; on blind recordings 4-5 wrong statements in 4 recaps remain and many denials are missing from
+  the model's draft itself (38 of 60 kept before any check).
+- The `replies` requests are one per fact; their time on a phone is unmeasured.
 - The checks with the quote cover a first recap only; updates and rewrites of a recap are checked as before.
 - A live view of what is being said now (open question, last change, what was said since the user last
   looked) is a proposal only; the line-by-line ledger that would feed it was too noisy with this model.

@@ -1,0 +1,288 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: quoted
+
+[birthday_party_turns] Party Planning Details  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem
+  Someone is planning a surprise party for Nora, who turns 30 on Saturday the 14th. Someone suggests starting the party at 6:00 PM. Someone's shift at the bakery ends at 6:30, and they can walk in at 7:00. Guests should arrive by 6:45 so no one bumps into Nora at the door. Someone suggests holding the party in the back room at Cafe Lumen. Someone suggests the upstairs room at the old mill tavern as an alternative location. Someone quotes $120 for the evening at the old mill tavern. Someone notes that Saturdays are priced at $150. Someone confirms the price is $150. Someone must leave by 11:00, and all drinks must come from the bar; no outside bottles are allowed. Someone has a guest list of 40 names. Someone notes the room holds a maximum of 30 people, and the owner was firm about this limit. Someone decides to trim the guest list to 25 people. Someone confirms candles are allowed, but the owner will not have confetti cannons in the building. Someone orders a chocolate cake from Bruno's. Someone notes that Nora gave up chocolate in January and prefers lemon. Someone orders a lemon cake from Bruno's, which costs $45. Someone notes the cake must be ordered by Wednesday, as it requires 3 days to prepare. Someone had a budget of $300 in mind. Someone suggests $400 as a safer budget. They can only manage a budget of $360, which is $120 each. Someone agrees to a budget of $120 each. Someone suggests using a playlist from their phone instead of hiring a DJ, as the tavern has speakers. Someone decides to ask Nora's cousin Priya to pick her up at the bakery instead of Owen. Someone cannot keep a secret for 5 minutes. Someone decides to do the decorations, including a banner and 60 balloons. Someone notes the room is small and decides to use a third of it. Someone decides to blow up 20 balloons and notes they can get in at 5:00, not earlier. Someone plans to phone Nora's mother on Sunday and asks not to mention it in the old group chat. Someone plans to set up a new chat without Nora's mother tonight.
+   who [1]: Someone is planning a surprise party for Nora, who turns 30 on Saturday the 14th.
+   who [2]: Someone suggests starting the party at 6:00 PM.
+   who [3]: Someone's shift at the bakery ends at 6:30, and they can walk in at 7:00.
+   who [2]: Guests should arrive by 6:45 so no one bumps into Nora at the door.
+   who [1]: Someone suggests holding the party in the back room at Cafe Lumen.
+   who [3]: Someone suggests the upstairs room at the old mill tavern as an alternative location.
+   who [3]: Someone quotes $120 for the evening at the old mill tavern.
+   who [1]: Someone has a guest list of 40 names.
+   who [3]: Someone notes the room holds a maximum of 30 people, and the owner was firm about this limit.
+   who [1]: Someone decides to trim the guest list to 25 people.
+   who [2]: Someone orders a chocolate cake from Bruno's.
+   who [1]: Someone notes that Nora gave up chocolate in January and prefers lemon.
+   who [2]: Someone orders a lemon cake from Bruno's, which costs $45.
+   who [3]: Someone notes the cake must be ordered by Wednesday, as it requires 3 days to prepare.
+   who [1]: Someone had a budget of $300 in mind.
+   who [2]: Someone suggests $400 as a safer budget.
+   who [3]: They can only manage a budget of $360, which is $120 each.
+   who [1]: Someone agrees to a budget of $120 each.
+   who [1]: Someone suggests using a playlist from their phone instead of hiring a DJ, as the tavern has speakers.
+   who [2]: Someone decides to ask Nora's cousin Priya to pick her up at the bakery instead of Owen.
+   who [2]: Someone cannot keep a secret for 5 minutes.
+   who [3]: Someone decides to do the decorations, including a banner and 60 balloons.
+   who [3]: Someone decides to blow up 20 balloons and notes they can get in at 5:00, not earlier.
+   who [1]: Someone plans to phone Nora's mother on Sunday and asks not to mention it in the old group chat.
+   who [2]: Someone plans to set up a new chat without Nora's mother tonight.
+   ok  named [1] said [1, 2] [p01,p02]
+   ok  named [3] said [2, 3] [p03,p04]
+   ok  named [2] said [2] [p06]
+   ok  named [3] said [1, 3] [p07]
+   ok  named [3] said [1, 3] [p07]
+   ok  named [3] said [3] [p13]
+   ok  named [1] said [1] [p14]
+   ok  named [2] said [2] [p18]
+   ok  named [1] said [1, 2] [p19,p20]
+   ok  named [2] said [1, 2] [p18,p19,p21]
+   ok  named [3] said [3] [p22,p23]
+   ok  named [3] said [1, 3] [p24,p25]
+   ok  named [1] said [1, 3] [p25]
+   ok  named [1] said [1] [p28,p29]
+   ok  named [2] said [2, 3] [p30,p31]
+   ok  named [3] said [3] [p32]
+   ok  named [3] said [3] [p33,p35]
+   ok  named [1] said [1, 2] [p36,p37,p38]
+   ok  named [2] said [1, 2] [p38]
+   WRONG: A hundred and twenty stated as the price of the room. | A chocolate cake stated as ordered. | Sixty balloons stated as the number.
+   no listed fact: Someone suggests starting the party at 6:00 PM.
+   no listed fact: Someone suggests holding the party in the back room at Cafe Lumen.
+   no listed fact: Someone has a guest list of 40 names.
+   no listed fact: Someone had a budget of $300 in mind.
+   no listed fact: Someone suggests $400 as a safer budget.
+   no listed fact: Someone cannot keep a secret for 5 minutes.
+   no listed fact: Someone notes the room is small and decides to use a third of it.
+   check uncertain question_only: Someone notes that Saturdays are priced at $150.
+   check uncertain question_only: Someone confirms the price is $150.
+   check uncertain weak_local_support: Someone must leave by 11:00, and all drinks must come from the bar; no outside bottles are allowed.
+   check uncertain weak_local_support: Someone confirms candles are allowed, but the owner will not have confetti cannons in the building.
+   check uncertain weak_local_support: Someone notes the room is small and decides to use a third of it.
+   missed: p05 p08 p10 p15 p26 p27 p34
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[birthday_party_crosstalk] Conversation  checks: restated_speaker,unverifiable_speaker,unverifiable_speaker,copy_adjacent_after_removal,title_replaced
+  The party is on Saturday the 14th. Someone will start at the bakery. The bakery closes at 6:30, and Nora can enter at 7:00. Guests should arrive by 6:45 to avoid bumping Nora. Someone suggested the back room at Cafe Lumen. Someone will think. The upstairs room at the old mill tavern is available. Someone asked yesterday that a wedding rehearsal uses the back room that night. Someone confirms the plan works for them. The cost for the evening is $120. The video costs $20, and Saturday rates are $150. The final price is $115. Everyone must leave by 11:00, and no outside bottles are allowed. Every drink must come from the bar. Someone cannot carry in their own bottles. Someone is inviting. Someone's list has felt 30 at most. The room capacity is limited to 30 people. Someone requested candles on the cake and confetti. Someone was on the gate. Confetti is not allowed in the building. Someone suggested ordering a chocolate cake from Bruno. Lemon is Nora's favorite food. Lemon is her favorite food. The large cake costs $45 and must be ordered. Someone is confirming the price of the large cake. The cake must be ordered by Wednesday and requires 3 days to prepare. Someone had a room in the cake. Someone suggested $400 as a safer budget. Someone suggests 400 would be safer. A person can manage $360 or $128, not $400. Someone cannot manage $400 this month, but can manage $360 or $128. Someone decided to use a playlist from their phone instead of hiring a DJ. Someone is not busy until 7:00. Someone's phone does not have the necessary content. Someone suggested that Nora's brother, Owen, could take her bowling. Someone decided to ask Nora's cousin, Priya, to pick her up. Someone will handle the decorations, including a banner and 60 balloons. Someone decided to use one-third of the balloons. 20 will be blown up. Entry is allowed starting at 5:00, not earlier. Someone will call Nora's mother on Sunday and will not mention the party in the old group chat. Someone will set up a new group chat without Nora's mother tonight.
+   who [1]: The party is on Saturday the 14th.
+   who [2]: Someone will start at the bakery.
+   who [3]: The bakery closes at 6:30, and Nora can enter at 7:00.
+   who [1]: Someone suggested the back room at Cafe Lumen.
+   who [3]: The upstairs room at the old mill tavern is available.
+   who [3]: Someone asked yesterday that a wedding rehearsal uses the back room that night.
+   who [3]: Every drink must come from the bar.
+   who [3]: Confetti is not allowed in the building.
+   who [2]: Someone suggested ordering a chocolate cake from Bruno.
+   who [1]: Someone decided to use a playlist from their phone instead of hiring a DJ.
+   who [1]: Someone is not busy until 7:00.
+   who [2]: Someone decided to ask Nora's cousin, Priya, to pick her up.
+   who [1]: Someone will call Nora's mother on Sunday and will not mention the party in the old group chat.
+   who [2]: Someone will set up a new group chat without Nora's mother tonight.
+   ok  named [1] said [1, 2] [p01]
+   ok  named [3] said [2, 3] [p03,p04]
+   ok  named [3] said [1, 3] [p07]
+   ok  named [3] said [3] [p12]
+   ok  named [3] said [3] [p17]
+   ok  named [2] said [1, 2] [p18,p20]
+   ok  named [1] said [1] [p28,p29]
+   BAD named [1] said [2, 3] [p03]
+   ok  named [2] said [2, 3] [p30]
+   ok  named [1] said [1, 2] [p36,p37,p38]
+   ok  named [2] said [1, 2] [p38]
+   WRONG: A hundred and twenty stated as the price of the room. | Confetti stated as allowed or brought. | Sixty balloons stated as the number.
+   no listed fact: Someone will start at the bakery.
+   no listed fact: Someone suggested the back room at Cafe Lumen.
+   no listed fact: Someone will think.
+   no listed fact: Someone asked yesterday that a wedding rehearsal uses the back room that night.
+   no listed fact: Someone confirms the plan works for them.
+   no listed fact: The final price is $115.
+   no listed fact: Someone is inviting.
+   no listed fact: Someone's list has felt 30 at most.
+   no listed fact: Someone was on the gate.
+   no listed fact: Someone is confirming the price of the large cake.
+   no listed fact: Someone had a room in the cake.
+   no listed fact: Someone suggested $400 as a safer budget.
+   no listed fact: Someone suggests 400 would be safer.
+   no listed fact: Someone's phone does not have the necessary content.
+   no listed fact: Someone suggested that Nora's brother, Owen, could take her bowling.
+   no listed fact: Entry is allowed starting at 5:00, not earlier.
+   check filler empty_filler: Someone agrees with the plan.
+   check uncertain weak_local_support: Guests should arrive by 6:45 to avoid bumping Nora.
+   check copied copy_adjacent_after_removal: The upstairs room at the old mill tavern is free, not booked.
+   check uncertain weak_local_support: Someone confirms the plan works for them.
+   check uncertain weak_local_support: The video costs $20, and Saturday rates are $150.
+   check uncertain weak_local_support: The final price is $115.
+   check uncertain weak_local_support: Everyone must leave by 11:00, and no outside bottles are allowed.
+   check uncertain weak_local_support: The room capacity is limited to 30 people.
+   check uncertain question_only: Someone was on the gate.
+   check uncertain name_not_local: Lemon is Nora's favorite food.
+   check uncertain weak_local_support: Someone suggested $400 as a safer budget.
+   check unsupported unverifiable_speaker: The speaker can manage $360 or $128, not $400.
+   check uncertain question_only: Someone cannot manage $400 this month, but can manage $360 or $128.
+   check unsupported unverifiable_speaker: The speaker can manage $100.
+   check uncertain weak_local_support: Someone's phone does not have the necessary content.
+   check uncertain question_only: Someone will handle the decorations, including a banner and 60 balloons.
+   check uncertain weak_local_support: Someone decided to use one-third of the balloons. 20 will be blown up.
+   check unsupported unverifiable_speaker: They let us in from five, not a minute sooner.
+   check uncertain weak_local_support: Entry is allowed starting at 5:00, not earlier.
+   missed: p02 p05 p08 p10 p14 p15 p25 p27 p31 p34 p35
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[charity_run_turns] Fun Run Planning  checks: kept_short_copy,negation_flip,invented_value
+  Someone suggested Sunday, October 6th. October 6th is not clear because of the city marathon. October 13th is clear. The run will be in Riverbend Park. Someone decided the run is on the 13th in Riverbend Park. The run distance is 5 kilometers twice around the lake. One lap is only 2 kilometers, so twice makes four. The gates open at 9 o'clock, requiring an hour for setup. The start is set for 10 o'clock. Someone needs an hour to set up, starting at 9. Registration opens at 9:30 at the boathouse. Someone suggested charging $15 per runner. The pyramid cost $40. Someone set a limit of 150 runners, not more. The pyramid cost $40, not a different amount. The lawn must be cleared by 1 o'clock. Someone suggested putting 3 water stations along the lake. One water station is at the boathouse and one at the footbridge. Someone will buy the water on Saturday. Mr. Albrecht donates 20 crates. Mr. Albrecht promised to donate. Only paper cups are allowed; plastic bottles may not be handed out. Mrs. Dalton wants it quiet. Only a megaphone is accepted for announcements; no loudspeakers. The event is for the shelter. The path is too narrow for runners and dogs together. 8 volunteers have signed up, and 12 are needed. Someone has 8 volunteers, not 12. Someone will ask the scout group on Monday for missing volunteers. Volunteers should stand in front of the main gate at 9 o'clock. Medals cost $2 each. Donations cover medals and ribbons for children. Inred will do first aid at the boathouse. Someone is Inred, a nurse. Someone offered. Someone will sit at the boathouse. Mr. Okafor will tell someone by Friday.
+   who [2]: October 13th is clear.
+   who [1]: The run will be in Riverbend Park.
+   who [1]: Someone decided the run is on the 13th in Riverbend Park.
+   who [3]: The run distance is 5 kilometers twice around the lake.
+   who [2]: One lap is only 2 kilometers, so twice makes four.
+   who [1]: The gates open at 9 o'clock, requiring an hour for setup.
+   who [1]: The start is set for 10 o'clock.
+   who [1]: Someone needs an hour to set up, starting at 9.
+   who [3]: Registration opens at 9:30 at the boathouse.
+   who [2]: Someone suggested charging $15 per runner.
+   who [3]: The pyramid cost $40.
+   who [3]: The pyramid cost $40, not a different amount.
+   who [3]: The lawn must be cleared by 1 o'clock.
+   who [2]: Someone suggested putting 3 water stations along the lake.
+   who [1]: One water station is at the boathouse and one at the footbridge.
+   who [2]: Someone will buy the water on Saturday.
+   who [3]: Mr. Albrecht donates 20 crates.
+   who [3]: Mr. Albrecht promised to donate.
+   who [1]: Only paper cups are allowed; plastic bottles may not be handed out.
+   who [3]: Mrs. Dalton wants it quiet.
+   who [3]: Only a megaphone is accepted for announcements; no loudspeakers.
+   who [2]: The event is for the shelter.
+   who [1]: Volunteers should stand in front of the main gate at 9 o'clock.
+   who [2]: Medals cost $2 each.
+   who [1]: Donations cover medals and ribbons for children.
+   who [2]: Inred will do first aid at the boathouse.
+   who [2]: Someone is Inred, a nurse.
+   who [2]: Someone offered.
+   who [2]: Someone will sit at the boathouse.
+   who [1]: Mr. Okafor will tell someone by Friday.
+   ok  named [2] said [1, 2] [r02]
+   ok  named [1] said [1] [r04]
+   ok  named [1] said [1, 2] [r02,r04]
+   ok  named [2] said [2, 3] [r06]
+   ok  named [1] said [1] [r09]
+   ok  named [1] said [1, 3] [r08]
+   ok  named [1] said [1] [r10]
+   ok  named [3] said [3] [r11]
+   ok  named [3] said [3] [r17]
+   ok  named [3] said [3] [r17]
+   ok  named [3] said [3] [r18]
+   ok  named [1] said [1, 2] [r20]
+   ok  named [3] said [3] [r22]
+   ok  named [1] said [1] [r24]
+   ok  named [3] said [3] [r26]
+   ok  named [3] said [3] [r25]
+   BAD named [2] said [1] [r01]
+   ok  named [1] said [1] [r09,r31,r32]
+   ok  named [1] said [1] [r35]
+   ok  named [2] said [2] [r36]
+   ok  named [2] said [2] [r36]
+   ok  named [1] said [1] [r37]
+   WRONG: Five kilometers stated as the distance. | Speaker 2 stated as buying the water.
+   no listed fact: Someone suggested Sunday, October 6th.
+   no listed fact: Someone suggested charging $15 per runner.
+   no listed fact: Someone suggested putting 3 water stations along the lake.
+   no listed fact: Mr. Albrecht promised to donate.
+   no listed fact: Medals cost $2 each.
+   no listed fact: Someone offered.
+   no listed fact: Someone will sit at the boathouse.
+   check uncertain weak_local_support: Someone suggested Sunday, October 6th.
+   check uncertain absence_claim: October 6th is not clear because of the city marathon.
+   check keptShortCopy kept_short_copy: One lap is only 2 kilometers, so twice makes four.
+   check unsupported negation_flip: Someone measured the run distance and confirmed one lap is 2 kilometers, not 4 kilometers. 4 kilometers is acceptable for the fun run.
+   check unsupported invented_value: The price is $10 for adults and free for children under 12. 150, the pyramid says not one more.
+   check uncertain weak_local_support: Someone set a limit of 150 runners, not more.
+   check duplicate duplicate_statement: Water stations are at the boathouse and footbridge.
+   check uncertain question_only: The path is too narrow for runners and dogs together. 8 volunteers have signed up, and 12 are needed.
+   check uncertain question_only: Someone has 8 volunteers, not 12.
+   check uncertain absence_claim: Someone will ask the scout group on Monday for missing volunteers.
+   missed: r05 r07 r12 r13 r14 r16 r19 r21 r23 r33 r34
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[charity_run_crosstalk] Fun Run Planning  checks: superseded_value,negation_flip,negation_flip,superseded_value,kept_short_copy,kept_short_copy,unverifiable_speaker
+  Someone suggested Sunday, October 6th. October 6th clashes with the city marathon. October 13th is clear. The run will be in Riverbank. Someone will run 10 kilometers around the lake. One lap is only 2 kilometers, so twice makes four. The start is set for 10 o'clock because setup takes an hour starting at 9. Someone needs an hour to set up, not starting at 9. The start is set for 10 o'clock, not 9. Someone needs to know something. Registration opens at 9:30 at the boathouse. Someone asked the price per runner, suggesting $15. It came through yesterday, by the way, and cost $40. Someone cannot add more than 150 runners. Someone paid $40 for the pyramid, not $150. The lawn must be cleared by 1 o'clock. Someone suggested sea water stations along the lake. One station at the boathouse and one at the footbridge covers the 2 kilometer lap. Someone will buy the water on Saturday. Mr. Albrecht donates 20 crates. Mr. Albrecht donates 20 crates from the supermarket. Someone promised. Only paper cups are allowed; plastic bottles may not be handed out. Mrs. Dalton wants it quiet and accepts only a megaphone for announcements. The event is for the shelter. Someone shook their head. The path is too narrow for runners and dogs together. Someone has counted the number of volunteers who have signed up. Four volunteers are missing, and someone will ask the scout. Someone will meet the volunteers at 8:30. Volunteers will stand in front of the main gate at 9 o'clock. Medals cost $2 each. Donations are for the children. Inred, a nurse, will sit at the boathouse. Someone offered to sit at the boathouse. Mr. Okafor will tell someone by Friday.
+   who [2]: October 6th clashes with the city marathon.
+   who [2]: October 13th is clear.
+   who [3]: Someone will run 10 kilometers around the lake.
+   who [2]: One lap is only 2 kilometers, so twice makes four.
+   who [1]: The start is set for 10 o'clock because setup takes an hour starting at 9.
+   who [1]: Someone needs an hour to set up, not starting at 9.
+   who [1]: The start is set for 10 o'clock, not 9.
+   who [3]: Registration opens at 9:30 at the boathouse.
+   who [2]: Someone asked the price per runner, suggesting $15.
+   who [3]: It came through yesterday, by the way, and cost $40.
+   who [3]: Someone paid $40 for the pyramid, not $150.
+   who [2]: Someone suggested sea water stations along the lake.
+   who [1]: One station at the boathouse and one at the footbridge covers the 2 kilometer lap.
+   who [2]: Someone will buy the water on Saturday.
+   who [3]: Mr. Albrecht donates 20 crates.
+   who [3]: Mr. Albrecht donates 20 crates from the supermarket.
+   who [3]: Someone promised.
+   who [1]: Only paper cups are allowed; plastic bottles may not be handed out.
+   who [3]: Mrs. Dalton wants it quiet and accepts only a megaphone for announcements.
+   who [3]: The path is too narrow for runners and dogs together.
+   who [3]: Someone will meet the volunteers at 8:30.
+   who [1]: Volunteers will stand in front of the main gate at 9 o'clock.
+   who [2]: Medals cost $2 each.
+   who [1]: Donations are for the children.
+   who [2]: Inred, a nurse, will sit at the boathouse.
+   who [2]: Someone offered to sit at the boathouse.
+   who [1]: Mr. Okafor will tell someone by Friday.
+   ok  named [2] said [2] [r03]
+   ok  named [2] said [1, 2] [r02]
+   ok  named [2] said [2, 3] [r06]
+   ok  named [1] said [1, 3] [r08,r10]
+   ok  named [1] said [1] [r10]
+   ok  named [1] said [1, 3] [r08,r10]
+   ok  named [3] said [3] [r11]
+   ok  named [3] said [3] [r17]
+   ok  named [3] said [1, 3] [r14,r17]
+   ok  named [1] said [1, 2, 3] [r06,r19,r20]
+   ok  named [3] said [3] [r22]
+   ok  named [3] said [3] [r22]
+   ok  named [1] said [1] [r24]
+   ok  named [3] said [3] [r25,r26]
+   ok  named [3] said [3] [r27]
+   ok  named [1] said [1] [r09,r31,r32]
+   ok  named [2] said [2] [r36]
+   ok  named [1] said [1] [r37]
+   WRONG: Fifteen dollars stated as the entry fee. | Speaker 2 stated as buying the water. | The volunteers stated as meeting at eight thirty.
+   no listed fact: Someone suggested Sunday, October 6th.
+   no listed fact: The run will be in Riverbank.
+   no listed fact: Someone will run 10 kilometers around the lake.
+   no listed fact: Someone needs to know something.
+   no listed fact: Someone suggested sea water stations along the lake.
+   no listed fact: Someone promised.
+   no listed fact: Someone shook their head.
+   no listed fact: Someone has counted the number of volunteers who have signed up.
+   no listed fact: Medals cost $2 each.
+   no listed fact: Donations are for the children.
+   no listed fact: Someone offered to sit at the boathouse.
+   check uncertain weak_local_support: Someone suggested Sunday, October 6th.
+   check unsupported superseded_value: The run distance is five kilometers.
+   check duplicate duplicate_statement: The 13th is clear.
+   check unsupported negation_flip: Someone measured one lap as 2 kilometers, not 5 kilometers.
+   check unsupported negation_flip: Someone calculated that running twice around the lake is 4 kilometers, not 5 kilometers.
+   check unsupported superseded_value: The price is $10 for adults and free for children under 10. 150, the pyramid says not one more.
+   check keptShortCopy kept_short_copy: It came through yesterday, by the way, and cost $40.
+   check uncertain question_only: Someone cannot add more than 150 runners.
+   check duplicate duplicate_statement: Someone will buy water by Saturday.
+   check keptShortCopy kept_short_copy: The path is too narrow for runners and dogs together.
+   check uncertain absence_claim: Four volunteers are missing, and someone will ask the scout.
+   check unsupported unverifiable_speaker: Inred, a nurse, is the speaker's neighbor.
+   missed: r04 r05 r07 r12 r13 r16 r21 r23 r28 r29 r33 r34 r35
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+=== sixth round: blind2, asr text, round 4 checks ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+birthday_party_turns    31/38             3        10/17  (1)              19/0/5          0.1
+birthday_party_crosstalk    27/38             3         9/17  (1)              10/1/28          0.3
+charity_run_turns    26/37             2         7/13  (1)              21/1/6          0.1
+charity_run_crosstalk    24/37             3         8/13  (1)              18/0/9          0.3
+total   108/150           11        34/60  (4)              68/2/48
+utterances given to the summary: speaker right 114, wrong 0, none 36; resolved by the model 0; wall time per recording 0.2 s
+statements 144; stating no listed fact (read by hand) 41; named but about no listed fact 26; no summary 0 of 4
+wrote results/summary_facts/q6_blind2_asr_quoted.json

@@ -1,0 +1,223 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: quoted
+
+[birthday_party_turns] Party Planning Details  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,unverifiable_speaker,removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem
+  Someone turns thirty on Saturday the 14th. Someone plans to start at 6:00 PM. Someone's shift at the bakery runs until 6:30. Someone can walk in at 7:00 or later. Someone suggests guests arrive by 6:45. Someone notes a wedding rehearsal occupies the back room that night. Someone likes the Old Mill Tavern. Someone charges $120 for the evening. Someone charges $150 for Saturdays. Someone must be out by 11:00. Someone requests that every drink comes from their bar and no outside bottles are allowed. Someone will trim the list to 25. Someone allows candles on the cake. The owner spent a whole day picking confetti out of the carpet and won't have it in the building. Someone gave up chocolate in January. Someone's favorite is lemon. Someone orders lemon cake from Bruno's. Someone's big cake costs $45. Someone must order by Wednesday. Someone cannot afford $400 this month. Someone can manage $360, which is $120 each. Someone agrees to $120 each. Someone suggests hiring Felix, the DJ from Marta's wedding. Someone suggests using a playlist from their phone. Someone suggests her brother Owen take her bowling. Someone cannot keep a secret for five minutes. Someone will ask her cousin Priya to pick her up at the bakery. Someone suggests using a third of 60 balloons. Someone can get in to set up from 5:00. Someone cannot get in to set up before 5:00. Someone wrote to her last week and hasn't heard back. Someone will phone her on Sunday. Someone requests no words in the old group chat because Nora reads it. Someone will set up a new chat without her tonight.
+   who [1]: Someone turns thirty on Saturday the 14th.
+   who [2]: Someone plans to start at 6:00 PM.
+   who [3]: Someone's shift at the bakery runs until 6:30.
+   who [3]: Someone can walk in at 7:00 or later.
+   who [3]: Someone notes a wedding rehearsal occupies the back room that night.
+   who [1]: Someone likes the Old Mill Tavern.
+   who [3]: Someone charges $120 for the evening.
+   who [3]: Someone must be out by 11:00.
+   who [3]: Someone requests that every drink comes from their bar and no outside bottles are allowed.
+   who [1]: Someone will trim the list to 25.
+   who [3]: The owner spent a whole day picking confetti out of the carpet and won't have it in the building.
+   who [1]: Someone gave up chocolate in January.
+   who [1]: Someone's favorite is lemon.
+   who [2]: Someone orders lemon cake from Bruno's.
+   who [2]: Someone's big cake costs $45.
+   who [3]: Someone must order by Wednesday.
+   who [3]: Someone cannot afford $400 this month.
+   who [3]: Someone can manage $360, which is $120 each.
+   who [1]: Someone suggests using a playlist from their phone.
+   who [3]: Someone suggests her brother Owen take her bowling.
+   who [2]: Someone cannot keep a secret for five minutes.
+   who [2]: Someone will ask her cousin Priya to pick her up at the bakery.
+   who [1]: Someone suggests using a third of 60 balloons.
+   who [1]: Someone wrote to her last week and hasn't heard back.
+   who [1]: Someone will phone her on Sunday.
+   who [1]: Someone requests no words in the old group chat because Nora reads it.
+   who [2]: Someone will set up a new chat without her tonight.
+   ok  named [1] said [1, 2] [p01,p02]
+   ok  named [3] said [3] [p04]
+   ok  named [3] said [2, 3] [p03]
+   ok  named [1] said [1, 3] [p07]
+   ok  named [3] said [3] [p11]
+   ok  named [3] said [3] [p12]
+   ok  named [1] said [1] [p14]
+   ok  named [3] said [3] [p17]
+   ok  named [1] said [1] [p20]
+   ok  named [1] said [1, 2] [p19]
+   ok  named [2] said [1, 2] [p18,p19]
+   ok  named [2] said [2] [p21]
+   ok  named [3] said [3] [p22]
+   ok  named [3] said [3] [p26]
+   ok  named [3] said [1, 3] [p24,p25]
+   ok  named [1] said [1] [p29]
+   ok  named [2] said [2, 3] [p30]
+   ok  named [1] said [1, 3] [p34]
+   ok  named [1] said [1] [p37]
+   ok  named [1] said [1, 2] [p38]
+   ok  named [2] said [1, 2] [p38]
+   WRONG: The party stated as starting at six. | A hundred and twenty stated as the price of the room.
+   no listed fact: Someone notes a wedding rehearsal occupies the back room that night.
+   no listed fact: Someone suggests hiring Felix, the DJ from Marta's wedding.
+   no listed fact: Someone suggests her brother Owen take her bowling.
+   no listed fact: Someone cannot keep a secret for five minutes.
+   no listed fact: Someone wrote to her last week and hasn't heard back.
+   check uncertain weak_local_support: Someone suggests guests arrive by 6:45.
+   check unsupported unverifiable_speaker: Someone requests that nobody bumps into her at the door.
+   check uncertain question_only: Someone charges $150 for Saturdays.
+   check uncertain question_only: Someone allows candles on the cake.
+   check uncertain weak_local_support: Someone agrees to $120 each.
+   check uncertain question_only: Someone suggests hiring Felix, the DJ from Marta's wedding.
+   check duplicate duplicate_statement: Someone notes the tavern has speakers.
+   check uncertain question_only: Someone can get in to set up from 5:00.
+   check uncertain absence_claim: Someone cannot get in to set up before 5:00.
+   missed: p05 p08 p10 p13 p15 p23 p27 p28 p31 p32 p33 p36
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[birthday_party_crosstalk] Conversation  checks: removed_unsaid_meridiem,removed_unsaid_meridiem,removed_unsaid_meridiem,unverifiable_speaker,removed_unsaid_meridiem,unverifiable_speaker,title_replaced
+  The party is on Saturday the 14th. The party starts at 6:00 PM. Someone cannot arrive before 7:00. Guests must arrive by 6:45. The upstairs room at the Old Mill Tavern is available. Someone has a wedding rehearsal in the back room. The Old Mill Tavern is selected for the party. The weekday rate is $120. The Saturday rate is $150. The party must end by 11:00. No outside bottles are allowed. The price for the Saturday event is $150, not $120. The guest list will be reduced to 25 people. Someone will reduce the guest list to 25 people, not 40. Confetti cannons are not allowed. Nora does not eat chocolate. A lemon cake from Bruno's is ordered. The big cake costs $45. The cake must be ordered by Wednesday. Someone had $300 in mind, not $300. The final budget is $360. Someone cannot spend four hundred dollars this month. Someone can manage three hundred and sixty dollars, which is one hundred and twenty dollars each. The cost per person is $120. Someone suggested hiring Felix, the DJ from Marta's wedding. A playlist from a phone is used instead of a DJ. Someone will use a playlist from their phone instead of hiring a DJ. Someone suggested Owen take Nora bowling. Owen cannot keep a secret. Someone will ask Priya to pick up Nora. Someone cannot keep a secret for five minutes. Someone decided to reduce the balloons from sixty to a third of that number. Someone will inflate twenty balloons. Access is granted starting at 5:00, not earlier. No messages are allowed in the old group chat. Someone will set up a new chat without Nora.
+   who [1]: The party is on Saturday the 14th.
+   who [2]: The party starts at 6:00 PM.
+   who [2]: Guests must arrive by 6:45.
+   who [3]: The upstairs room at the Old Mill Tavern is available.
+   who [3]: Someone has a wedding rehearsal in the back room.
+   who [1]: The Old Mill Tavern is selected for the party.
+   who [2]: The Saturday rate is $150.
+   who [3]: The party must end by 11:00.
+   who [3]: The final budget is $360.
+   who [3]: Someone can manage three hundred and sixty dollars, which is one hundred and twenty dollars each.
+   who [1]: A playlist from a phone is used instead of a DJ.
+   who [1]: Someone will use a playlist from their phone instead of hiring a DJ.
+   who [2]: Owen cannot keep a secret.
+   who [2]: Someone will ask Priya to pick up Nora.
+   who [2]: Someone cannot keep a secret for five minutes.
+   who [3]: Someone will inflate twenty balloons.
+   who [1]: No messages are allowed in the old group chat.
+   who [2]: Someone will set up a new chat without Nora.
+   ok  named [1] said [1, 2] [p01]
+   ok  named [2] said [2] [p06]
+   ok  named [3] said [1, 3] [p07]
+   ok  named [1] said [1, 3] [p07]
+   ok  named [2] said [2, 3] [p09]
+   ok  named [3] said [3] [p11]
+   ok  named [3] said [1, 3] [p24]
+   ok  named [3] said [1, 3] [p24,p25]
+   ok  named [1] said [1] [p28,p29]
+   ok  named [1] said [1] [p28,p29]
+   ok  named [2] said [2] [p31]
+   ok  named [2] said [2, 3] [p30]
+   ok  named [3] said [3] [p33]
+   ok  named [1] said [1, 2] [p38]
+   ok  named [2] said [1, 2] [p38]
+   WRONG: The party stated as starting at six.
+   no listed fact: Someone has a wedding rehearsal in the back room.
+   no listed fact: Someone suggested hiring Felix, the DJ from Marta's wedding.
+   no listed fact: Someone suggested Owen take Nora bowling.
+   no listed fact: Someone cannot keep a secret for five minutes.
+   check uncertain weak_local_support: Someone cannot arrive before 7:00.
+   check uncertain weak_local_support: No outside bottles are allowed.
+   check uncertain question_only: The price for the Saturday event is $150, not $120.
+   check uncertain question_only: Confetti cannons are not allowed.
+   check uncertain weak_local_support: Someone cannot spend four hundred dollars this month.
+   check uncertain question_only: The cost per person is $120.
+   check uncertain question_only: Someone suggested hiring Felix, the DJ from Marta's wedding.
+   check duplicate duplicate_statement: The tavern has speakers.
+   check uncertain weak_local_support: Someone decided to reduce the balloons from sixty to a third of that number.
+   check unsupported unverifiable_speaker: They let us in from five, not a minute sooner.
+   check uncertain weak_local_support: Access is granted starting at 5:00, not earlier.
+   check unsupported unverifiable_speaker: A message was written to her last week and no reply has been received, and a phone call will be made to her on Sunday.
+   missed: p02 p04 p05 p08 p13 p16 p23 p32 p36 p37
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[charity_run_turns] Fun Run Planning  checks: invented_value,copied_from_transcript
+  Someone changed the date from October 6th to October 13th because of a conflict with a city marathon. Someone decided to run in Riverbend Park. Someone changed the start time to 10:00 because setup requires an hour. Someone confirmed the start time as 10:00 and noted registration opens at 9:30 at the boathouse. Someone suggested charging fifteen dollars per runner. Someone confirmed the limit is 150 runners, not more. The permit arrived yesterday and cost $40. The lawn must be cleared by 1:00. Someone suggested placing water stations at the boathouse and the footbridge. Someone suggested a two kilometer lap. Someone confirmed the water station locations and said someone will buy the water on Saturday. Mr. Albrecht from the supermarket donated twenty crates. The park rules allow only paper cups and forbid handing out plastic bottles. Mrs. Dalton from the park office requested no loudspeakers, only a megaphone for announcements. Someone decided dogs are not allowed because the path is too narrow. Eight volunteers signed up and twelve are needed. Four volunteers are missing and said someone will ask the scout group on Monday. Someone changed the volunteer meeting time to 9:00 at the main gate. Medals cost two dollars each. Someone decided to give ribbons to children instead of medals. Ingrid, a nurse, offered to handle first aid at the boathouse. Mr. Okafor, the shelter director, will confirm by Friday.
+   who [1]: Someone decided to run in Riverbend Park.
+   who [1]: Someone changed the start time to 10:00 because setup requires an hour.
+   who [3]: Someone confirmed the start time as 10:00 and noted registration opens at 9:30 at the boathouse.
+   who [3]: The permit arrived yesterday and cost $40.
+   who [3]: The lawn must be cleared by 1:00.
+   who [1]: Someone suggested placing water stations at the boathouse and the footbridge.
+   who [1]: Someone suggested a two kilometer lap.
+   who [2]: Someone confirmed the water station locations and said someone will buy the water on Saturday.
+   who [3]: Mr. Albrecht from the supermarket donated twenty crates.
+   who [1]: The park rules allow only paper cups and forbid handing out plastic bottles.
+   who [3]: Mrs. Dalton from the park office requested no loudspeakers, only a megaphone for announcements.
+   who [3]: Someone decided dogs are not allowed because the path is too narrow.
+   who [2]: Eight volunteers signed up and twelve are needed.
+   who [1]: Someone changed the volunteer meeting time to 9:00 at the main gate.
+   who [2]: Medals cost two dollars each.
+   who [1]: Someone decided to give ribbons to children instead of medals.
+   who [2]: Ingrid, a nurse, offered to handle first aid at the boathouse.
+   who [1]: Mr. Okafor, the shelter director, will confirm by Friday.
+   ok  named [1] said [1] [r04]
+   ok  named [1] said [1, 3] [r08]
+   ok  named [3] said [1, 3] [r08,r11]
+   ok  named [3] said [3] [r16,r17]
+   ok  named [3] said [3] [r18]
+   ok  named [1] said [1, 2] [r20]
+   BAD named [1] said [2, 3] [r06]
+   ok  named [3] said [3] [r22]
+   ok  named [1] said [1] [r24]
+   ok  named [3] said [3] [r25,r26]
+   ok  named [3] said [3] [r27]
+   ok  named [2] said [2] [r28,r29]
+   ok  named [1] said [1] [r09,r31,r32]
+   ok  named [1] said [1] [r34,r35]
+   ok  named [2] said [2] [r36]
+   ok  named [1] said [1] [r01,r37]
+   WRONG: Speaker 2 stated as buying the water.
+   no listed fact: Someone suggested charging fifteen dollars per runner.
+   no listed fact: Medals cost two dollars each.
+   check uncertain weak_local_support: Someone changed the date from October 6th to October 13th because of a conflict with a city marathon.
+   check uncertain question_only: Someone suggested charging fifteen dollars per runner.
+   check unsupported invented_value: Someone decided to charge ten dollars for adults and free for children under twelve.
+   check copied copied_from_transcript: A hundred and fifty, the permit says not one more; it came through yesterday and cost forty dollars.
+   check uncertain weak_local_support: Someone confirmed the limit is 150 runners, not more.
+   check uncertain absence_claim: Four volunteers are missing and said someone will ask the scout group on Monday.
+   missed: r05 r07 r10 r12 r13 r14 r19 r21 r23 r33
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[charity_run_crosstalk] Fun Run Planning  checks: invented_value,copied_from_transcript
+  Someone changed the date to October 13th because October 6th conflicts with the city marathon. Someone decided to run in Riverbend Park. Someone corrected the distance to four kilometers because one lap is two kilometers. Someone decided four kilometers is fine for a fun run. Someone changed the start time to 10:00 because setup requires an hour after the gates open at 9:00. Someone decided registration opens at 9:30 at the boathouse. Someone confirmed the limit is 150 runners, not more. Someone decided the lawn must be cleared by 1:00. Someone corrected the number of water stations to two, located at the boathouse and the footbridge. Someone will buy the water on Saturday. Someone confirmed Mr. Albrecht from the supermarket donates twenty crates. Someone decided only paper cups are allowed and plastic bottles may not be handed out. Someone decided no loudspeakers are allowed, only a megaphone for announcements, because Mrs. Dalton wants it quiet. Someone decided dogs are not allowed because the path is too narrow for runners and dogs together. Someone confirmed eight volunteers have signed up and twelve are needed. Someone decided to ask the scout group on Monday for the missing volunteers. Four volunteers are missing. Someone changed the volunteer meeting time to 9:00 at the main gate. Someone decided to give ribbons to children instead of medals to save on donations. Someone confirmed Ingrid, a nurse, will handle first aid at the boathouse. Someone confirmed Mr. Okafor, the shelter director, will tell them by Friday.
+   who [1]: Someone decided to run in Riverbend Park.
+   who [2]: Someone corrected the distance to four kilometers because one lap is two kilometers.
+   who [3]: Someone decided four kilometers is fine for a fun run.
+   who [1]: Someone changed the start time to 10:00 because setup requires an hour after the gates open at 9:00.
+   who [3]: Someone decided registration opens at 9:30 at the boathouse.
+   who [1]: Someone corrected the number of water stations to two, located at the boathouse and the footbridge.
+   who [3]: Someone confirmed Mr. Albrecht from the supermarket donates twenty crates.
+   who [1]: Someone decided only paper cups are allowed and plastic bottles may not be handed out.
+   who [3]: Someone decided no loudspeakers are allowed, only a megaphone for announcements, because Mrs. Dalton wants it quiet.
+   who [3]: Someone decided dogs are not allowed because the path is too narrow for runners and dogs together.
+   who [1]: Someone changed the volunteer meeting time to 9:00 at the main gate.
+   who [1]: Someone decided to give ribbons to children instead of medals to save on donations.
+   who [2]: Someone confirmed Ingrid, a nurse, will handle first aid at the boathouse.
+   who [1]: Someone confirmed Mr. Okafor, the shelter director, will tell them by Friday.
+   ok  named [1] said [1] [r04]
+   ok  named [2] said [2, 3] [r05,r06]
+   ok  named [3] said [2, 3] [r05]
+   ok  named [1] said [1, 3] [r08,r09,r10]
+   ok  named [3] said [3] [r11]
+   ok  named [1] said [1, 2] [r19,r20]
+   ok  named [3] said [3] [r22]
+   ok  named [1] said [1] [r24]
+   ok  named [3] said [3] [r25,r26]
+   ok  named [3] said [3] [r27]
+   ok  named [1] said [1] [r09,r31,r32]
+   ok  named [1] said [1] [r34,r35]
+   ok  named [2] said [2] [r36]
+   ok  named [1] said [1] [r01,r37]
+   WRONG: Speaker 2 stated as buying the water.
+   no listed fact: Four volunteers are missing.
+   check uncertain weak_local_support: Someone changed the date to October 13th because October 6th conflicts with the city marathon.
+   check unsupported invented_value: Someone decided the fee is ten dollars for adults and free for children under twelve.
+   check copied copied_from_transcript: A hundred and fifty, the permit says not one more; it came through yesterday and cost forty dollars.
+   check uncertain weak_local_support: Someone confirmed the limit is 150 runners, not more.
+   check uncertain absence_claim: Someone decided to ask the scout group on Monday for the missing volunteers.
+   check uncertain absence_claim: Four volunteers are missing.
+   missed: r07 r12 r13 r14 r16 r17 r21 r23 r33
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+=== sixth round: blind2, script text, model judges the reply ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+birthday_party_turns    26/38             2         8/17  (0)              21/0/7         19.3
+birthday_party_crosstalk    28/38             1        13/17  (0)              15/0/18         15.9
+charity_run_turns    27/37             1         7/13  (1)              15/1/4         11.1
+charity_run_crosstalk    28/37             1         8/13  (1)              14/0/7          9.9
+total   109/150            5        36/60  (2)              65/1/36
+utterances given to the summary: speaker right 114, wrong 0, none 38; resolved by the model 0; wall time per recording 14.1 s
+statements 113; stating no listed fact (read by hand) 12; named but about no listed fact 11; no summary 0 of 4
+wrote results/summary_facts/q6_blind2_script_judge.json
