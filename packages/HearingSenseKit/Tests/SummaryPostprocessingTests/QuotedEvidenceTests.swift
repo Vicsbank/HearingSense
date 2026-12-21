@@ -212,6 +212,36 @@ import Testing
         #expect(!quoted.summaryStatements.contains(statement[0]))
     }
 
+    // MARK: Trusting the quote (eighth round)
+
+    private func trusting(_ statements: [String], quotes: [String], lines: [String], participants: Set<String>? = []) -> PostprocessingOutput {
+        var configuration = PostprocessingConfiguration.standard
+        configuration.trustsQuote = true
+        return SummaryPostprocessor(configuration: configuration).process(
+            DraftText(title: "", summary: statements.joined(separator: " "), keyPoints: []), transcriptLines: lines, participants: participants,
+            quotedEvidence: zip(statements, quotes).map { QuotedEvidence(statement: $0, quote: $1) })
+    }
+
+    @Test func aTrustedQuoteKeepsAStatementTheReplyRuleRemoves() {
+        let lines = ["I'll get the snacks is $40 each okay.", "Make it 30. We don't need juice."]
+        let statement = ["Someone will get the snacks for $40 each."]
+        #expect(trusting(statement, quotes: ["I'll get the snacks is $40 each okay"], lines: lines).summaryStatements == statement)
+    }
+
+    @Test func trustNeedsAQuoteThatWasSaid() {
+        let lines = ["The hall is free until five."]
+        let statement = ["The hall is free until 9:00."]
+        #expect(trusting(statement, quotes: ["The barn is free until nine"], lines: lines).summaryStatements.isEmpty)
+    }
+
+    @Test func trustKeepsTheCopyLimitAndTheSpeakerGuard() {
+        let line = "The caretaker locks the side gate at half past six every evening during the winter term without fail"
+        #expect(trusting([line + "."], quotes: [line], lines: [line]).summaryStatements.isEmpty)
+        let lines = ["Can you take the ladder back?", "Sure, I will take the ladder back on Friday."]
+        let named = ["Marta will take the ladder back on Friday."]
+        #expect(!trusting(named, quotes: ["I will take the ladder back on Friday"], lines: lines, participants: ["Marta"]).summaryStatements.contains(named[0]))
+    }
+
     // MARK: Facts in a row
 
     @Test func twoFactsThatOnlyTogetherRepeatALongRunLoseOne() {

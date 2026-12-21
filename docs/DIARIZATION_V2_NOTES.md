@@ -867,6 +867,78 @@ What this says:
   `value_mismatch` on "X, not Y" sentences whose quote is the later line). Not looked into this round.
 - Still missing after all of this on blind 3: 14 of 62 negations on script text, 19 on recognizer text.
 
+## Eighth round: real recordings, larger models, other recognizers, simpler checks (2026-12-22, Mac; no iPhone)
+
+The student's request (2026-12-21): find real recordings, try larger models, simplify the check layer,
+rethink speech recognition. All numbers below are Mac runs, one run each, greedy decoding.
+
+**Real recordings.** AMI Meeting Corpus (CC BY 4.0, groups.inf.ed.ac.uk/ami): the headset mix of four
+meetings (ES2002a, ES2008a, IS1009a, TS3003a) and the manual annotations v1.6.2. Audio, transcripts,
+fact lists and summaries stay outside the repository (`~/.cache/hearingsense/ami`); only scores are
+committed (`results/summary_facts/q8_real_scores.txt`). The tools are in `tools/summary_facts/ami/`.
+The app's recap reads at most the last five minutes, so each meeting gives two excerpts of 3 to 4.5
+minutes (eight excerpts, 140 facts, 10 negation facts). A subagent that had read neither the summarizer
+nor the checks chose the excerpts and wrote the fact lists from the human transcripts and the human
+summaries. One key pattern was corrected after the first run ("50,000 " matched "50,000,000" as a wrong
+profit aim); the lists as delivered are kept beside the corrected ones. Each recognizer transcribed the
+whole excerpt and its own segments are the lines; no speakers were given.
+
+**What the real recordings show** (right / wrong of 140; negations are too few to read):
+
+| text given to the summary | WER | 4B draft | 4B, round-7 checks | 4B, round-8 checks | 9B draft | 9B, round-8 checks |
+|---|---|---|---|---|---|---|
+| human transcript | - | 99 / 4 | 93 / 3 | 96 / 4 | 113 / 4 | 104 / 4 |
+| Apple recognizer (the app's) | 21.2 % | 115 / 7 | 108 / 7 | 108 / 7 | 124 / 7 | 111 / 6 |
+| Parakeet TDT 0.6B v2 | 19.0 % | 108 / 5 | 101 / 3 | 103 / 4 | 112 / 5 | 111 / 5 |
+| Whisper large-v3-turbo | 21.9 % | 111 / 7 | 107 / 6 | 108 / 6 | | |
+| Whisper large-v3 | 22.4 % | 114 / 7 | 109 / 7 | 109 / 7 | | |
+| Whisper small | 22.6 % | 110 / 5 | 102 / 5 | 103 / 5 | | |
+
+1. The main loss on real speech is facts the model never states (41 of 140 missed on the human
+   transcript), not wrong statements (4 to 7). The synthetic dialogues were dense with corrections;
+   real meetings are not, so seven rounds of work on wrong statements addressed the smaller problem.
+2. The recognizers are within a few facts of each other, and Apple's is as good as any here. The
+   human transcript scores lowest: it keeps every filler and broken sentence, the recognizers clean
+   them up. Changing the recognizer is not where the accuracy is.
+3. Qwen3.5-9B (4-bit, 5.6 GB) states 9 to 14 more facts than the 4B with no more wrong ones. On the
+   synthetic blind set 3 it is no better than the 4B before checks (121 / 8 against 119 / 7).
+   Qwen2.5-7B (already on disk) was worse (120 / 26). Whether a 9B runs on the iPhone was not tried.
+4. The app's checks remove 5 to 13 right facts on real recordings and at most 2 wrong ones.
+
+**Simpler checks (kept, on in the app).** `PostprocessingConfiguration.trustsQuote` /
+`ConversationRecapEngine.Policy.trustsQuote`: a statement whose quote is found in the transcript is
+supported by that quote and skips the value, name, polarity and reply checks (the hand-written rules of
+rounds 4 and 5). The model's judge and rewrite (rounds 6 and 7), the copy limits, the speaker guard and
+the duplicate and filler rules stay. Against the seventh round, same drafts (right / wrong / negations kept):
+
+| set | round 7 | round 8 |
+|---|---|---|
+| blind 3, script (150, 62) | 109 / 1 / 48 | 120 / 3 / 52 |
+| blind 3, recognizer | 98 / 6 / 43 | 103 / 8 / 44 |
+| blind 2, script (150, 60) | 120 / 4 / 44 | 128 / 5 / 46 |
+| blind 2, recognizer | 113 / 5 / 40 | 115 / 5 / 41 |
+| blind 1, script (152, 68) | 131 / 2 / 62 | 136 / 2 / 62 |
+| blind 1, recognizer | 116 / 4 / 54 | 120 / 5 / 55 |
+| eight recordings, script (294, 94) | 268 / 1 / 86 | 269 / 1 / 87 |
+| eight recordings, recognizer | 249 / 4 / 79 | 249 / 5 / 79 |
+| real excerpts, Apple text (140, 10) | 108 / 7 / 8 | 108 / 7 / 8 |
+
+More right facts on every synthetic set for 0 to 2 more wrong ones; no change on the real excerpts.
+None of these rows is blind for this option: it was chosen after seeing blind 3 and the real excerpts.
+On the real excerpts what the app still removes after this change is mostly the speaker guard
+(statements that name a person, 13 of them on Apple text), duplicates, filler and copies: 115 right in
+the draft, 108 shown. Those rules were not changed here; the speaker guard is the next thing to look at.
+
+**Listing the facts in windows** (`chunks=15`, an option from the second round, not on): on the real
+excerpts the 4B draft goes from 99 / 4 to 106 / 2 on the human transcript and from 115 / 7 to 114 / 3
+on Apple text. Fewer wrong statements, right facts about the same. One run; not adopted.
+
+**Limits.** Four meetings of one corpus (scripted design meetings, headset microphones, British and
+European accents), eight excerpts, one run. Fact lists by one writer, checked by nobody else. The
+speakers were not given to the summary, so who-said-what was not scored on real recordings. Speed and
+memory on the phone were not measured for any option. Models downloaded for this round: Qwen3.5-9B-MLX-4bit,
+whisper-small-mlx, parakeet-tdt-0.6b-v2 (Python packages mlx-whisper and parakeet-mlx).
+
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
 `--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
@@ -907,6 +979,9 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
 - Seventh round: a changed fact is rewritten as what was settled. Open: the judge calls "changed" too
   often (blind 3: 113 -> 101 right before the rewrite gives 8 back), and the app's checks remove some
   rewritten "X, not Y" sentences.
+- Eighth round: on real meeting recordings the loss is facts the model never states and statements the
+  speaker guard removes, not wrong statements. Open: a 9B model on the phone, the speaker guard on real
+  speech, listing facts in windows, more than four meetings.
 - The `replies` / `settled` requests are one or two per fact; their time on a phone is unmeasured.
 - The checks with the quote cover a first recap only; updates and rewrites of a recap are checked as before.
 - A live view of what is being said now (open question, last change, what was said since the user last

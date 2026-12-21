@@ -159,6 +159,9 @@ final class ConversationIntelligenceController {
         let routingPolicy = SummarizationSetup.routingPolicy
         recapPolicy.timeout = routingPolicy.primaryTimeout + routingPolicy.fallbackTimeout + 1
         recapPolicy.rewriteTimeout = recapPolicy.timeout
+        // Eighth round (2026-12-22): a statement whose quote is in the transcript is kept on that quote
+        // alone; measured on real meeting recordings and the synthetic sets (docs/DIARIZATION_V2_NOTES.md).
+        recapPolicy.trustsQuote = true
         recapEngine = ConversationRecapEngine(summarizer: summarizer, policy: recapPolicy, bufferPolicy: policy)
         var opened: SwiftDataConversationHistory?
         var records: [ConversationRecord] = []

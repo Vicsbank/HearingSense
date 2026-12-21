@@ -371,6 +371,8 @@ case "factscore":
     policy.usesQuotedEvidence = !arguments.contains("--strict-checks")
     // `--no-reply-check`: the checks with the quote as of the fourth round (without `contestingLine`).
     policy.readsReplyToQuote = !arguments.contains("--no-reply-check")
+    // `--trust-quote`: a statement with a quote found in the transcript skips the value, name, polarity and reply checks.
+    policy.trustsQuote = arguments.contains("--trust-quote")
     // `--drafts <file>`: the model's answers of an earlier run are read from the file and new ones
     // added to it, so that two ways of checking are scored on the very same drafts.
     let caching = CachingSummarizer(base: engine, file: option("--drafts"))

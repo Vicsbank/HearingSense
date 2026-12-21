@@ -29,6 +29,11 @@ public struct PostprocessingConfiguration: Hashable, Sendable {
     /// A quoted statement that the line after its quote turned down or replaced is removed
     /// (`QuotedEvidenceCheck.contestingLine`). false: for measuring.
     public var readsReplyToQuote = true
+    /// Eighth round (2026-12-22): a statement whose quote was found in the transcript is supported by
+    /// that quote and gets no value, name, polarity or reply check (they removed right statements
+    /// on real meeting recordings and almost no wrong ones). The copy limits, the speaker guard and
+    /// the duplicate and filler rules still apply. false: the checks of the seventh round.
+    public var trustsQuote = false
     /// Short copies kept in one recap (summary and key points together, each sentence once).
     public var maximumKeptCopies = 3
     /// A statement of at least this many words that is a whole spoken sentence is a copy.

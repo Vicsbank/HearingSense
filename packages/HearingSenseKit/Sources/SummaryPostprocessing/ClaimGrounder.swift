@@ -148,6 +148,10 @@ public struct ClaimGrounder: Sendable {
             }
             return GroundingResult(verdict: .uncertain, reason: .metaStatement)
         }
+        if configuration.trustsQuote, let quote {
+            return GroundingResult(verdict: .supported, reason: .locallySupported,
+                                   evidenceLines: quote.lines.filter(lines.indices.contains).sorted())
+        }
         var uncertain: ReasonCode?
         // Values that were never said. A number worked out from numbers that were said ("a
         // density of 4.04", "168 square feet" for twelve by fourteen) cannot be checked by words:
