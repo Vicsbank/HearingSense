@@ -130,6 +130,12 @@ public struct ClaimGrounder: Sendable {
     /// - Parameter draftNames: words the draft uses as names elsewhere (capitalized inside a
     ///   sentence); a sentence that starts with one of them is checked for it too.
     public func ground(_ statement: AnalyzedText, draftNames: Set<String> = []) -> GroundingResult {
+        ground(statement, draftNames: draftNames, quote: nil)
+    }
+
+    /// - Parameter quote: the statement's quote, found in this transcript (`QuotedEvidenceCheck`);
+    ///   nil: the statement has none, and every check is as it always was.
+    func ground(_ statement: AnalyzedText, draftNames: Set<String>, quote: QuoteContext?) -> GroundingResult {
         let lines = transcript.lines
         let isMeta = statement.containsWord(in: Lexicon.metaWords) || containsPhrase(statement, ["could", "not", "hear"])
             || containsPhrase(statement, ["hard", "of", "hearing"])
@@ -146,7 +152,9 @@ public struct ClaimGrounder: Sendable {
         // Values that were never said. A number worked out from numbers that were said ("a
         // density of 4.04", "168 square feet" for twelve by fourteen) cannot be checked by words:
         // kept as uncertain. Any other unsaid value is removed.
-        let unsaid = statement.values.filter { !transcript.contains($0) }
+        let unsaid = statement.values.filter { value in
+            !transcript.contains(value) && !(quote.map { QuotedEvidenceCheck.saysTime(value, quote: $0, transcript: transcript) } ?? false)
+        }
         if !unsaid.isEmpty {
             guard unsaid.allSatisfy(isDerivable), mentionsDerivation(statement), numericValueCount >= 2 else {
                 return GroundingResult(verdict: .unsupported, reason: .inventedValue)
@@ -168,7 +176,8 @@ public struct ClaimGrounder: Sendable {
         }
         // A value that a later correction replaced, presented as current.
         if let correction = resolver.supersededCorrection(for: statement, corrections: corrections, transcript: transcript,
-                                                          fromLine: correctionsFromLine)
+                                                          fromLine: correctionsFromLine),
+           quote.map({ QuotedEvidenceCheck.isAbout(correction, quote: $0, transcript: transcript) }) ?? true
         {
             return GroundingResult(verdict: .unsupported, reason: .supersededValue, evidenceLines: [correction.newLine])
         }
@@ -181,7 +190,7 @@ public struct ClaimGrounder: Sendable {
         var evidence: Set<Int> = []
         var claims = 0
         for clause in clauses(of: statement) {
-            guard let result = groundClause(clause, of: statement, names: names) else { continue }
+            guard let result = groundClause(clause, of: statement, names: names, quote: quote) else { continue }
             claims += 1
             switch result.verdict {
             case .unsupported:
@@ -193,6 +202,8 @@ public struct ClaimGrounder: Sendable {
                 evidence.formUnion(result.evidenceLines)
             }
         }
+        // A quoted statement rests on its quote's lines: they are its evidence (who said it).
+        if let quote { evidence = Set(quote.lines.filter(lines.indices.contains)) }
         if claims == 0 { return GroundingResult(verdict: .uncertain, reason: .weakLocalSupport) }
         if let uncertain { return GroundingResult(verdict: .uncertain, reason: uncertain, evidenceLines: evidence.sorted()) }
         return GroundingResult(verdict: .supported, reason: .locallySupported, evidenceLines: evidence.sorted())
@@ -201,7 +212,8 @@ public struct ClaimGrounder: Sendable {
     // MARK: Clause
 
     /// nil: the clause makes no claim of its own (no content word, no value).
-    private func groundClause(_ clause: Range<Int>, of statement: AnalyzedText, names: [(name: String, index: Int)]) -> GroundingResult? {
+    private func groundClause(_ clause: Range<Int>, of statement: AnalyzedText, names: [(name: String, index: Int)],
+                              quote: QuoteContext? = nil) -> GroundingResult? {
         let lines = transcript.lines
         let content = statement.contentStems(in: clause)
         let values = statement.values.filter { clause.contains($0.tokenRange.lowerBound) }
@@ -283,6 +295,8 @@ public struct ClaimGrounder: Sendable {
                 return !said.isEmpty && said.allSatisfy { $0.isCompatible(with: old) }
             }
             if correctedToIt { continue }
+            // The quote's own line says the value (a clock time said or written in another form).
+            if let quote, QuotedEvidenceCheck.saysTime(value, quote: quote, transcript: transcript) { continue }
             if conflicting {
                 return GroundingResult(verdict: .unsupported, reason: .valueMismatch, evidenceLines: [bestLine])
             }
@@ -310,6 +324,8 @@ public struct ClaimGrounder: Sendable {
                     if line > 0, isReferential(lines[line], previous: lines[line - 1]) { stems.formUnion(lines[line - 1].contentStemSet) }
                     return Double(others.count(where: stems.contains)) / Double(others.count) > 0.5
                 }
+                // The quote denies nothing, or the statement still carries its denial.
+                if aligned, let quote, QuotedEvidenceCheck.keepsPolarity(statement, quote: quote) { continue }
                 if aligned { return GroundingResult(verdict: .unsupported, reason: .negationFlip, evidenceLines: occurrences) }
             }
         }
@@ -350,6 +366,8 @@ public struct ClaimGrounder: Sendable {
                     lines[line].markedStems.contains(stem) && !lines[line].negatedStems.contains(stem)
                         && (!saidSo || others.allSatisfy(lines[line].contentStemSet.contains))
                 })
+                // The quote itself denies the word: the statement reports that denial.
+                if required, let quote, quote.text.negatedStems.contains(stem) { continue }
                 if required {
                     return GroundingResult(verdict: .unsupported, reason: .negationFlip, evidenceLines: Array(nearby))
                 }

@@ -58,22 +58,20 @@ xcodebuild build -project apps/ios/HearingSense.xcodeproj -scheme HearingSense -
 
 More commands in `docs/PROJECT_HANDOFF.md` §10.
 
-## Summary postprocessing subagent
+## Summary postprocessing subagent (optional)
 
-`summary-postprocessing-xhigh` (`.claude/agents/summary-postprocessing-xhigh.md`; edit tools only, no shell).
+`summary-postprocessing-xhigh` (`.claude/agents/summary-postprocessing-xhigh.md`; edit tools only, no shell)
+is a specialist for summary postprocessing: grounding checks, semantic-equivalence checks, restatement,
+fail-closed fallbacks, reviews of a summarizer's outputs for hallucination risk, and what
+transcript-derived data may be logged, exported or persisted.
 
-Delegate to it whenever a task involves:
+Using it is the agent's own judgment (the student's decision, 2026-12-21; it was mandatory before):
+delegate when a second, independent read is worth its cost, otherwise do the work directly. The
+invariants are the same either way: fail closed, no raw transcript text in logs, diagnostics, exports
+or fixtures, and no existing test weakened or deleted to make something pass.
 
-- implementing or changing summary postprocessing logic (grounding checks, semantic-equivalence
-  checks, restatement, fail-closed fallbacks);
-- reviewing such code, or reviewing a summarizer's outputs for hallucination risk;
-- deciding what transcript-derived data may be logged, exported or persisted.
-
-Do not delegate Qwen runtime integration, Swift wiring or UI, builds, test runs, the Simulator, Git or
-coordination. Each brief names the goal, the exact files the subagent may edit, the call sites to
-read and the invariants to keep.
-
-Several edit-capable subagents may run at the same time (the student's decision, 2026-12-15) as long
-as no two of them, and not the main agent, edit the same file. Before delegating, check
-`git status --short` for uncommitted changes in the files a subagent may edit. After it returns,
-review the `git diff`, then build and test before accepting.
+When delegating: the brief names the goal, the exact files the subagent may edit, the call sites to
+read and the invariants to keep. Several edit-capable subagents may run at the same time (the
+student's decision, 2026-12-15) as long as no two of them, and not the main agent, edit the same
+file. Before delegating, check `git status --short` for uncommitted changes in the files a subagent
+may edit. After it returns, review the `git diff`, then build and test before accepting.

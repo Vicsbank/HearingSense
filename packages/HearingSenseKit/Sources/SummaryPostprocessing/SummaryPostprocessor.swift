@@ -46,8 +46,12 @@ public struct SummaryPostprocessor: Sendable {
     ///   (`SpeakerAddressTerms`; `transcriptLines` are without them). Given (also empty), no
     ///   statement or title may say which participant said, does or owns something
     ///   (`SpeakerAttributionGuard`); nil: that guard is off (the Window 9 behaviour).
+    /// - Parameter quotedEvidence: a "quote first" recap's statements with their quotes. A
+    ///   statement whose quote is found in the transcript and agrees with it is judged against
+    ///   its quote where a check asks what the quote answers (`QuotedEvidenceCheck`). Empty: no
+    ///   statement is treated differently.
     public func process(_ draft: DraftText, transcriptLines: [String], restatements: [String: String] = [:],
-                        participants: Set<String>? = nil) -> PostprocessingOutput
+                        participants: Set<String>? = nil, quotedEvidence: [QuotedEvidence] = []) -> PostprocessingOutput
     {
         let grounder = ClaimGrounder(lines: transcriptLines, configuration: configuration, normalizer: normalizer)
         let statements = SummaryText.statements(summary: draft.summary, keyPoints: draft.keyPoints)
@@ -56,8 +60,12 @@ public struct SummaryPostprocessor: Sendable {
         var pass = Pass(configuration: configuration, normalizer: normalizer, grounder: grounder, spokenLines: transcriptLines,
                         restatements: restatements, evidenceMap: Array(transcriptLines.indices).map { Optional($0) }, speakers: speakers,
                         draftChanges: changes)
+        pass.quotes = QuotedEvidenceCheck.contexts(for: quotedEvidence, lines: transcriptLines, normalizer: normalizer)
         let names = draftNames(statements.summary + statements.keyPoints)
         pass.run(summary: statements.summary, keyPoints: statements.keyPoints, draftNames: names)
+        // A "quote first" recap is a list of short facts: two of them in a row can repeat more
+        // source words in a row than a recap may hold, although neither does alone.
+        if !pass.quotes.isEmpty { pass.breakJoinedSourceRuns() }
         var output = pass.output(summary: pass.keptSummary, keyPoints: pass.keptKeyPoints)
         var corrections = output.corrections
         let title = checkedTitle(draft.title, grounder: grounder, speakers: speakers, corrections: &corrections)
@@ -392,6 +400,8 @@ struct Pass {
     var keyPointPerson: Bool?
     var speakerRequests: [SpeakerRestatementRequest] = []
     var speakerRemoved = 0
+    /// Statements of a "quote first" recap (as written) with their quote, found in the transcript.
+    var quotes: [String: QuoteContext] = [:]
 
     var covers: [Cover] = []
     var ledger = KeptCopyLedger()
@@ -446,6 +456,32 @@ struct Pass {
     mutating func run(summary: [String], keyPoints: [String], draftNames: Set<String>) {
         for statement in summary { handle(statement, isKeyPoint: false, draftNames: draftNames) }
         for statement in keyPoints { handle(statement, isKeyPoint: true, draftNames: draftNames) }
+    }
+
+    /// Kept summary statements that only together hold a run of source words over the limit (no
+    /// one of them does): of each such neighbouring pair one statement is left out, the one that
+    /// repeats more of the speech (the later one on a tie), until no join holds such a run. The
+    /// limit itself is unchanged; without this the whole recap would be refused for it. When the
+    /// run cannot be traced to a pair, nothing is done here (the recap is then refused as before).
+    mutating func breakJoinedSourceRuns() {
+        func joined(_ statements: [String]) -> Bool { filter.hasOverlongSourceRun(in: statements.joined(separator: "\n"), runs: longRuns) }
+        for _ in 0 ..< 8 {
+            guard joined(keptSummary + keptKeyPoints), !keptSummary.contains(where: { joined([$0]) }),
+                  let first = keptSummary.indices.dropLast().first(where: { joined([keptSummary[$0], keptSummary[$0 + 1]]) })
+            else { return }
+            func share(_ index: Int) -> Double {
+                let count = verbatimCounts[keptSummary[index]] ?? filter.verbatimCount(of: keptSummary[index], runs: runs)
+                return count.total == 0 ? 0 : Double(count.covered) / Double(count.total)
+            }
+            let victim = share(first) > share(first + 1) ? first : first + 1
+            let text = keptSummary.remove(at: victim)
+            if !keptSummary.contains(text), let report = reports.lastIndex(where: { $0.text == text && !$0.isKeyPoint }) {
+                reports[report].verdict = .copied
+                reports[report].reason = ReasonCode.copyAdjacentAfterRemoval.rawValue
+            }
+            removed += 1
+            corrections.append(ReasonCode.copyAdjacentAfterRemoval.rawValue)
+        }
     }
 
     mutating func countVerbatim(_ statement: String) {
@@ -535,6 +571,9 @@ struct Pass {
     private mutating func handle(_ raw: String, isKeyPoint: Bool, draftNames: Set<String>) {
         statementCount += 1
         let tidy = SummaryQualityEditor.tidied(raw)
+        // The statement's quote; it stays the statement's through the deletions below, and is
+        // never a restatement's (new words, checked like any statement).
+        let quote = quotes.isEmpty ? nil : (quotes[raw.trimmingCharacters(in: .whitespacesAndNewlines)] ?? quotes[tidy])
         if tidy.isEmpty || SummaryQualityEditor.isIncompleteFragment(tidy) {
             fillers += 1
             reports.append(StatementReport(text: tidy, isKeyPoint: isKeyPoint, verdict: .filler, reason: .incompleteFragment))
@@ -568,7 +607,10 @@ struct Pass {
         // Window 10: a value that another statement of the draft says was changed, given as current:
         // cut when it is a clean "at 7:30", otherwise the statement goes.
         for _ in 0 ..< 3 {
-            guard let outdated = draftChanges.outdatedValue(in: analyzed) else { break }
+            guard let (outdated, change) = draftChanges.outdated(in: analyzed) else { break }
+            // The statement's quote says the value after the words the change rests on: said again.
+            if let quote, let earlier = quotes[change.statement],
+               QuotedEvidenceCheck.saysAgain(outdated, quote: quote, after: earlier, transcript: grounder.transcript) { break }
             guard let cut = DraftChanges.withoutValue(outdated, in: analyzed, normalizer: normalizer) else {
                 remove(text, isKeyPoint: isKeyPoint, reason: .supersededValue, evidence: [])
                 return
@@ -583,13 +625,13 @@ struct Pass {
             let carried = isKeyPoint ? keyPointPerson : summaryPerson
             if notedSpeaker(in: text, isKeyPoint: isKeyPoint, speakers: speakers) != nil {
                 guard let rest = resolveSpeaker(text, analyzed: analyzed, isKeyPoint: isKeyPoint, draftNames: draftNames,
-                                                speakers: speakers, afterAttribution: carried != false)
+                                                speakers: speakers, afterAttribution: carried != false, quote: quote)
                 else { return }
                 text = rest
                 analyzed = AnalyzedText(rest, normalizer: normalizer)
             }
         }
-        let grounding = grounder.ground(analyzed, draftNames: draftNames)
+        let grounding = grounder.ground(analyzed, draftNames: draftNames, quote: quote)
         let evidence = mapped(grounding.evidenceLines)
         let signature = SummaryQualityEditor.signature(of: analyzed)
 
@@ -687,9 +729,9 @@ struct Pass {
     /// statement is still offered for restating: a restatement that passes takes the rest's place
     /// on the next check. Returns nil when the statement was dealt with here.
     private mutating func resolveSpeaker(_ text: String, analyzed: AnalyzedText, isKeyPoint: Bool, draftNames: Set<String>,
-                                         speakers: SpeakerAttributionGuard, afterAttribution: Bool) -> String?
+                                         speakers: SpeakerAttributionGuard, afterAttribution: Bool, quote: QuoteContext? = nil) -> String?
     {
-        let grounding = grounder.ground(analyzed, draftNames: draftNames)
+        let grounding = grounder.ground(analyzed, draftNames: draftNames, quote: quote)
         if grounding.verdict == .unsupported, grounding.reason != .inventedName {
             remove(text, isKeyPoint: isKeyPoint, reason: grounding.reason, evidence: mapped(grounding.evidenceLines))
             return nil
@@ -731,7 +773,7 @@ struct Pass {
         }
         // Window 10 (2026-12-16): the parts that do not say who, when they stand on their own.
         if let rest = speakers.withoutReferringParts(text, afterAttribution: afterAttribution),
-           grounder.ground(AnalyzedText(rest, normalizer: normalizer), draftNames: draftNames).verdict != .unsupported
+           grounder.ground(AnalyzedText(rest, normalizer: normalizer), draftNames: draftNames, quote: quote).verdict != .unsupported
         {
             corrections.append(ReasonCode.removedSpeakerPart.rawValue)
             return rest

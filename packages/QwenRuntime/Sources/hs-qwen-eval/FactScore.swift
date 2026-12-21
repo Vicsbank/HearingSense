@@ -354,7 +354,36 @@ actor CachingSummarizer: ConversationSummarizing {
     private(set) var lastDraft: RecapDraft?
     func forgetDraft() { lastDraft = nil }
 
-    init(base: any ConversationSummarizing) { self.base = base }
+    private let file: String?
+    private struct Stored: Codable {
+        struct Draft: Codable { var title: String; var summary: String; var statements: [String]; var quotes: [String] }
+        var recaps: [String: Draft] = [:]
+        var restated: [String: String] = [:]
+    }
+
+    init(base: any ConversationSummarizing, file: String? = nil) {
+        self.base = base
+        self.file = file
+        if let file, let data = FileManager.default.contents(atPath: file), let stored = try? JSONDecoder().decode(Stored.self, from: data) {
+            restated = stored.restated
+            for (key, value) in stored.recaps {
+                var draft = RecapDraft(title: value.title, summary: value.summary)
+                draft.quotedEvidence = zip(value.statements, value.quotes).map { QuotedEvidence(statement: $0, quote: $1) }
+                recaps[key] = draft
+            }
+        }
+    }
+
+    /// Synthetic test conversations only (the file holds transcript text).
+    func save() {
+        guard let file else { return }
+        var stored = Stored(restated: restated)
+        for (key, draft) in recaps {
+            stored.recaps[key] = .init(title: draft.title, summary: draft.summary, statements: draft.quotedEvidence.map(\.statement),
+                                       quotes: draft.quotedEvidence.map(\.quote))
+        }
+        try? JSONEncoder().encode(stored).write(to: URL(fileURLWithPath: file))
+    }
 
     func isAvailable() async -> Bool { await base.isAvailable() }
     func prewarm() async {}

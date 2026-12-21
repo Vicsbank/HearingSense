@@ -268,6 +268,7 @@ public actor QwenSummarizationEngine: SummarizationEngine {
         counts.listed = entries.count
         var kept: [String] = []
         var places: [Int] = []
+        var quotes: [String] = []
         var seen = Set<String>()
         var restatements = 0
         for entry in entries {
@@ -295,11 +296,13 @@ public actor QwenSummarizationEngine: SummarizationEngine {
             if !sentence.isEmpty, seen.insert(sentence.lowercased()).inserted {
                 kept.append(sentence)
                 places.append(place)
+                quotes.append(entry.quote)
             }
         }
         // In the order of the conversation (a coverage request adds earlier lines last).
         let order = kept.indices.sorted { (places[$0], $0) < (places[$1], $1) }
         kept = order.map { kept[$0] }
+        quotes = order.map { quotes[$0] }
         if options.settle, kept.count > 1 {
             let answer = try? await generate(instructions: OpenModelRecapProtocol.settleInstructions,
                                              prompt: OpenModelRecapProtocol.settleMessage(facts: kept), maxTokens: 120)
@@ -310,13 +313,19 @@ public actor QwenSummarizationEngine: SummarizationEngine {
                 .filter({ !QuotedFactCheck.hasDenial(kept[$0]) }), !outdated.isEmpty, outdated.count * 5 <= kept.count
             {
                 counts.settled = outdated.count
+                quotes = kept.indices.filter { !outdated.contains($0) }.map { quotes[$0] }
                 kept = kept.indices.filter { !outdated.contains($0) }.map { kept[$0] }
             }
         }
         let parsed = (title: title, facts: entries)
         guard !kept.isEmpty else { throw RecapError.modelFailure("qwen_no_quoted_fact") }
         lastQuotedCounts = counts
-        guard recapStyle == .quotedNarrative else { return RecapDraft(title: parsed.title, summary: kept.joined(separator: " ")) }
+        guard recapStyle == .quotedNarrative else {
+            // The statements are the facts themselves: each travels with its quote, for the app's checks.
+            var draft = RecapDraft(title: parsed.title, summary: kept.joined(separator: " "))
+            draft.quotedEvidence = zip(kept, quotes).map { QuotedEvidence(statement: $0, quote: $1) }
+            return draft
+        }
         let written = try await generate(instructions: OpenModelRecapProtocol.fromFactsInstructions,
                                          prompt: OpenModelRecapProtocol.fromFactsMessage(facts: kept), maxTokens: maxRecapTokens)
         counts.requests += 1

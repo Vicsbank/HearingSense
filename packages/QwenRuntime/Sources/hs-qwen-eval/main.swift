@@ -367,7 +367,11 @@ case "factscore":
     var policy = ConversationRecapEngine.Policy()
     policy.timeout = 1800
     policy.rewriteTimeout = 1800
-    let caching = CachingSummarizer(base: engine)
+    // `--strict-checks`: quoted statements get the checks of a narrative recap (before 2026-12-21).
+    policy.usesQuotedEvidence = !arguments.contains("--strict-checks")
+    // `--drafts <file>`: the model's answers of an earlier run are read from the file and new ones
+    // added to it, so that two ways of checking are scored on the very same drafts.
+    let caching = CachingSummarizer(base: engine, file: option("--drafts"))
     let recapEngine = ConversationRecapEngine(summarizer: caching, policy: policy,
                                               bufferPolicy: ConversationBufferPolicy(lookBack: 300, maximumUtterances: 120, maximumCharacters: 12000))
     // `--rescore`: the saved summaries of an earlier run scored against the current fact lists (no model call).
@@ -440,6 +444,11 @@ case "factscore":
             for line in result.whoDetail { print("   " + line) }
             if !result.wrong.isEmpty { print("   WRONG: " + result.wrong.joined(separator: " | ")) }
             for sentence in result.unmatched { print("   no listed fact: " + sentence) }
+            if arguments.contains("--reports"), saved == nil, let draft = await caching.lastDraft {
+                // What the first check did to each statement that did not simply stand (synthetic text).
+                for report in recapEngine.statementReports(for: draft, excerpt: excerpt)
+                    where report.verdict != .supported { print("   check \(report.verdict) \(report.reason): \(report.text)") }
+            }
             if quotedOptions.each, saved == nil {
                 let ledger = await qwen.lastLedger
                 for note in ledger.notes where note.replacedAt != nil { print("   replaced at line \(note.replacedAt! + 1): [line \(note.line + 1)] \(note.text)") }
@@ -448,6 +457,7 @@ case "factscore":
             if !result.note.isEmpty { print("   " + result.note) }
         }
     }
+    await caching.save()
     print(FactScorer.report(results, label: option("--label") ?? "summary fact score"))
     if let out = option("--json") {
         let encoder = JSONEncoder()

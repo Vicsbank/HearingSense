@@ -27,6 +27,8 @@ struct DraftChanges: Sendable {
         let topic: Set<String>
         /// The speech changed it too, and did not say the old value again afterwards.
         let isSpoken: Bool
+        /// The statement of the change (tidied), to find its quote (`QuotedEvidenceCheck`).
+        var statement = ""
     }
 
     let changes: [Change]
@@ -56,7 +58,8 @@ struct DraftChanges: Sendable {
                 }
                 return !saidAgain
             }
-            changes.append(Change(old: old, new: correction.newValue, topic: topic, isSpoken: isSpoken))
+            changes.append(Change(old: old, new: correction.newValue, topic: topic, isSpoken: isSpoken,
+                                  statement: stated.lines[correction.newLine].text))
         }
         self.changes = changes
     }
@@ -77,6 +80,11 @@ struct DraftChanges: Sendable {
 
     /// The value of `statement` that a change of the recap made outdated; nil when there is none.
     func outdatedValue(in statement: AnalyzedText) -> NormalizedValue? {
+        outdated(in: statement)?.value
+    }
+
+    /// The same, with the change that made it outdated.
+    func outdated(in statement: AnalyzedText) -> (value: NormalizedValue, change: Change)? {
         guard !changes.isEmpty, !statement.isQuestion, !statement.containsWord(in: Self.historyWords) else { return nil }
         let words = statement.tokens.map { $0.kind == .word ? $0.text : "" }
         for change in changes where !statement.values.contains(where: { $0.isCompatible(with: change.new) }) {
@@ -91,7 +99,7 @@ struct DraftChanges: Sendable {
                 let sharesTopic = !statement.contentStemSet.isDisjoint(with: change.topic)
                 // A number read as an hour as well ("from 6 to 8") is still a plain number.
                 let isTyped = !change.old.kinds.contains(.number) && !change.old.kinds.isDisjoint(with: Self.typedKinds)
-                if sharesTopic || (isTyped && change.isSpoken) { return value }
+                if sharesTopic || (isTyped && change.isSpoken) { return (value, change) }
             }
         }
         return nil

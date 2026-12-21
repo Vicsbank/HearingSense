@@ -2,6 +2,9 @@ import Foundation
 import NaturalLanguage
 import SummaryPostprocessing
 
+/// So that a summarizer outside this package can fill `RecapDraft.quotedEvidence`.
+public typealias QuotedEvidence = SummaryPostprocessing.QuotedEvidence
+
 /// A recap as the language model wrote it, before checking. Untrusted.
 public struct RecapDraft: Hashable, Sendable {
     public var title: String
@@ -15,6 +18,10 @@ public struct RecapDraft: Hashable, Sendable {
     /// made wrong (copied from the earlier recap). Checked against the earlier recap and the new
     /// transcript before anything is replaced.
     public var outdated: [String]
+    /// "Quote first" recaps (`RecapStyle.quoted`): the summary's statements with the transcript
+    /// words the model copied for each. Empty for every other recap. The checks look the quote up
+    /// again themselves before they rely on it (`QuotedEvidenceCheck`). In memory only.
+    public var quotedEvidence: [QuotedEvidence] = []
 
     public init(title: String, summary: String, keyPoints: [String] = [], engine: SummarizationEngineIdentity? = nil,
                 fallbackReason: String? = nil, outdated: [String] = [])
@@ -452,6 +459,10 @@ public struct ConversationRecapEngine: Sendable {
         /// `.legacy`: the Window 7/8 lexical validator, kept only to measure before/after.
         public enum Postprocessing: String, Hashable, Sendable { case legacy, window9 }
         public var postprocessing = Postprocessing.window9
+        /// A statement of a "quote first" recap whose quote is found in the transcript and agrees
+        /// with it is judged against its quote (`QuotedEvidenceCheck`). false: every statement gets
+        /// the checks of a narrative recap (the behaviour before 2026-12-21; for measuring).
+        public var usesQuotedEvidence = true
         /// Window 9: what happens to statements the deterministic grounding cannot decide
         /// (`uncertain`: paraphrases, claims of absence). `.off`: they stay, listed as unverified.
         /// `.uncertainOnly`: one request to the model that wrote the draft covers just those
@@ -698,6 +709,16 @@ public struct ConversationRecapEngine: Sendable {
         return SummaryPostprocessor(configuration: configuration)
     }
 
+    /// Evaluation tools only: what the checks did to each statement of `draft` (the first check,
+    /// before any restatement). Speech-derived text: in memory only, never logged.
+    public func statementReports(for draft: RecapDraft, excerpt: ConversationExcerpt) -> [StatementReport] {
+        let input = modelTranscript(of: excerpt)
+        return processor.process(DraftText(title: draft.title, summary: draft.summary, keyPoints: draft.keyPoints),
+                                 transcriptLines: input.text.split(whereSeparator: \.isNewline).map(String.init),
+                                 participants: input.participants,
+                                 quotedEvidence: policy.usesQuotedEvidence ? draft.quotedEvidence : []).reports
+    }
+
     /// The draft after the Window 9 checks (normalization, claim-level grounding, copy limits,
     /// quality editing) and the Window 10 speaker guard (`participants`: the names `transcript(of:)`
     /// took out), with the restating of copied statements and of statements that said who did
@@ -707,15 +728,17 @@ public struct ConversationRecapEngine: Sendable {
         let began = ContinuousClock.now
         SummaryRequest.current?.record(.check)
         let text = DraftText(title: draft.title, summary: draft.summary, keyPoints: draft.keyPoints)
-        var output = processor.process(text, transcriptLines: lines, participants: participants)
+        let quoted = policy.usesQuotedEvidence ? draft.quotedEvidence : []
+        var output = processor.process(text, transcriptLines: lines, participants: participants, quotedEvidence: quoted)
         SummaryRequest.current?.record(.check, .completed, duration: SummaryRequest.seconds(began.duration(to: .now)))
         let restatements = await restatements(for: output, engine: draft.engine)
         if !restatements.isEmpty {
-            output = processor.process(text, transcriptLines: lines, restatements: restatements, participants: participants)
+            output = processor.process(text, transcriptLines: lines, restatements: restatements, participants: participants,
+                                       quotedEvidence: quoted)
         }
         if policy.maximumCompletions > 0 {
             output = await completing(output, text: text, lines: lines, participants: participants, engine: draft.engine,
-                                      restatements: restatements)
+                                      restatements: restatements, quoted: quoted)
         }
         return await verified(output, lines: lines, engine: draft.engine)
     }
@@ -727,7 +750,8 @@ public struct ConversationRecapEngine: Sendable {
     /// the first check kept is still kept: a completion can add, never take away. Sentences the
     /// checks remove do not count against the draft (they were not the model's recap).
     private func completing(_ first: PostprocessingOutput, text: DraftText, lines: [String], participants: Set<String>,
-                            engine: SummarizationEngineIdentity?, restatements: [String: String]) async -> PostprocessingOutput
+                            engine: SummarizationEngineIdentity?, restatements: [String: String],
+                            quoted: [QuotedEvidence] = []) async -> PostprocessingOutput
     {
         guard !first.summary.isEmpty, !Task.isCancelled else { return first }
         let kept = first.summaryStatements + first.keyPoints
@@ -751,7 +775,8 @@ public struct ConversationRecapEngine: Sendable {
         guard !added.isEmpty else { return first }
         var augmented = text
         augmented.summary = text.summary + " " + added.joined(separator: " ")
-        var second = processor.process(augmented, transcriptLines: lines, restatements: restatements, participants: participants)
+        var second = processor.process(augmented, transcriptLines: lines, restatements: restatements, participants: participants,
+                                       quotedEvidence: quoted)
         guard second.summaryStatements.count > first.summaryStatements.count,
               Set(first.summaryStatements).isSubset(of: Set(second.summaryStatements)), second.keyPoints == first.keyPoints,
               !second.exceedsPrivacyLimits

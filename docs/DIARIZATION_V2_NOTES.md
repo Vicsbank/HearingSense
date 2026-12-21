@@ -612,6 +612,80 @@ postprocessing (the project rule sends that to the `summary-postprocessing-xhigh
 transcripts here are clean script text, and with a real recognizer the checks may catch more. It is
 the largest known loss that is left (13 facts; `gaps` gained 12).
 
+### Fourth round: the checks after the model use the quote (2026-12-21, Mac; speed set aside)
+
+The checks after the model (`SummaryPostprocessor`, `ClaimGrounder`) were written for a narrative
+recap and held every statement against the whole transcript. A quoted fact now travels with its
+quote (`RecapDraft.quotedEvidence`, filled by `QwenSummarizationEngine.quotedRecap`); the checks look
+the quote up in the transcript again themselves (`QuotedEvidenceCheck.lines`, the 75 % rule) and, for
+a statement whose quote is found, ask the quote where the quote can answer
+(`SummaryPostprocessing/QuotedEvidence.swift`):
+
+- **Denials** (`negation_flip`): a word the statement asserts and other lines deny is no flip when
+  the quote denies nothing or the statement still carries the quote's denial ("not off the leash" /
+  "must be on a leash"); a word the statement denies is no flip when the quote denies it too.
+- **Clock times** (`invented_value`, `value_mismatch`): an hour the quote's line says as a bare
+  number next to another clock time ("twelve thirty to one"), and a time the recognizer wrote as one
+  number next to "to / at / from" ("from 12 to 1230"), are said.
+- **Replaced values** (`superseded_value`): a correction counts against the statement when its old or
+  new line is the quote's line or shares words with it; not when the replacing line is more than two
+  lines later and a nearer value of its sort stands between ("a four person tent" ... "is thirty
+  dollars each okay?" "make it twenty"). A change another statement of the recap states does not
+  outdate a value the quote says on a later line than that statement's own quote.
+- **Facts in a row**: when no statement alone holds a run of source words over the limit but two
+  neighbours together do, one of the two is left out (`copy_adjacent_after_removal`) instead of the
+  whole recap being refused. The limit itself is unchanged.
+- A quoted statement's evidence lines are its quote's lines (`SpeakerEvidenceAttribution` reads them).
+
+Unchanged: copies and the limits on them, the speaker guard, values and names that are not in the
+transcript, duplicates, filler, the title, updates and rewrites, and every statement without a quote
+or whose quote is not found. `ConversationRecapEngine.Policy.usesQuotedEvidence` (on) switches it;
+`hs-qwen-eval factscore --strict-checks` is the old behaviour, `--drafts <file>` keeps the model's
+answers so that both are scored on the very same drafts, `--reports` prints what the first check did
+to each statement.
+
+**Script text as the transcript** (the 8 recordings and rules of the third round, `people,gaps`):
+
+| | facts right of 294 | wrong | negations kept of 94 | dev / held out | who right / wrong | no summary |
+|---|---|---|---|---|---|---|
+| before the checks (third round) | 272 | 2 | 88 | 140 / 132 | - | 0 |
+| checks as they were (`q4_script_strict`) | 259 | 1 | 84 | 136 / 123 | 150 / 40 | 0 |
+| checks with the quote (`q4_script_quoted`) | **270** | 1 | 87 | 139 / 131 | 209 / 4 | 0 |
+
+**A real recognizer's text as the transcript.** `tools/summary_facts/prepare_asr.py` cuts each
+recording into its lines by the script's times and has Apple's on-device recognizer transcribe every
+clip on the Mac (`hs-speech-eval transcribe-list`): 653 of 3226 words differ from the script (20.2 %;
+digits for number words count, so an upper bound), `results/summary_facts/asr/`,
+`manifest_fused_asr.json`. Same fact lists, same scoring.
+
+| | facts right of 294 | wrong | negations kept of 94 | dev / held out | who right / wrong | no summary |
+|---|---|---|---|---|---|---|
+| before the checks (`q4_asr_raw`) | 252 | 10 | 79 | 130 / 122 | - | 0 |
+| checks as they were (`q4_asr_strict`) | 215 | 9 | 66 | 127 / 88 | 115 / 23 | 1 of 8 |
+| checks with the quote (`q4_asr_quoted`) | **252** | 10 | 79 | 130 / 122 | 176 / 9 | 0 |
+
+- With script text the checks now cost 2 right facts instead of 13 and 1 kept negation instead of 4,
+  and still remove the one wrong statement they removed before ("30 dollars each", replaced in the
+  next line). What stays removed: "The microphone test takes about 4 minutes" (a later line proposes
+  another length), and statements the speaker guard takes out ("... not the speaker's place").
+- With recognizer text the old checks refused one whole recap (`bake_sale_crosstalk`, 31 facts): two
+  short facts in a row repeated 13 source words together. That was the largest loss; the other seven
+  recordings lost 6 right facts.
+- **The risk asked about, measured:** recognition errors bring the wrong statements from 2 to 10
+  before any check. The old checks removed 1 of the 10, the new ones none. That one, read by hand,
+  is "Someone got in trouble for putting the microscopes on the windows, so they must only be on the
+  notice boards.": the recognizer lost the word "Posters", the model took "them" for the microscopes
+  of the line before; the ban itself is stated the right way round, and the old check removed it for
+  a "flipped denial" it does not have. A second statement with the same wrong object ("Someone
+  cannot put the microscopes on the windows.") passed the old checks as well. So neither version
+  catches what the recognizer gets wrong: a statement is only ever held to the transcript's words.
+  The 9 other wrong statements are the same in all three rows (an old stand number, a Friday that
+  was corrected, a banned thing stated as allowed after misrecognized lines).
+- Limits: synthetic voices; lines cut by the script's times, not by the app's segmentation; a Mac
+  reading files, not an iPhone microphone; one run (the model is greedy, the two ways of checking
+  were scored on the same drafts). The rules were written looking at what the checks removed on all
+  8 recordings, so the held-out dialogues are not blind for this round. Nothing was run on an iPhone.
+
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
 `--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
@@ -644,10 +718,12 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
 
 - Label correction by the language model was tried on the synthetic scripts (2026-12-20, above) and made
   more wrong labels than right ones; transcripts of real multi-speaker speech were not tried.
-- What the app's checks remove from a quoted recap (13 right facts on the 8 recordings, third round) has
-  not been worked on.
+- Recognition errors: with a real recognizer's text 10 statements of the 8 recaps are wrong (2 with
+  script text) and no check after the model catches them (fourth round). Not worked on.
+- The checks with the quote cover a first recap only; updates and rewrites of a recap are checked as before.
 - A live view of what is being said now (open question, last change, what was said since the user last
   looked) is a proposal only; the line-by-line ledger that would feed it was too noisy with this model.
-- The summary fact score has no real recognizer transcripts and no iPhone timing of the `quoted` style.
+- The summary fact score has recognizer transcripts of clips cut by the script's times only (fourth round), none of
+  the app's own segmentation, and no iPhone timing of the `quoted` style.
 - The background rule has not been tried with a real phone microphone (automatic gain, a phone on a table).
 - A caveat on the summary when utterances were left out.
