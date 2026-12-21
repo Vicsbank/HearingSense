@@ -318,11 +318,13 @@ public actor QwenSummarizationEngine: SummarizationEngine {
             }
         }
         if options.replies {
-            let gone = await takenBack(statements: kept, quotes: quotes, lines: lines, after: options.replyLines)
-            counts.requests += kept.count
-            if gone.count < kept.count {
-                quotes = kept.indices.filter { !gone.contains($0) }.map { quotes[$0] }
-                kept = kept.indices.filter { !gone.contains($0) }.map { kept[$0] }
+            let changed = await settled(statements: kept, quotes: quotes, lines: lines, after: options.replyLines, rewrite: options.settled)
+            counts.requests += kept.count + (options.settled ? changed.count : 0)
+            if changed.count < kept.count {
+                let all = zip(kept, quotes).map { QuotedEvidence(statement: $0, quote: $1) }
+                let out = Self.applying(changed, to: all)
+                kept = out.map(\.statement)
+                quotes = out.map(\.quote)
             }
         }
         let parsed = (title: title, facts: entries)
@@ -463,6 +465,43 @@ public actor QwenSummarizationEngine: SummarizationEngine {
             if answer.flatMap(OpenModelRecapProtocol.parseReply) == true { gone.insert(index) }
         }
         return gone
+    }
+
+    /// `takenBack`, and with `rewrite` what the later lines settled instead: for every statement the
+    /// model calls changed, a sentence that names what was turned down, with the later line it rests
+    /// on as its quote - or nil (the statement is just left out) when the model's sentence cannot be
+    /// read or carries no denial.
+    public func settled(statements: [String], quotes: [String], lines: [String], after: Int = 2, rewrite: Bool) async -> [Int: QuotedEvidence?] {
+        var out: [Int: QuotedEvidence?] = [:]
+        for index in await takenBack(statements: statements, quotes: quotes, lines: lines, after: after).sorted() {
+            out[index] = QuotedEvidence?.none
+            guard rewrite, let place = QuotedFactCheck.lines(of: quotes[index], in: lines).max() else { continue }
+            let later = Array(lines[(place + 1) ..< min(lines.count, place + 1 + after)])
+            let answer = try? await generate(instructions: OpenModelRecapProtocol.settledInstructions,
+                                             prompt: OpenModelRecapProtocol.replyMessage(fact: statements[index], line: lines[place], after: later),
+                                             maxTokens: 70)
+            guard let sentence = answer.flatMap(OpenModelRecapProtocol.parseSentence), QuotedFactCheck.hasDenial(sentence) else { continue }
+            // The quote: the later line that shares most words with the sentence.
+            let words = Set(QuotedFactCheck.words(sentence))
+            guard let best = later.max(by: { Set(QuotedFactCheck.words($0)).intersection(words).count < Set(QuotedFactCheck.words($1)).intersection(words).count })
+            else { continue }
+            out[index] = QuotedEvidence(statement: QuotedFactCheck.sentence(sentence), quote: best)
+        }
+        return out
+    }
+
+    /// The statements with the changed ones left out or replaced by what was settled (once each).
+    public static func applying(_ changed: [Int: QuotedEvidence?], to all: [QuotedEvidence]) -> [QuotedEvidence] {
+        var out: [QuotedEvidence] = []
+        let standing = all.indices.filter { changed[$0] == nil }.map { all[$0].statement }
+        var added: [String] = []
+        for (index, item) in all.enumerated() {
+            guard let entry = changed[index] else { out.append(item); continue }
+            guard let new = entry, !QuotedFactCheck.repeats(new.statement, known: standing + added) else { continue }
+            added.append(new.statement)
+            out.append(new)
+        }
+        return out
     }
 
     public func restate(_ statement: String) async throws -> String {

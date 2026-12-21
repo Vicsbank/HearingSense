@@ -1,0 +1,120 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: quoted
+
+[flat_share_turns] House Rent and Rules  checks: restated_speaker,superseded_value,superseded_value,kept_short_copy,kept_short_copy
+  Someone suggests the rent is $1,200 per month, or $400 each. Someone must pay $450, and two others must pay $375 each. Someone agrees to pay $450, and two others agree to pay $375 each. Mrs. Halloran wants the rent by the third. Someone requests a bank transfer and no cash because someone lost an envelope once. The internet cost changed from $30 to $45 per month since March, or $15 each. Someone agrees to pay $15 each, and someone will pay the bill and send the other person their share. Someone suggests hiring a cleaner twice a month. Someone suggests a rota instead of hiring a cleaner because it costs nothing. Someone will not pay twenty-five dollars an hour. Someone agrees to a rota: one week kitchen, one week bathroom, one week off. Someone agrees that whoever has the week off puts the bins out on Tuesday night. Someone changes the bin day to Wednesday night and the truck day to Thursday morning. Someone agrees to Wednesday night for the bins. Someone suggests that Jonas stay for two weeks in May. Someone sets the limit for any guest to three nights in a row. Someone agrees to three nights and to hear about it a day ahead. Someone will tell Jonas. Quiet hours are from ten to seven on weeknights, and from midnight to seven on Friday and Saturday. Someone requests that the washing machine stays off after nine because Mr. Petrov complained about the noise. The lease rules out pets because Mrs. Halloran made someone sign that page twice. Smoking is only allowed on the balcony, never inside. Someone suggests painting the hallway because the yellow is awful. Someone says they asked Mrs. Halloran last week and she wants to think it over, so they wait. Someone suggests putting $60 each into a kitty every month. We never spend that much; forty each covers it. Someone will not spend the suggested amount. Someone agrees to $40 each, which pays for cleaning stuff, toilet paper, oil and salt. Someone suggests leaving coffee out of the kitty because they buy their own. Coffee is not put in the kitty. Someone who drinks the coffee buys it themselves. Someone mentions that the fridge is dying and a new one is $300. Someone says Mrs. Halloran's bill is for her fridge and they will call her on Monday. There are three keys, one each, and copying them isn't allowed. Someone will let Jonas in themselves. The meeting is scheduled for this Sunday. Someone will take the kitchen first.
+   WRONG: The bins stated as going out on Tuesday.
+   no listed fact: Someone suggests hiring a cleaner twice a month.
+   no listed fact: Someone suggests that Jonas stay for two weeks in May.
+   no listed fact: Someone suggests painting the hallway because the yellow is awful.
+   no listed fact: Someone says they asked Mrs. Halloran last week and she wants to think it over, so they wait.
+   no listed fact: Someone suggests putting $60 each into a kitty every month.
+   no listed fact: Someone will not spend the suggested amount.
+   no listed fact: Someone will let Jonas in themselves.
+   no listed fact: Someone will take the kitchen first.
+   check unsupported unverifiable_speaker: Someone agrees to pay $15 each, and someone will pay the bill and send the other person their share.
+   check unsupported superseded_value: Someone agrees that whoever has the week off puts the bins out on Tuesday night.
+   check uncertain question_only: Someone suggests painting the hallway because the yellow is awful.
+   check unsupported superseded_value: Someone suggests putting $60 each into a kitty every month.
+   check keptShortCopy kept_short_copy: We never spend that much; forty each covers it.
+   check uncertain weak_local_support: Someone will not spend the suggested amount.
+   check uncertain weak_local_support: Someone agrees to $40 each, which pays for cleaning stuff, toilet paper, oil and salt.
+   check keptShortCopy kept_short_copy: There are three keys, one each, and copying them isn't allowed.
+   missed: h04 h06 h16 h19 h29 h31
+   listed 43, quote not found 0, denial restored 1, dropped 0, added again 0, uncovered 4, settled 0, requests 6, tokens 2184
+
+[flat_share_crosstalk] House Rent and Rules  checks: invented_value,superseded_value,superseded_value,superseded_value,kept_short_copy
+  Someone suggests the rent is $1,200 per month, or $400 each. Someone pays $450, and two others pay $375 each. Someone will pay $4.50, and someone else will pay $3.75 each. Someone suggests the payment is due on the first. The rent is due by the third. Someone suggests the internet costs thirty dollars a month. The internet cost changed from $30 to $45 per month, or $15 each. The monthly cost is fifteen dollars each, not thirty dollars. Someone will pay the bill and someone else will send their share. Someone suggests hiring a cleaner twice a month. Someone suggests a rotating cleaning rota instead of hiring a cleaner. Someone does not accept twenty-five dollars an hour. Someone will not accept the offer. The cleaning rota is one week kitchen, one week bathroom, one week off. Someone with a week off puts the bins out on Tuesday night. The bin collection is on Wednesday night, with the truck arriving Thursday morning. Someone suggests Jonas staying for two weeks in May. The limit for any guest is three nights in a row. Guests must be notified a day ahead of their stay. Someone suggests a three-night stay limit and a one-day advance notice. Quiet hours are from 10:00 to 7:00 on weeknights, and from midnight on Fridays and Saturdays. Someone confirmed that quiet hours start at midnight on Fridays and Saturdays. The washing machine must be off after 9:00 because Mr. Petrov complained about noise. Pets are not allowed because Mrs. Halloran signed the lease page twice. Smoking is only allowed on the balcony, never inside. Someone suggests painting the hallway because the yellow color is awful. Someone was asked last week to think over painting the hallway. Someone suggests putting $60 each into a kitty every month. We never spend that much; forty each covers it. Someone does not spend that much. Someone suggests $40 each covers the monthly expenses, not $60. The $40 each pays for cleaning supplies, toilet paper, oil, and salt. Coffee is not included in the monthly kitty because someone buys their own. Someone who drinks coffee will buy their own coffee. A new fridge costs $300. Someone will call Mrs. Halloran on Monday about her fridge bill. There are three keys, one each, and copying them is not allowed. Someone will let Jonas in themselves. The cleaning rota starts this Sunday, with someone taking the kitchen first.
+   WRONG: The bins stated as going out on Tuesday.
+   no listed fact: Someone will pay $4.50, and someone else will pay $3.75 each.
+   no listed fact: Someone suggests the payment is due on the first.
+   no listed fact: Someone suggests the internet costs thirty dollars a month.
+   no listed fact: Someone suggests hiring a cleaner twice a month.
+   no listed fact: Someone will not accept the offer.
+   no listed fact: Someone suggests Jonas staying for two weeks in May.
+   no listed fact: Someone suggests painting the hallway because the yellow color is awful.
+   no listed fact: Someone suggests putting $60 each into a kitty every month.
+   no listed fact: Someone does not spend that much.
+   no listed fact: Someone will let Jonas in themselves.
+   check unsupported invented_value: Someone will pay $4.50, and someone else will pay $3.75 each.
+   check uncertain weak_local_support: Someone suggests the payment is due on the first.
+   check unsupported superseded_value: Someone suggests the internet costs thirty dollars a month.
+   check uncertain question_only: The internet cost changed from $30 to $45 per month, or $15 each.
+   check uncertain weak_local_support: The monthly cost is fifteen dollars each, not thirty dollars.
+   check uncertain weak_local_support: Someone suggests a rotating cleaning rota instead of hiring a cleaner.
+   check uncertain weak_local_support: Someone will not accept the offer.
+   check unsupported superseded_value: Someone with a week off puts the bins out on Tuesday night.
+   check uncertain weak_local_support: Someone suggests a three-night stay limit and a one-day advance notice.
+   check uncertain question_only: Someone suggests painting the hallway because the yellow color is awful.
+   check unsupported superseded_value: Someone suggests putting $60 each into a kitty every month.
+   check keptShortCopy kept_short_copy: We never spend that much; forty each covers it.
+   check duplicate duplicate_statement: Someone does not spend that much.
+   check uncertain weak_local_support: Someone suggests $40 each covers the monthly expenses, not $60.
+   check uncertain absence_claim: Coffee is not included in the monthly kitty because someone buys their own.
+   check uncertain question_only: The cleaning rota starts this Sunday, with someone taking the kitchen first.
+   missed: h04 h06 h07 h16 h19 h22
+   listed 44, quote not found 0, denial restored 1, dropped 0, added again 0, uncovered 10, settled 0, requests 12, tokens 2212
+
+[band_gig_turns] Band gig details and schedule  checks: superseded_value,invented_value,superseded_value,superseded_value,invented_value,invented_value,invented_value,superseded_value,invented_name,removed_outdated_value
+  Someone was offered the Old Mill at eighty dollars, not free. Someone suggested the Copper Kettle as a free alternative. Someone changed the date from Friday the ninth to Saturday the tenth. Someone suggested starting at eight o'clock. The event date was confirmed as Saturday the tenth. Someone changed the start time from eight to nine o'clock. Someone suggested playing for ninety minutes. Someone suggested two thirty-minute sets with a break. Someone confirmed the end time was eleven o'clock. Someone changed the end time from eleven to ten thirty. Someone offered one hundred and twenty dollars for the band plus a meal per person. Someone confirmed drinks were on the house. Someone offered to bring a one hundred watt amp. Someone changed the amp from one hundred watts to thirty watts. Someone decided against using a smoke machine or candles. Someone confirmed they would use brushes for drums. Two speakers and a mixer, but only two microphones, with one of the group bringing a third. Two speakers and a mixer, but only two microphones. Someone confirmed they could sell CDs at the door for five dollars each. Someone changed the CD price from five to ten dollars. Someone stated their cousin Theo would load gear at six o'clock. Not before seven, as there is a birthday party in there until then. Someone cannot start the event before 7:00. A birthday party is happening at the location until the start time. Someone suggested rehearsals on Tuesday and Thursday at seven o'clock. Someone changed the rehearsal days from Thursday to Tuesday and Wednesday. Someone teaches until 9:00 on Thursday. Someone confirmed rehearsals on Tuesday and Wednesday from seven to nine o'clock. Someone stated they had not received a reply from Nora.
+   WRONG: The end stated as eleven. | Free drinks stated as part of the deal. | Candles on stage stated as used. | Five dollars stated as the CD price.
+   no listed fact: Someone suggested starting at eight o'clock.
+   no listed fact: Someone suggested playing for ninety minutes.
+   no listed fact: Someone offered to bring a one hundred watt amp.
+   no listed fact: Someone cannot start the event before 7:00.
+   no listed fact: A birthday party is happening at the location until the start time.
+   no listed fact: Someone suggested rehearsals on Tuesday and Thursday at seven o'clock.
+   no listed fact: Someone stated they had not received a reply from Nora.
+   check uncertain weak_local_support: Someone suggested the Copper Kettle as a free alternative.
+   check uncertain weak_local_support: Someone changed the date from Friday the ninth to Saturday the tenth.
+   check unsupported superseded_value: Someone suggested starting at eight o'clock.
+   check uncertain weak_local_support: The event date was confirmed as Saturday the tenth.
+   check uncertain hedge_dropped: Someone changed the start time from eight to nine o'clock.
+   check uncertain question_only: Someone suggested playing for ninety minutes.
+   check unsupported invented_value: Someone suggested two thirty-minute sets with a break.
+   check unsupported superseded_value: Someone confirmed the end time was eleven o'clock.
+   check uncertain weak_local_support: Someone changed the end time from eleven to ten thirty.
+   check unsupported superseded_value: Someone offered one hundred and twenty dollars for the band plus a meal per person.
+   check unsupported invented_value: Someone confirmed drinks were on the house.
+   check unsupported invented_value: Someone offered to bring a one hundred watt amp.
+   check unsupported invented_value: Someone changed the amp from one hundred watts to thirty watts.
+   check duplicate duplicate_statement: Two speakers and a mixer, but only two microphones.
+   check unsupported superseded_value: Someone confirmed they could sell CDs at the door for five dollars each.
+   check unsupported invented_name: Someone changed the CD price from five to ten dollars.
+   check uncertain weak_local_support: A birthday party is happening at the location until the start time.
+   check uncertain question_only: Someone suggested rehearsals on Tuesday and Thursday at seven o'clock.
+   check uncertain weak_local_support: Someone changed the rehearsal days from Thursday to Tuesday and Wednesday.
+   check uncertain question_only: Someone confirmed rehearsals on Tuesday and Wednesday from seven to nine o'clock.
+   missed: g02 g08 g10 g11 g13 g16 g17 g18 g21 g23 g30 g36 g37
+   listed 38, quote not found 0, denial restored 3, dropped 0, added again 0, uncovered 8, settled 0, requests 12, tokens 1834
+
+[band_gig_crosstalk] Band gig details and schedule  checks: superseded_value,invented_value,superseded_value,invented_name,superseded_value
+  Someone was offered the Old Mill at eighty dollars, not free. Someone suggested the Copper Kettle back room for free. Someone was scheduled for Saturday the tenth, not Friday the ninth. Someone confirmed Saturday the tenth at eight o'clock. Someone decided to play at nine o'clock, not half past eight. Someone suggested playing for ninety minutes. Someone suggested two sets of thirty minutes with a break. Someone decided the music stops at ten thirty, not eleven. Someone was offered one hundred and twenty dollars for the band plus a meal for each person. Someone confirmed the meal is all offered and drinks are on the band. Someone offered to bring a hundred watt amp. Someone suggested leaving the hundred watt amp at home and using a thirty watt combo. Someone decided the smoke machine and candles are not allowed. Someone confirmed playing with brushes, not sticks. Two speakers and a mixer, but only two microphones, with one of the group bringing a third. Someone confirmed two speakers and a mixer, but only two microphones. Someone will bring a third microphone. Someone confirmed CDs can be sold at the door for five dollars each. Someone confirmed the CDs cost ten dollars each, not five. Someone confirmed ten dollars per CD and that Theo loads gear at six o'clock. Someone confirmed they cannot get into the room before seven o'clock. Someone suggested rehearsals on Tuesday and Thursday at seven o'clock in a garage. Someone changed the rehearsal days from Tuesday and Thursday to Tuesday and Wednesday. Someone teaches on Thursday until 9:00. Someone confirmed Tuesday and Wednesday at seven o'clock, stopping at nine o'clock. Someone confirmed they texted Nora yesterday and she has not replied.
+   WRONG: Five dollars stated as the CD price.
+   no listed fact: Someone suggested playing for ninety minutes.
+   no listed fact: Someone offered to bring a hundred watt amp.
+   no listed fact: Someone suggested rehearsals on Tuesday and Thursday at seven o'clock in a garage.
+   no listed fact: Someone confirmed Tuesday and Wednesday at seven o'clock, stopping at nine o'clock.
+   check uncertain weak_local_support: Someone was scheduled for Saturday the tenth, not Friday the ninth.
+   check uncertain hedge_dropped: Someone confirmed Saturday the tenth at eight o'clock.
+   check uncertain question_only: Someone decided to play at nine o'clock, not half past eight.
+   check uncertain question_only: Someone suggested playing for ninety minutes.
+   check unsupported superseded_value: Someone was offered one hundred and twenty dollars for the band plus a meal for each person.
+   check unsupported invented_value: Someone offered to bring a hundred watt amp.
+   check unsupported superseded_value: Someone confirmed CDs can be sold at the door for five dollars each.
+   check unsupported invented_name: Someone confirmed ten dollars per CD and that Theo loads gear at six o'clock.
+   check uncertain question_only: Someone confirmed they cannot get into the room before seven o'clock.
+   check uncertain question_only: Someone suggested rehearsals on Tuesday and Thursday at seven o'clock in a garage.
+   check uncertain weak_local_support: Someone changed the rehearsal days from Tuesday and Thursday to Tuesday and Wednesday.
+   check unsupported superseded_value: Someone teaches on Thursday until 9:00.
+   missed: g10 g11 g13 g16 g30 g36
+   listed 36, quote not found 0, denial restored 1, dropped 0, added again 0, uncovered 5, settled 0, requests 7, tokens 1748
+=== seventh round: blind 3, script text, before the checks ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+flat_share_turns    32/38             1        11/15  (0)               0/0/37          0.0
+flat_share_crosstalk    32/38             1        11/15  (0)               0/0/39          0.0
+band_gig_turns    24/37             4         8/16  (2)               0/0/29          0.0
+band_gig_crosstalk    31/37             1        13/16  (0)               0/0/26          0.0
+total   119/150            7        43/62  (2)               0/0/131
+utterances given to the summary: speaker right 127, wrong 0, none 26; resolved by the model 0; wall time per recording 33.5 s
+statements 131; stating no listed fact (read by hand) 29; named but about no listed fact 0; no summary 0 of 4
+wrote results/summary_facts/q7_blind3_script_raw.json

@@ -37,6 +37,10 @@ extension OpenModelRecapProtocol {
         /// Sixth round: each fact is shown to the model with the line it came from and the lines
         /// said right after it; a fact those lines turned down or changed is left out.
         public var replies = false
+        /// Seventh round, with `replies`: a fact the later lines took back is not just left out; the
+        /// model writes what was settled instead, as one sentence that names what was turned down
+        /// ("The room costs 55 dollars, not 40."). Kept only when the sentence carries a denial.
+        public var settled = false
         /// Lines after the quote that the `replies` request shows.
         public var replyLines = 2
         /// Lines before the new one that come along (`each`, `fill`).
@@ -68,6 +72,7 @@ extension OpenModelRecapProtocol {
                 case "gaps": fill = true; gaps = true
                 case "ledger": each = true; replacing = true
                 case "replies": replies = true
+                case "settled": replies = true; settled = true
                 default:
                     if part.hasPrefix("chunks="), let count = Int(part.dropFirst(7)) { chunkLines = max(0, count) }
                     if part.hasPrefix("after="), let count = Int(part.dropFirst(6)) { replyLines = max(1, count) }
@@ -201,6 +206,20 @@ extension OpenModelRecapProtocol {
     a different thing does not change the fact. When unsure, STANDS.
 
     Answer with one word: CHANGED or STANDS.
+    """
+
+    /// The `settled` option: one more short request for a fact the later lines took back.
+    public static let settledInstructions = """
+    A fact was noted from a conversation, and the lines said right after it took it back: they turned it down \
+    or put another value in its place. You get the fact, the line it was taken from, and those later lines.
+
+    Write one short sentence, in plain English, that says what was settled and what was turned down, using only \
+    what these lines say. Name the thing that was turned down or replaced, and say "not", "no" or "instead of":
+    - a value replaced: "The room costs 55 dollars, not 40."
+    - a proposal turned down: "There will be no band, because the hall forbids loud music."
+    Do not name who spoke. Do not add anything the lines do not say.
+
+    Answer with one JSON object and nothing else: {"sentence": "..."}
     """
 
     public static func replyMessage(fact: String, line: String, after: [String]) -> String {

@@ -815,6 +815,58 @@ What this says:
 - Blind 2 negations kept are low before any check (38 of 60): the model's draft misses them; the
   checks are not what loses them.
 
+## Seventh round: a fact the reply took back is rewritten, not dropped (2026-12-21, Mac; no iPhone)
+
+The sixth round found that on blind 2 only 38 of 60 negation facts are in the model's draft before any
+check. Read line by line (blind 2, which is therefore a development set from here on), most of the
+missing ones are not a "not" the model dropped: they are the *relation* between two lines - a value or
+proposal in one line, another value or a refusal in the next ("Fifteen dollars per runner?" - "Ten is
+plenty for families"). The draft has "someone suggested fifteen" and "the fee is ten"; nothing says
+"not fifteen". The sixth round's judge then removed the first of the two.
+
+Change (option `settled`, on in the app: `people,gaps,settled`): when the judge calls a fact CHANGED,
+one more short request asks the model for one sentence that says what was settled and what was turned
+down ("The room costs 55 dollars, not 40."), from the fact, its line and the next two lines
+(`OpenModelRecapProtocol.settledInstructions`, `QwenSummarizationEngine.settled`). The sentence replaces
+the fact when it carries a denial and does not repeat a standing fact; its quote is the later line it
+shares most words with; otherwise the fact is dropped as before. The app's checks then run on it like
+on any quoted statement. Evaluation: `--reply-judge --reply-rewrite`.
+
+Two prompts were tried on the development sets; the second (two fixed sentence shapes) was worse
+(blind 2 script 114 / 6 / 40 against 120 / 4 / 44) and the first was kept. Then blind 3 was scored once.
+
+**Blind test (blind 3).** `flat_share`, `band_gig`: written by a separate agent that did not read the
+summarizer, the checks, the notes or the results, and was told not to describe the content in its
+report; I did not read the dialogues or fact lists. Recognizer WER 20.9 % (342/1635).
+
+Right / wrong / negations kept, same model drafts:
+
+| | before checks | round 4 checks | round 6 (judge + hand rules) | round 7 (rewritten) |
+|---|---|---|---|---|
+| **blind 3, script text** (150 facts, 62 negations) | 119 / 7 / 43 | 113 / 5 / 42 | 101 / 1 / 41 | 109 / 1 / 48 |
+| **blind 3, recognizer text** | 104 / 17 / 40 | 102 / 14 / 39 | 93 / 6 / 38 | 98 / 6 / 43 |
+| blind 2, script text (150, 60) | 120 / 10 / 38 | 113 / 10 / 38 | 108 / 4 / 35 | 120 / 4 / 44 |
+| blind 2, recognizer text | 115 / 12 / 36 | 108 / 11 / 34 | 105 / 5 / 33 | 113 / 5 / 40 |
+| blind 1, script text (152, 68) | 144 / 12 / 63 | 133 / 11 / 60 | 129 / 2 / 60 | 131 / 2 / 62 |
+| blind 1, recognizer text | 132 / 13 / 57 | 116 / 10 / 51 | 113 / 4 / 51 | 116 / 4 / 54 |
+| 8 recordings, script text (294, 94) | 272 / 2 / 88 | 270 / 1 / 87 | 266 / 0 / 85 | 268 / 1 / 86 |
+| 8 recordings, recognizer text | 252 / 10 / 79 | 252 / 10 / 79 | 247 / 4 / 79 | 249 / 4 / 79 |
+
+Files: `results/summary_facts/q7_*`. Only the blind 3 rows are a blind result for this round.
+
+What this says:
+
+- On blind 3 the rewrite gives back 8 (script) and 5 (recognizer) of the right facts the judge cost,
+  and raises negations kept above every earlier stage (48 and 43 of 62), with no more wrong statements.
+- The judge alone cost more on blind 3 than on blind 2 (113 -> 101 right on script text): it calls
+  CHANGED too often. The rewrite repairs part of that; the judge's false alarms are the larger loss now.
+- The one new wrong statement on the eight recordings (script text) is a rewrite that turned a
+  correction round ("The second sound sample will not be cut ..."): a rewritten sentence is the model's
+  own wording and is checked only by the app's ordinary checks.
+- Several rewritten sentences are then removed by the app's checks (`superseded_value`,
+  `value_mismatch` on "X, not Y" sentences whose quote is the later line). Not looked into this round.
+- Still missing after all of this on blind 3: 14 of 62 negations on script text, 19 on recognizer text.
+
 ### Trick 3 - the model decides who spoke where the audio does not show it (not kept on)
 
 `--resolve-speakers`: lines without a speaker go to the model as "?" between the labelled lines;
@@ -852,7 +904,10 @@ Sizes from the Hugging Face file lists (2026-12-20); memory is an estimate from 
   disagreeing readings was measured and costs too many right facts. Sixth round: the model judges the
   reply; on blind recordings 4-5 wrong statements in 4 recaps remain and many denials are missing from
   the model's draft itself (38 of 60 kept before any check).
-- The `replies` requests are one per fact; their time on a phone is unmeasured.
+- Seventh round: a changed fact is rewritten as what was settled. Open: the judge calls "changed" too
+  often (blind 3: 113 -> 101 right before the rewrite gives 8 back), and the app's checks remove some
+  rewritten "X, not Y" sentences.
+- The `replies` / `settled` requests are one or two per fact; their time on a phone is unmeasured.
 - The checks with the quote cover a first recap only; updates and rewrites of a recap are checked as before.
 - A live view of what is being said now (open question, last change, what was said since the user last
   looked) is a proposal only; the line-by-line ledger that would feed it was too noisy with this model.

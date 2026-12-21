@@ -378,7 +378,11 @@ case "factscore":
     if arguments.contains("--reply-judge") {
         let after = option("--reply-judge").flatMap(Int.init) ?? 2
         guard let qwen = engine as? QwenSummarizationEngine else { print("--reply-judge needs the Qwen engine"); exit(2) }
-        await caching.setJudge { statements, quotes, lines in await qwen.takenBack(statements: statements, quotes: quotes, lines: lines, after: after) }
+        // `--reply-rewrite`: a changed fact is replaced by what was settled (the `settled` option).
+        let rewrite = arguments.contains("--reply-rewrite")
+        await caching.setJudge { statements, quotes, lines in
+            await qwen.settled(statements: statements, quotes: quotes, lines: lines, after: after, rewrite: rewrite)
+        }
     }
     let recapEngine = ConversationRecapEngine(summarizer: caching, policy: policy,
                                               bufferPolicy: ConversationBufferPolicy(lookBack: 300, maximumUtterances: 120, maximumCharacters: 12000))

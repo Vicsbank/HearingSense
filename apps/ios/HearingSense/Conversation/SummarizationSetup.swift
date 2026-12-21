@@ -62,7 +62,7 @@ enum SummarizationSetup {
             // "I'll" asked about once more (docs/DIARIZATION_V2_NOTES.md, 2026-12-20: Mac evidence
             // only; about 7 times the model time of the narrative recap on the Mac, not timed on
             // an iPhone. `.init(people: true)` is the faster variant without the second look).
-            primary = QwenSummarizationEngine(modelDirectory: directory, recapStyle: .quoted, quotedOptions: .init(list: "people,gaps,replies"))
+            primary = QwenSummarizationEngine(modelDirectory: directory, recapStyle: .quoted, quotedOptions: .init(list: "people,gaps,settled"))
         }
         return SummarizationCoordinator(primary: primary, fallback: AppleFoundationSummarizationEngine(), policy: routingPolicy)
     }

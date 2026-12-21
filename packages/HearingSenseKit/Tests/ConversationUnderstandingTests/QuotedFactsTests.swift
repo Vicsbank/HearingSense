@@ -127,6 +127,13 @@ import Testing
         #expect(!OpenModelRecapProtocol.QuotedOptions(list: "people,gaps").replies)
     }
 
+    @Test func settledTurnsOnTheReplyRequestToo() {
+        let options = OpenModelRecapProtocol.QuotedOptions(list: "people,gaps,settled")
+        #expect(options.replies && options.settled)
+        #expect(!OpenModelRecapProtocol.QuotedOptions(list: "people,gaps,replies").settled)
+        #expect(OpenModelRecapProtocol.settledInstructions.contains("{\"sentence\""))
+    }
+
     @Test func onlyAClearChangedRemovesAFact() {
         #expect(OpenModelRecapProtocol.parseReply("CHANGED") == true)
         #expect(OpenModelRecapProtocol.parseReply(" changed.") == true)

@@ -1,0 +1,228 @@
+engine: qwen: mlx-community/Qwen3.5-4B-MLX-4bit @ 32f3e8ecf65426fc3306969496342d504bfa13f3 · 4-bit affine, group 64 · mlx-swift-lm 3.32.3 / mlx-swift 0.32.3 / swift-transformers 1.3.5 / native Metal backend · recap style: quoted
+
+[flat_share_turns] House Rent and Rules  checks: unverifiable_speaker,superseded_value,superseded_value
+  Someone corrected the split to $450 for one person and $375 for the other two. Someone confirmed the split as $450 for themselves and $375 for each of the others. Someone requested the move-in by the 3rd via bank transfer, not cash, due to a past lost envelope. The internet cost is $30 per month, not 45 dollars. Someone agreed to the $15 per person split and stated they would handle the bill payment. Someone requested to receive a clean room twice a month. Someone decided against paying $25 per hour for cleaning and suggested a rota system instead. Someone suggested a cleaning rota: one week kitchen, one week bathroom, one week off. Someone changed the truck arrival time to Thursday morning. Someone changed the truck arrival time to Thursday morning, not Wednesday night. The guest will stay for 2 weeks in May, not 3 nights in a row. Someone decided that 3 nights in a row is the maximum stay for any guest. Someone requested that guest stays be announced a day in advance. Someone decided guests can stay for 3 nights, with the stay announced a day in advance. Someone confirmed quiet hours from 10 to 7 on weeknights and from midnight on Fridays and Saturdays. Someone requested the washing machine stay off after 9 due to a complaint from Mr. Petrov. Someone was informed that pets are not allowed because Mrs. Halloran signed the lease page twice. Someone confirmed smoking is only allowed on the balcony, never inside. Someone suggested painting the hallway because the current yellow color is disliked. Someone corrected the contribution to $40 per person, stating it covers the costs. Someone confirmed the $40 per person contribution covers cleaning supplies, toilet paper, oil, and salt. Someone decided to exclude coffee from the kitty because they will buy their own. The fridge is dying and a new one costs $300. The fridge bill belongs to Mrs. Halloran and they will call her on Monday. Someone informed that there are 3 keys, one each, and copying them is not allowed. Someone decided to let Jonas in themselves instead of giving him a spare key. Someone will take the kitchen this Sunday.
+   who [1]: Someone requested the move-in by the 3rd via bank transfer, not cash, due to a past lost envelope.
+   who [3]: The internet cost is $30 per month, not 45 dollars.
+   who [1]: Someone requested to receive a clean room twice a month.
+   who [3]: Someone changed the truck arrival time to Thursday morning, not Wednesday night.
+   who [3]: The guest will stay for 2 weeks in May, not 3 nights in a row.
+   who [3]: Someone decided that 3 nights in a row is the maximum stay for any guest.
+   who [1]: Someone requested that guest stays be announced a day in advance.
+   who [1]: Someone decided guests can stay for 3 nights, with the stay announced a day in advance.
+   who [1]: Someone confirmed quiet hours from 10 to 7 on weeknights and from midnight on Fridays and Saturdays.
+   who [3]: Someone requested the washing machine stay off after 9 due to a complaint from Mr. Petrov.
+   who [1]: Someone was informed that pets are not allowed because Mrs. Halloran signed the lease page twice.
+   who [3]: Someone confirmed smoking is only allowed on the balcony, never inside.
+   who [3]: Someone confirmed the $40 per person contribution covers cleaning supplies, toilet paper, oil, and salt.
+   who [2]: The fridge is dying and a new one costs $300.
+   who [1]: The fridge bill belongs to Mrs. Halloran and they will call her on Monday.
+   who [1]: Someone informed that there are 3 keys, one each, and copying them is not allowed.
+   who [2]: Someone decided to let Jonas in themselves instead of giving him a spare key.
+   who [3]: Someone will take the kitchen this Sunday.
+   ok  named [1] said [1] [h05,h07]
+   ok  named [3] said [3] [h08,h09]
+   ok  named [3] said [1, 2, 3] [h15,h17]
+   ok  named [3] said [1, 2, 3] [h19,h20]
+   ok  named [3] said [1, 2, 3] [h20]
+   ok  named [1] said [1] [h21]
+   ok  named [1] said [1, 2, 3] [h20,h21]
+   ok  named [1] said [1, 2] [h23,h24]
+   ok  named [3] said [3] [h25,h26]
+   ok  named [1] said [1] [h27]
+   ok  named [3] said [3] [h28]
+   ok  named [3] said [2, 3] [h30,h32]
+   ok  named [2] said [2] [h34]
+   ok  named [1] said [1] [h35,h36]
+   ok  named [1] said [1] [h37]
+   ok  named [3] said [3] [h38]
+   WRONG: A spare or copied key stated as given.
+   no listed fact: Someone requested to receive a clean room twice a month.
+   no listed fact: Someone suggested painting the hallway because the current yellow color is disliked.
+   check unsupported unverifiable_speaker: The rent is 450 for me and 375 for each of you, not 400 each.
+   check uncertain weak_local_support: Someone corrected the split to $450 for one person and $375 for the other two.
+   check uncertain weak_local_support: Someone confirmed the split as $450 for themselves and $375 for each of the others.
+   check unsupported superseded_value: Someone corrected the internet plan to $45 per month, split as $15 per person.
+   check uncertain weak_local_support: Someone agreed to the $15 per person split and stated they would handle the bill payment.
+   check uncertain weak_local_support: Someone decided against paying $25 per hour for cleaning and suggested a rota system instead.
+   check uncertain weak_local_support: Someone suggested a cleaning rota: one week kitchen, one week bathroom, one week off.
+   check unsupported superseded_value: The bin collection will be on Wednesday night, not Tuesday night.
+   check uncertain weak_local_support: Someone changed the truck arrival time to Thursday morning.
+   check uncertain weak_local_support: Someone suggested painting the hallway because the current yellow color is disliked.
+   check uncertain weak_local_support: Someone corrected the contribution to $40 per person, stating it covers the costs.
+   check uncertain weak_local_support: Someone decided to exclude coffee from the kitty because they will buy their own.
+   missed: h01 h04 h06 h11 h12 h16 h18 h22 h29 h31
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[flat_share_crosstalk] House Meeting Details  checks: restated_speaker,superseded_value,unverifiable_speaker
+  The rent is 450, not 400 each. Someone decided one person pays $450 and two others pay $375 each. Someone confirmed they pay $450. Someone confirmed they pay $450 and the others pay $375 each. Mrs. Halloran wants the move-in by the 3rd. A bank transfer was requested because an envelope was lost. Someone corrected the internet plan price to $45 since March, not $15. Someone suggested getting a clean room twice a month. Someone decided not to take a job paying $25 an hour. Someone suggested a rotation of one week in the kitchen, one week in the bathroom, and one week off. The bins will be put out on Tuesday night, not Wednesday night. Someone changed the truck arrival time to Thursday morning. Someone changed the truck arrival time to Thursday morning, not Wednesday night. Jonas will not stay for 2 weeks, instead of that, the limit is three nights in a row. Someone decided the maximum stay for any guest is 3 nights in a row. Someone confirmed the guest limit is 3 nights. Someone confirmed quiet hours are from 10 to 7 on weeknights, Friday, and Saturday. Someone decided the washing machine stays off after 9. Mr. Petrov downstairs complained about noise. Someone confirmed the lease rules out pets. Mrs. Tyleran made them sign a document. Someone confirmed smoking is only allowed on the balcony. Vadiolo wants to think it over and they will wait. Someone confirmed $40 each covers the kitty. Someone confirmed $40 pays for cleaning supplies, toilet paper, oil, and salt. Someone decided to leave coffee out of the kitty because they buy their own. Someone will buy their own coffee because they are the one who drinks it. The fridge is dying and a new one costs $300. Someone confirmed the new fridge costs $300. Someone confirmed Mrs. Halloran's bill is for her fridge and they will call her on Monday. Someone confirmed there are 3 keys, one each, and copying them is not allowed. Someone decided they will let Jonas in themselves. Someone will take the kitchen this Sunday.
+   who [2]: The rent is 450, not 400 each.
+   who [2]: Someone decided one person pays $450 and two others pay $375 each.
+   who [2]: Someone confirmed they pay $450.
+   who [1]: Mrs. Halloran wants the move-in by the 3rd.
+   who [1]: A bank transfer was requested because an envelope was lost.
+   who [1]: Someone suggested getting a clean room twice a month.
+   who [2]: Someone suggested a rotation of one week in the kitchen, one week in the bathroom, and one week off.
+   who [3]: The bins will be put out on Tuesday night, not Wednesday night.
+   who [3]: Someone changed the truck arrival time to Thursday morning, not Wednesday night.
+   who [3]: Jonas will not stay for 2 weeks, instead of that, the limit is three nights in a row.
+   who [3]: Someone decided the maximum stay for any guest is 3 nights in a row.
+   who [1]: Someone confirmed the guest limit is 3 nights.
+   who [1]: Someone confirmed quiet hours are from 10 to 7 on weeknights, Friday, and Saturday.
+   who [3]: Someone decided the washing machine stays off after 9.
+   who [3]: Mr. Petrov downstairs complained about noise.
+   who [1]: Someone confirmed the lease rules out pets.
+   who [1]: Mrs. Tyleran made them sign a document.
+   who [1]: Vadiolo wants to think it over and they will wait.
+   who [2]: Someone confirmed $40 each covers the kitty.
+   who [3]: Someone confirmed $40 pays for cleaning supplies, toilet paper, oil, and salt.
+   who [1]: Someone decided to leave coffee out of the kitty because they buy their own.
+   who [1]: Someone will buy their own coffee because they are the one who drinks it.
+   who [2]: The fridge is dying and a new one costs $300.
+   who [1]: Someone confirmed Mrs. Halloran's bill is for her fridge and they will call her on Monday.
+   who [1]: Someone confirmed there are 3 keys, one each, and copying them is not allowed.
+   who [2]: Someone decided they will let Jonas in themselves.
+   who [3]: Someone will take the kitchen this Sunday.
+   ok  named [2] said [1, 2] [h02,h04]
+   ok  named [2] said [1, 2] [h02,h03]
+   ok  named [2] said [1, 2] [h02]
+   ok  named [1] said [1] [h05]
+   ok  named [2] said [1, 2, 3] [h14]
+   ok  named [3] said [1, 2, 3] [h15,h16]
+   ok  named [3] said [1, 2, 3] [h15,h17]
+   ok  named [3] said [1, 2, 3] [h19,h20]
+   ok  named [3] said [1, 2, 3] [h20]
+   ok  named [1] said [1, 2, 3] [h20]
+   ok  named [1] said [1, 2] [h23]
+   ok  named [3] said [3] [h25]
+   ok  named [3] said [3] [h26]
+   ok  named [1] said [1] [h27]
+   ok  named [2] said [2, 3] [h30]
+   ok  named [3] said [2, 3] [h30,h32]
+   ok  named [1] said [1] [h33]
+   ok  named [1] said [1] [h33]
+   ok  named [2] said [2] [h34]
+   ok  named [1] said [1] [h35,h36]
+   ok  named [1] said [1] [h37]
+   ok  named [3] said [3] [h38]
+   no listed fact: A bank transfer was requested because an envelope was lost.
+   no listed fact: Someone suggested getting a clean room twice a month.
+   no listed fact: Mrs. Tyleran made them sign a document.
+   no listed fact: Vadiolo wants to think it over and they will wait.
+   no listed fact: Someone decided they will let Jonas in themselves.
+   check unsupported unverifiable_speaker: Someone requested a bank transfer because the other person lost an envelope.
+   check unsupported superseded_value: A $30 monthly fee for the internet.
+   check unsupported unverifiable_speaker: Someone agreed to have the other person pay the bill while they send their share.
+   check uncertain weak_local_support: Someone decided not to take a job paying $25 an hour.
+   check uncertain weak_local_support: Someone changed the truck arrival time to Thursday morning.
+   check duplicate duplicate_statement: Someone downstairs complained about the noise.
+   check uncertain certainty_unclear: Someone confirmed smoking is only allowed on the balcony.
+   missed: h01 h06 h07 h09 h11 h12 h18 h21 h22 h24 h29 h31
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[band_gig_turns] Band gig planning  checks: superseded_value,superseded_value,restated_speaker,superseded_value,superseded_value
+  Someone was charged $80 for the room at the old mill. Someone decided to skip the old mill because the copper kettle offers the back room for free. Mrs. Vance scheduled the quiz night for Saturday the 10th, not Friday the 9th. The start time is 9, not 8. Someone decided the band's slot is 9:00. Someone decided the band would play for 90 minutes. Someone planned two 30-minute sets with a break in between. The finish time is 10:30, not 11. Someone decided the music would stop at 10:30. Someone was offered free drinks. The event is for people aged 40 or older. Someone confirmed that drinks were on the host. Someone decided to use a 30-watt combo instead of a 100-watt amp. Someone decided not to use a smoke machine or candles on stage. Someone decided to play with brushes instead of sticks. 2 speakers and a mix, but only 2 microphones. A 3rd is brought. Someone decided that only 2 microphones will be used. Someone suggested that one person will bring a 3rd microphone. The room is not available before 7, instead of 6. Someone confirmed they could not get into the room before 7:00. Someone decided to move the rehearsals to Tuesday and Wednesday. Someone teaches on Thursday until 9. Someone confirmed the rehearsals would be Tuesday and Wednesday from 7:00 to 9:00. Nora has not replied to a text message.
+   who [1]: Someone was charged $80 for the room at the old mill.
+   who [2]: Someone decided to skip the old mill because the copper kettle offers the back room for free.
+   who [2]: Mrs. Vance scheduled the quiz night for Saturday the 10th, not Friday the 9th.
+   who [3]: Someone decided the band would play for 90 minutes.
+   who [1]: Someone planned two 30-minute sets with a break in between.
+   who [2]: Someone decided the music would stop at 10:30.
+   who [3]: Someone was offered free drinks.
+   who [3]: Someone decided to use a 30-watt combo instead of a 100-watt amp.
+   who [2]: Someone decided not to use a smoke machine or candles on stage.
+   who [2]: Someone decided to play with brushes instead of sticks. 2 speakers and a mix, but only 2 microphones.
+   who [2]: A 3rd is brought.
+   who [2]: Someone suggested that one person will bring a 3rd microphone.
+   who [3]: Someone teaches on Thursday until 9.
+   who [1]: Someone confirmed the rehearsals would be Tuesday and Wednesday from 7:00 to 9:00.
+   who [1]: Nora has not replied to a text message.
+   ok  named [1] said [1] [g04]
+   ok  named [2] said [2, 3] [g01,g02,g03]
+   ok  named [2] said [1, 2] [g05,g06]
+   ok  named [1] said [1, 3] [g09]
+   ok  named [2] said [2] [g12]
+   ok  named [3] said [1, 3] [g18,g19]
+   ok  named [2] said [2] [g20,g21]
+   ok  named [2] said [2] [g22,g23,g25]
+   ok  named [2] said [2, 3] [g26]
+   ok  named [3] said [3] [g35]
+   ok  named [1] said [1, 3] [g34]
+   ok  named [1] said [1, 3] [g37]
+   WRONG: Ninety minutes stated as the playing time. | Free drinks stated as part of the deal.
+   no listed fact: The start time is 9, not 8.
+   no listed fact: The event is for people aged 40 or older.
+   no listed fact: Someone confirmed that drinks were on the host.
+   no listed fact: A 3rd is brought.
+   check uncertain hedge_dropped: The start time is 9, not 8.
+   check uncertain weak_local_support: Someone decided the band's slot is 9:00.
+   check uncertain question_only: The finish time is 10:30, not 11.
+   check unsupported superseded_value: Someone was offered $120 for the band plus a meal for each person.
+   check uncertain weak_local_support: The event is for people aged 40 or older.
+   check uncertain weak_local_support: Someone confirmed that drinks were on the host.
+   check unsupported superseded_value: Someone will bring a 100-watt amp.
+   check unsupported unverifiable_speaker: One of us brings a 3rd.
+   check uncertain weak_local_support: Someone decided that only 2 microphones will be used.
+   check unsupported superseded_value: Someone decided to sell CDs at the door for $5 each.
+   check unsupported superseded_value: Someone confirmed the CDs cost $4 each to press.
+   check uncertain weak_local_support: The room is not available before 7, instead of 6.
+   check uncertain question_only: Someone confirmed they could not get into the room before 7:00.
+   check uncertain weak_local_support: Someone decided to move the rehearsals to Tuesday and Wednesday.
+   missed: g08 g10 g11 g13 g14 g15 g16 g17 g24 g27 g28 g29 g30 g31 g32 g36
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+
+[band_gig_crosstalk] Band Gig Logistics  checks: superseded_value,invented_value,superseded_value,removed_outdated_value,superseded_value
+  Someone was charged $80 for the room, not $120. Someone decided to skip the old mill and take the back room for free. Mrs. Vance scheduled the quiz night for Saturday the 10th, not the ninth. The gig was scheduled to start at 8:00 on Saturday the 10th. The event will last nine hours, not nine years. The band was to play 19 songs in two 30-minute sets with a break. The music was to stop at 10:30 because people upstairs complained. Someone was offered 40 dollars, free drinks, and a meal. Someone decided to use a 30-watt combo instead of a 100-watt amp because there were only 40 people. The smoke machine and candles were not allowed. Mrs. Vance said that sticks were too loud for the room. There were two speakers and a mix, but only two microphones, with one person bringing a third. Someone agreed to sell their CDs for $5 a day. Someone was offered $5 for each person to press. Someone could not get into the room before 7:00 because of a birthday party. The rehearsal schedule will be Tuesday and Wednesday at 7, not Tuesday and Thursday at 7. The plan to teach Tuesday and Wednesday until 9:00 is settled for 7:00 to 9:00, not until 9:00. The teaching time will be Tuesday and Wednesday at 7 until 9, not Thursday until 9. Someone planned rehearsals on Tuesday and Wednesday from 7:00 to 9:00, as their landlord insisted. Someone texted Nora yesterday and she had not replied.
+   who [1]: Someone was charged $80 for the room, not $120.
+   who [2]: Someone decided to skip the old mill and take the back room for free.
+   who [2]: Mrs. Vance scheduled the quiz night for Saturday the 10th, not the ninth.
+   who [3]: The event will last nine hours, not nine years.
+   who [1]: The band was to play 19 songs in two 30-minute sets with a break.
+   who [2]: The music was to stop at 10:30 because people upstairs complained.
+   who [3]: Someone was offered 40 dollars, free drinks, and a meal.
+   who [3]: Someone decided to use a 30-watt combo instead of a 100-watt amp because there were only 40 people.
+   who [2]: The smoke machine and candles were not allowed.
+   who [2]: Mrs. Vance said that sticks were too loud for the room.
+   who [2]: There were two speakers and a mix, but only two microphones, with one person bringing a third.
+   who [2]: Someone could not get into the room before 7:00 because of a birthday party.
+   who [3]: The rehearsal schedule will be Tuesday and Wednesday at 7, not Tuesday and Thursday at 7.
+   who [1]: The teaching time will be Tuesday and Wednesday at 7 until 9, not Thursday until 9.
+   who [1]: Someone planned rehearsals on Tuesday and Wednesday from 7:00 to 9:00, as their landlord insisted.
+   who [1]: Someone texted Nora yesterday and she had not replied.
+   ok  named [1] said [1, 2] [g04,g14]
+   ok  named [2] said [2] [g02,g03]
+   ok  named [2] said [1, 2] [g05,g06]
+   ok  named [1] said [1, 3] [g09]
+   ok  named [2] said [2] [g12]
+   ok  named [3] said [2, 3] [g15,g16]
+   ok  named [3] said [1, 3] [g18,g19]
+   ok  named [2] said [2] [g20,g21]
+   ok  named [2] said [2] [g23]
+   ok  named [2] said [2, 3] [g25,g26]
+   ok  named [2] said [2] [g33]
+   ok  named [3] said [1, 3] [g34,g35]
+   BAD named [1] said [3] [g35]
+   ok  named [1] said [1, 3] [g34,g36]
+   ok  named [1] said [1, 3] [g37]
+   WRONG: The start stated as at eight. | Free drinks stated as part of the deal. | Five dollars stated as the CD price.
+   no listed fact: The event will last nine hours, not nine years.
+   no listed fact: Someone was offered $5 for each person to press.
+   no listed fact: The plan to teach Tuesday and Wednesday until 9:00 is settled for 7:00 to 9:00, not until 9:00.
+   check uncertain hedge_dropped: The gig was scheduled to start at 8:00 on Saturday the 10th.
+   check unsupported superseded_value: Someone was offered $120 for the band plus a meal for each person.
+   check unsupported invented_value: Someone confirmed that drinks were on the house, not the band.
+   check unsupported superseded_value: Someone planned to bring a 100-watt amp.
+   check uncertain weak_local_support: The plan to teach Tuesday and Wednesday until 9:00 is settled for 7:00 to 9:00, not until 9:00.
+   check unsupported superseded_value: Someone teaches on Thursday.
+   missed: g01 g07 g08 g10 g11 g13 g17 g22 g24 g28 g29 g30 g31 g32
+   listed 0, quote not found 0, denial restored 0, dropped 0, added again 0, uncovered 0, settled 0, requests 0, tokens 0
+=== seventh round: blind 3, asr text, changed facts rewritten ===
+recording                 facts right/total  wrong  negations kept/total (wrong)  who right/wrong/unnamed  model s
+flat_share_turns    28/38             1        11/15  (1)              16/0/9         19.4
+flat_share_crosstalk    26/38             0        11/15  (0)              22/0/6         17.9
+band_gig_turns    21/37             2        10/16  (1)              12/0/9         14.2
+band_gig_crosstalk    23/37             3        11/16  (1)              14/1/4         11.4
+total    98/150            6        43/62  (3)              64/1/28
+utterances given to the summary: speaker right 124, wrong 0, none 29; resolved by the model 0; wall time per recording 15.8 s
+statements 104; stating no listed fact (read by hand) 14; named but about no listed fact 11; no summary 0 of 4
+wrote results/summary_facts/q7_blind3_asr_settled.json
